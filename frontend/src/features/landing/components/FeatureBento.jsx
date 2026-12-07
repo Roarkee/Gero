@@ -1,10 +1,11 @@
 // Feature grid where each tile shows the feature instead of describing it.
 import { clsx } from "clsx";
 import { Check, CreditCard, Landmark, Pause, Plus, Smartphone, Sparkles } from "lucide-react";
+import { RevealGroup, RevealItem } from "../../../components/brand";
 
 export default function FeatureBento() {
   return (
-    <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+    <RevealGroup className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
       <Tile
         className="md:col-span-2"
         title="Pipeline"
@@ -45,13 +46,15 @@ export default function FeatureBento() {
       >
         <Budgets />
       </Tile>
-    </div>
+    </RevealGroup>
   );
 }
 
 function Tile({ title, caption, label, className, children }) {
   return (
-    <article
+    <RevealItem
+      as="article"
+      whileHover={{ y: -4 }}
       className={clsx(
         "flex flex-col overflow-hidden rounded-[28px] border border-night-600/60 bg-night-800/60 p-6 transition-colors duration-300 hover:border-night-500 sm:p-8",
         className,
@@ -62,7 +65,7 @@ function Tile({ title, caption, label, className, children }) {
       <div role="img" aria-label={label} className="mt-8 flex flex-1 flex-col justify-center">
         {children}
       </div>
-    </article>
+    </RevealItem>
   );
 }
 

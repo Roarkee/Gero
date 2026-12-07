@@ -1,18 +1,15 @@
-// Hero picture: the Gero pay screen on a phone, on a blue panel, with floating
-// UI cards and objects. Drawn in code so it stays sharp and matches the real app.
+// Hero picture: the Gero pay screen on a phone, on a blue panel, with UI cards
+// over it. Drawn in code so it stays sharp and matches the real app.
 import { clsx } from "clsx";
-import { Check, CreditCard, Landmark, Lock, Smartphone } from "lucide-react";
-import { LogoMark } from "../../../components/brand";
-import { CheckBadge, Coin, Ring, heroPanel } from "./Decor";
+import { motion } from "framer-motion";
+import { CreditCard, Landmark, Lock, Smartphone } from "lucide-react";
+import { LogoMark, PaymentReceivedCard, easeOut, floatingCard, heroPanel } from "../../../components/brand";
 
 const PAY_METHODS = [
   { icon: Smartphone, label: "Mobile money", selected: true },
   { icon: CreditCard, label: "Card" },
   { icon: Landmark, label: "Bank transfer" },
 ];
-
-const floatingCard =
-  "rounded-2xl bg-white p-4 text-slate-900 shadow-[0_24px_50px_rgba(2,6,23,0.45)] motion-safe:animate-float";
 
 export default function HeroVisual() {
   return (
@@ -27,15 +24,33 @@ export default function HeroVisual() {
         <div className="absolute bottom-6 left-1/2 h-20 w-80 -translate-x-1/2 rounded-[50%] bg-[#070c33]/70 blur-xl" />
         {/* Slightly smaller on phones so the floating card doesn't hide the pay screen. */}
         <div className="absolute left-1/2 top-16 origin-top -translate-x-1/2 max-sm:scale-[0.86] sm:top-14">
-          <Phone className="-rotate-6" />
+          <motion.div
+            initial={{ opacity: 0, y: 70 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 1, ease: easeOut, delay: 0.3 }}
+          >
+            <Phone className="-rotate-6" />
+          </motion.div>
         </div>
       </div>
 
-      <PaymentCard className="absolute -right-1 top-3 sm:-right-8 sm:top-20" />
-      <TimerCard className="absolute bottom-24 hidden sm:-left-8 sm:block" />
-      <CheckBadge size={60} className="-top-4 right-24 hidden sm:block sm:right-36" delay={0.6} />
-      <Coin size={80} className="bottom-6 right-5 sm:right-10" delay={1.4} />
-      <Ring size={54} thickness={8} className="left-7 top-8" delay={0.3} />
+      {/* The cards pop in after the phone, then stay still. */}
+      <motion.div
+        initial={{ opacity: 0, scale: 0.85, y: 12 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ duration: 0.6, ease: easeOut, delay: 0.9 }}
+        className="absolute -right-1 top-3 origin-top-right sm:-right-8 sm:top-20"
+      >
+        <PaymentReceivedCard />
+      </motion.div>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.85, y: 12 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ duration: 0.6, ease: easeOut, delay: 1.1 }}
+        className="absolute bottom-24 hidden origin-bottom-left sm:-left-8 sm:block"
+      >
+        <TimerCard />
+      </motion.div>
     </div>
   );
 }
@@ -99,30 +114,9 @@ function Phone({ className }) {
   );
 }
 
-function PaymentCard({ className }) {
-  return (
-    <div className={clsx(floatingCard, "w-[184px] sm:w-[228px]", className)} style={{ animationDelay: "0.9s" }}>
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2 whitespace-nowrap text-[11px] font-semibold sm:text-[12px]">
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100">
-            <Check className="h-3.5 w-3.5 text-emerald-600" strokeWidth={3} />
-          </span>
-          Payment received
-        </span>
-        <span className="text-[10px] text-slate-400">now</span>
-      </div>
-      <p className="mt-3 text-[22px] font-semibold tabular-nums tracking-[-0.02em]">GH₵ 6,000.00</p>
-      <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-500">
-        <span className="truncate">Harbour Coffee</span>
-        <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700">Mobile money</span>
-      </div>
-    </div>
-  );
-}
-
 function TimerCard({ className }) {
   return (
-    <div className={clsx(floatingCard, "w-[180px] sm:w-[208px]", className)} style={{ animationDelay: "2s" }}>
+    <div className={clsx(floatingCard, "w-[180px] sm:w-[208px]", className)}>
       <div className="flex items-center gap-2 text-[11px] font-medium text-slate-500">
         <span className="h-2 w-2 rounded-full bg-rose-500 motion-safe:animate-pulse" />
         Tracking time

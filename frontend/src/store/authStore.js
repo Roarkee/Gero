@@ -13,12 +13,12 @@ export const useAuthStore = create(
       login: async (email, password) => {
         set({ isLoading: true });
         try {
-          console.log("Login attempt with:", { email, password: "***" });
+          // Don't log the response or errors here: they carry the tokens and,
+          // in the request config, the password.
           const response = await apiClient.post(API_ENDPOINTS.LOGIN, {
             email: email, // Send email field directly
             password,
           });
-          console.log("Login response:", response.data);
 
           const { access, refresh } = response.data;
 
@@ -28,8 +28,6 @@ export const useAuthStore = create(
 
           localStorage.setItem("accessToken", access);
           localStorage.setItem("refreshToken", refresh);
-          // Debug toast
-          // import toast from "react-hot-toast"; (ensure import at top if not present, but using simple console for now if imports tricky, actually let's add toast import)
 
           // Fetch user profile
           try {
@@ -41,14 +39,12 @@ export const useAuthStore = create(
             });
             return { success: true };
           } catch (profileError) {
-            console.error("Profile fetch failed:", profileError);
             throw new Error(
               "Login successful but failed to load profile: " +
                 (profileError.message || "Unknown error"),
             );
           }
         } catch (error) {
-          console.error("Login error:", error);
           set({ isLoading: false });
           return {
             success: false,

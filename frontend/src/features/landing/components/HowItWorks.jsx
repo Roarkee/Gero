@@ -1,6 +1,7 @@
 // Four steps from first message to payment, each shown as a small piece of UI.
 import { clsx } from "clsx";
 import { Check, Sparkles } from "lucide-react";
+import { RevealGroup, RevealItem } from "../../../components/brand";
 
 const STEPS = [
   { title: "A client reaches out", label: "A message from a client asking for a website and menu redesign", Visual: Brief },
@@ -11,10 +12,10 @@ const STEPS = [
 
 export default function HowItWorks() {
   return (
-    <ol className="relative grid gap-10 md:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+    <RevealGroup as="ol" stagger={0.12} className="relative grid gap-10 md:grid-cols-2 lg:grid-cols-4 lg:gap-6">
       <div aria-hidden="true" className="absolute left-6 right-6 top-[22px] hidden border-t border-dashed border-night-500/70 lg:block" />
       {STEPS.map(({ title, label, Visual }, i) => (
-        <li key={title} className="relative">
+        <RevealItem as="li" key={title} className="relative">
           <span className="relative z-10 flex h-11 w-11 items-center justify-center rounded-full border border-night-500 bg-night-950 font-brand-mono text-[13px] text-accent">
             0{i + 1}
           </span>
@@ -26,9 +27,9 @@ export default function HowItWorks() {
           >
             <Visual />
           </div>
-        </li>
+        </RevealItem>
       ))}
-    </ol>
+    </RevealGroup>
   );
 }
 

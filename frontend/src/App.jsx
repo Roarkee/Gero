@@ -12,6 +12,7 @@ import PortalRoute from "./components/shared/PortalRoute";
 // Pages
 import Login from "./features/auth/Login";
 import Register from "./features/auth/Register";
+import AuthLayout from "./features/auth/components/AuthLayout";
 import LandingPage from "./features/landing/LandingPage";
 import Dashboard from "./features/dashboard/pages/Dashboard";
 import ProjectsDashboard from "./features/projects/pages/ProjectsDashboard";
@@ -89,8 +90,11 @@ function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<LandingPage />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
+          {/* Sign-in and sign-up share a frame so switching between them animates smoothly. */}
+          <Route element={<AuthLayout />}>
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+          </Route>
           <Route path="/portal/accept-invite" element={<AcceptInvite />} />
           <Route path="/invoice/:id" element={<PublicInvoice />} />
           <Route path="/payment/status" element={<PaymentStatus />} />

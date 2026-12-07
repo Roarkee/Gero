@@ -3,6 +3,9 @@ import { useId, useLayoutEffect } from "react";
 import { Link } from "react-router-dom";
 import { clsx } from "clsx";
 
+export { PaymentReceivedCard, ctaPanel, floatingCard, heroPanel } from "./Decor";
+export { PageTransition, Reveal, RevealGroup, RevealItem, easeOut } from "./Motion";
+
 // Call once in every brand page. While the page is open, the root font size is
 // the normal 16px (the app shrinks it to 13px) and in-page links scroll smoothly.
 // Runs before paint, so there is no flash of the shrunken layout.
@@ -90,9 +93,10 @@ const pillSizes = {
 };
 
 // Class string for a pill button, so a <button> can match a PillLink.
+// Pressing it gives a small squeeze; an arrow icon inside nudges right on hover.
 export function pillClass(variant = "primary", size = "md", className) {
   return clsx(
-    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-brand font-medium transition-colors duration-200",
+    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-brand font-medium transition-[color,background-color,border-color,transform] duration-200 active:scale-[0.97] [&>svg:last-child]:transition-transform [&>svg:last-child]:duration-200 [&:hover>svg:last-child]:translate-x-0.5",
     pillVariants[variant],
     pillSizes[size],
     focusRing,

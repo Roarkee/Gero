@@ -3,11 +3,22 @@ import { Link } from "react-router-dom";
 import { clsx } from "clsx";
 import { ArrowRight, Menu, Smartphone, Sparkles, X } from "lucide-react";
 import { useAuthStore } from "../../store/authStore";
-import { Eyebrow, Logo, PillLink, focusRing, useBrandPage } from "../../components/brand";
+import { motion } from "framer-motion";
+import {
+  Eyebrow,
+  Logo,
+  PageTransition,
+  PillLink,
+  Reveal,
+  RevealGroup,
+  RevealItem,
+  ctaPanel,
+  focusRing,
+  useBrandPage,
+} from "../../components/brand";
 import HeroVisual from "./components/HeroVisual";
 import FeatureBento from "./components/FeatureBento";
 import HowItWorks from "./components/HowItWorks";
-import { CheckBadge, Coin, Ring, ctaPanel } from "./components/Decor";
 
 const NAV_LINKS = [
   { label: "Features", href: "#features" },
@@ -19,7 +30,8 @@ const STATS = [
   { icon: Sparkles, value: "6", label: "AI steps from brief to contract" },
 ];
 
-const container = "mx-auto w-full max-w-7xl px-5 sm:px-6 lg:px-8";
+// Full width with side padding, capped at 1440px on large screens.
+const container = "mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12";
 const h2Class =
   "text-balance text-[36px] font-semibold leading-[1.05] tracking-[-0.04em] text-night-50 md:text-[52px]";
 
@@ -29,7 +41,7 @@ export default function LandingPage() {
 
   return (
     // overflow-x-clip (not hidden) so the sticky header keeps working.
-    <div className="relative min-h-screen overflow-x-clip bg-night-900 font-brand text-night-50 antialiased selection:bg-accent/30 selection:text-white">
+    <PageTransition className="relative min-h-screen overflow-x-clip bg-night-900 font-brand text-night-50 antialiased selection:bg-accent/30 selection:text-white">
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[900px] bg-[radial-gradient(ellipse_at_top,rgba(97,153,246,0.16)_0%,transparent_60%)]" />
 
       <SiteHeader isAuthenticated={isAuthenticated} />
@@ -37,16 +49,20 @@ export default function LandingPage() {
       <main className="relative">
         {/* Hero */}
         <section className={clsx(container, "grid grid-cols-1 items-center gap-14 pb-8 pt-10 md:pt-16 lg:grid-cols-2 lg:gap-20")}>
-          <div className="lg:order-2">
+          <RevealGroup immediate delay={0.1} stagger={0.1} className="lg:order-2">
             <h1 className="text-[44px] font-semibold leading-[1.02] tracking-[-0.045em] sm:text-[56px] lg:text-[60px] xl:text-[68px]">
-              <span className="block text-night-50">Run your freelance business.</span>
-              <span className="block text-night-400">Get paid without the chase.</span>
+              <RevealItem as="span" className="block text-night-50">
+                Run your freelance business.
+              </RevealItem>
+              <RevealItem as="span" className="block text-night-400">
+                Get paid without the chase.
+              </RevealItem>
             </h1>
-            <p className="mt-6 max-w-md text-[17px] leading-[1.6] text-night-400 md:text-[18px]">
+            <RevealItem as="p" className="mt-6 max-w-md text-[17px] leading-[1.6] text-night-400 md:text-[18px]">
               Clients, projects, time and invoices in one workspace.
-            </p>
+            </RevealItem>
 
-            <div className="mt-9 flex flex-wrap gap-3">
+            <RevealItem className="mt-9 flex flex-wrap gap-3">
               {isAuthenticated ? (
                 <PillLink to="/dashboard">
                   Go to dashboard <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -61,9 +77,9 @@ export default function LandingPage() {
                   </PillLink>
                 </>
               )}
-            </div>
+            </RevealItem>
 
-            <ul className="mt-14 flex max-w-md divide-x divide-night-600">
+            <RevealItem as="ul" className="mt-14 flex max-w-md divide-x divide-night-600">
               {STATS.map(({ icon: Icon, value, label }) => (
                 <li key={label} className="flex-1 px-6 first:pl-0 last:pr-0">
                   <Icon className="h-5 w-5 text-accent" aria-hidden="true" />
@@ -71,21 +87,21 @@ export default function LandingPage() {
                   <p className="mt-2 text-[13px] leading-[1.4] text-night-400">{label}</p>
                 </li>
               ))}
-            </ul>
-          </div>
+            </RevealItem>
+          </RevealGroup>
 
-          <div className="lg:order-1">
+          <Reveal immediate delay={0.05} y={40} className="lg:order-1">
             <HeroVisual />
-          </div>
+          </Reveal>
         </section>
 
         {/* Features */}
         <section id="features" className="scroll-mt-24">
           <div className={clsx(container, "py-24 md:py-32")}>
-            <div className="max-w-2xl">
+            <Reveal className="max-w-2xl">
               <Eyebrow>Features</Eyebrow>
               <h2 className={clsx(h2Class, "mt-5")}>Everything your business runs on.</h2>
-            </div>
+            </Reveal>
             <div className="mt-12 md:mt-16">
               <FeatureBento />
             </div>
@@ -95,10 +111,10 @@ export default function LandingPage() {
         {/* How it works */}
         <section id="how-it-works" className="scroll-mt-24 border-y border-night-600/40 bg-night-950">
           <div className={clsx(container, "py-24 md:py-32")}>
-            <div className="max-w-2xl">
+            <Reveal className="max-w-2xl">
               <Eyebrow>How it works</Eyebrow>
               <h2 className={clsx(h2Class, "mt-5")}>From first message to money in.</h2>
-            </div>
+            </Reveal>
             <div className="mt-14 md:mt-16">
               <HowItWorks />
             </div>
@@ -107,12 +123,15 @@ export default function LandingPage() {
 
         {/* Closing call to action */}
         <section className={clsx(container, "py-24 md:py-32")}>
-          <div className={clsx("relative overflow-hidden rounded-[40px] px-6 py-20 text-center sm:px-12 md:py-28", ctaPanel)}>
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: 24 }}
+            whileInView={{ opacity: 1, scale: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.3 }}
+            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+            className={clsx("relative overflow-hidden rounded-[40px] px-6 py-20 text-center sm:px-12 md:py-28", ctaPanel)}
+          >
             <div aria-hidden="true" className="absolute -left-24 -bottom-24 h-80 w-80 rounded-full bg-[#0b1650]/60" />
             <div aria-hidden="true" className="absolute -right-16 -top-20 h-72 w-72 rounded-full bg-white/10 blur-2xl" />
-            <Coin size={84} className="left-[7%] top-12 hidden md:block" delay={0.4} />
-            <CheckBadge size={64} className="bottom-12 right-[9%] hidden md:block" delay={1.1} />
-            <Ring size={56} thickness={8} className="right-[16%] top-14 hidden md:block" delay={2} />
 
             <h2 className="relative mx-auto max-w-3xl text-balance text-[40px] font-semibold leading-[1.02] tracking-[-0.045em] text-white md:text-[64px]">
               Start running your business on Gero.
@@ -123,7 +142,7 @@ export default function LandingPage() {
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </PillLink>
             </div>
-          </div>
+          </motion.div>
         </section>
       </main>
 
@@ -145,7 +164,7 @@ export default function LandingPage() {
           </nav>
         </div>
       </footer>
-    </div>
+    </PageTransition>
   );
 }
 
@@ -154,8 +173,13 @@ function SiteHeader({ isAuthenticated }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 px-4 pt-4 sm:px-6">
-      <div className="mx-auto grid h-16 max-w-6xl grid-cols-[1fr_auto] items-center rounded-full border border-night-600/60 bg-night-900/70 pl-5 pr-2.5 shadow-[0_8px_30px_rgba(0,0,0,0.35)] backdrop-blur-xl md:grid-cols-[1fr_auto_1fr]">
+    <motion.header
+      initial={{ opacity: 0, y: -16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+      className="sticky top-0 z-40 mx-auto w-full max-w-[1440px] px-4 pt-4 sm:px-8 lg:px-12"
+    >
+      <div className="grid h-16 grid-cols-[1fr_auto] items-center rounded-full border border-night-600/60 bg-night-900/70 pl-5 pr-2.5 shadow-[0_8px_30px_rgba(0,0,0,0.35)] backdrop-blur-xl md:grid-cols-[1fr_auto_1fr]">
         <Logo className="justify-self-start" />
 
         <nav aria-label="Main" className="hidden items-center gap-1 rounded-full bg-white/[0.04] p-1 md:flex">
@@ -205,7 +229,7 @@ function SiteHeader({ isAuthenticated }) {
       {menuOpen && (
         <div
           id="mobile-menu"
-          className="mx-auto mt-2 max-w-6xl animate-slide-down rounded-3xl border border-night-600/60 bg-night-900/95 p-5 shadow-[0_8px_30px_rgba(0,0,0,0.35)] backdrop-blur-xl md:hidden"
+          className="mt-2 animate-slide-down rounded-3xl border border-night-600/60 bg-night-900/95 p-5 shadow-[0_8px_30px_rgba(0,0,0,0.35)] backdrop-blur-xl md:hidden"
         >
           <nav aria-label="Main" className="flex flex-col">
             {NAV_LINKS.map((link) => (
@@ -233,6 +257,6 @@ function SiteHeader({ isAuthenticated }) {
           </div>
         </div>
       )}
-    </header>
+    </motion.header>
   );
 }
