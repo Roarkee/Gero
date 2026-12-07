@@ -5,6 +5,22 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Dark brand surfaces for the landing, sign-in and public pages.
+        // 400 is the faintest text colour that still reads at 4.5:1 on 700–950.
+        night: {
+          50: "#fcfcfc", // primary text
+          300: "#a3a3b3", // secondary text
+          400: "#8a8a99", // muted text
+          500: "#4f4f80", // strong borders, glow
+          600: "#2a2a32", // hairlines
+          700: "#181826", // raised cards
+          800: "#0f0f1a", // panels
+          900: "#0a0a13", // page background
+          950: "#040407", // header, footer, deep bands
+        },
+        accent: {
+          DEFAULT: "#6199f6",
+        },
         primary: {
           50: "#eef2ff",
           100: "#e0e7ff",
@@ -46,6 +62,9 @@ export default {
       },
       fontFamily: {
         sans: ["Inter", "system-ui", "sans-serif"],
+        // Brand pages (landing, sign-in, public). Loaded in index.html.
+        brand: ['"Geist"', "Inter", "system-ui", "sans-serif"],
+        "brand-mono": ['"Geist Mono"', "ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
       },
       boxShadow: {
         soft: "0 2px 8px rgba(0, 0, 0, 0.08)",
@@ -56,6 +75,7 @@ export default {
         "fade-in": "fadeIn 0.2s ease-in-out",
         "slide-up": "slideUp 0.3s ease-out",
         "slide-down": "slideDown 0.3s ease-out",
+        float: "float 6s ease-in-out infinite",
       },
       keyframes: {
         fadeIn: {
@@ -69,6 +89,10 @@ export default {
         slideDown: {
           "0%": { transform: "translateY(-10px)", opacity: "0" },
           "100%": { transform: "translateY(0)", opacity: "1" },
+        },
+        float: {
+          "0%, 100%": { transform: "translateY(0)" },
+          "50%": { transform: "translateY(-10px)" },
         },
       },
     },

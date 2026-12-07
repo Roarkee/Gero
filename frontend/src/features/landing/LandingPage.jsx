@@ -1,346 +1,238 @@
-import React from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { 
-  Send, 
-  Layers, 
-  Clock, 
-  Shield, 
-  ChevronRight, 
-  Play, 
-  Menu, 
-  X, 
-  Sparkles, 
-  Terminal,
-  Cpu,
-  Zap,
-  Lock
-} from "lucide-react";
+import { clsx } from "clsx";
+import { ArrowRight, Menu, Smartphone, Sparkles, X } from "lucide-react";
 import { useAuthStore } from "../../store/authStore";
+import { Eyebrow, Logo, PillLink, focusRing, useBrandPage } from "../../components/brand";
+import HeroVisual from "./components/HeroVisual";
+import FeatureBento from "./components/FeatureBento";
+import HowItWorks from "./components/HowItWorks";
+import { CheckBadge, Coin, Ring, ctaPanel } from "./components/Decor";
+
+const NAV_LINKS = [
+  { label: "Features", href: "#features" },
+  { label: "How it works", href: "#how-it-works" },
+];
+
+const STATS = [
+  { icon: Smartphone, value: "3", label: "ways your clients can pay" },
+  { icon: Sparkles, value: "6", label: "AI steps from brief to contract" },
+];
+
+const container = "mx-auto w-full max-w-7xl px-5 sm:px-6 lg:px-8";
+const h2Class =
+  "text-balance text-[36px] font-semibold leading-[1.05] tracking-[-0.04em] text-night-50 md:text-[52px]";
 
 export default function LandingPage() {
-  const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
+  useBrandPage();
   const { isAuthenticated } = useAuthStore();
 
   return (
-    <div className="min-h-screen bg-[#0a0a13] text-[#fcfcfc] font-sans overflow-x-hidden relative selection:bg-[#6199f6]/30 selection:text-white">
-      {/* Layered Cosmic Atmosphere Background */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,#000b35_0%,transparent_60%)] pointer-events-none" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,#0e0f20_0%,transparent_50%)] pointer-events-none" />
-      <div className="absolute inset-0 bg-[linear-gradient(195deg,rgba(10,0,16,0.5)_0%,rgba(2,0,10,0.8)_50%,rgba(12,29,50,0.3)_100%)] pointer-events-none" />
+    // overflow-x-clip (not hidden) so the sticky header keeps working.
+    <div className="relative min-h-screen overflow-x-clip bg-night-900 font-brand text-night-50 antialiased selection:bg-accent/30 selection:text-white">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[900px] bg-[radial-gradient(ellipse_at_top,rgba(97,153,246,0.16)_0%,transparent_60%)]" />
 
-      {/* Announcement Banner */}
-      <div className="relative z-50 bg-gradient-to-r from-[#0a0010] via-[#0c1d32] to-[#0a0a13] border-b border-[#2a2a32] text-center py-2.5 px-4">
-        <p className="text-[12px] font-mono tracking-[0.06em] text-[#6199f6] flex items-center justify-center gap-1.5 uppercase">
-          <Sparkles className="w-3.5 h-3.5" /> Gero 2.0: The Complete Freelancer OS is Now Available
-        </p>
-      </div>
+      <SiteHeader isAuthenticated={isAuthenticated} />
 
-      {/* Navigation Bar */}
-      <header className="relative z-40 max-w-7xl mx-auto px-6 h-20 flex items-center justify-between border-b border-[#2a2a32]/40 bg-[#040407]/60 backdrop-blur-md sticky top-0">
-        <div className="flex items-center gap-8">
-          <Link to="/" className="flex items-center gap-2">
-            <span className="text-xl font-bold tracking-tight text-[#fcfcfc] flex items-center gap-2 font-mono">
-              <span className="w-8 h-8 rounded-lg bg-gradient-to-tr from-[#6199f6] to-[#4f4f80] flex items-center justify-center text-[#0a0a13]">G</span>
-              GERO
-            </span>
-          </Link>
+      <main className="relative">
+        {/* Hero */}
+        <section className={clsx(container, "grid grid-cols-1 items-center gap-14 pb-8 pt-10 md:pt-16 lg:grid-cols-2 lg:gap-20")}>
+          <div className="lg:order-2">
+            <h1 className="text-[44px] font-semibold leading-[1.02] tracking-[-0.045em] sm:text-[56px] lg:text-[60px] xl:text-[68px]">
+              <span className="block text-night-50">Run your freelance business.</span>
+              <span className="block text-night-400">Get paid without the chase.</span>
+            </h1>
+            <p className="mt-6 max-w-md text-[17px] leading-[1.6] text-night-400 md:text-[18px]">
+              Clients, projects, time and invoices in one workspace.
+            </p>
 
-          <nav className="hidden md:flex items-center gap-6">
-            <a href="#features" className="text-[13px] text-[#a3a3b3] hover:text-[#fcfcfc] transition-colors relative group py-2">
-              Features
-              <span className="absolute bottom-0 left-0 w-0 h-[1px] bg-[#6199f6] transition-all group-hover:w-full" />
-            </a>
-            <a href="#pipeline" className="text-[13px] text-[#a3a3b3] hover:text-[#fcfcfc] transition-colors relative group py-2">
-              Pipeline
-              <span className="absolute bottom-0 left-0 w-0 h-[1px] bg-[#6199f6] transition-all group-hover:w-full" />
-            </a>
-            <a href="#invoices" className="text-[13px] text-[#a3a3b3] hover:text-[#fcfcfc] transition-colors relative group py-2">
-              Invoices
-              <span className="absolute bottom-0 left-0 w-0 h-[1px] bg-[#6199f6] transition-all group-hover:w-full" />
-            </a>
+            <div className="mt-9 flex flex-wrap gap-3">
+              {isAuthenticated ? (
+                <PillLink to="/dashboard">
+                  Go to dashboard <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </PillLink>
+              ) : (
+                <>
+                  <PillLink to="/register">
+                    Start free <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </PillLink>
+                  <PillLink to="/login" variant="outline">
+                    Sign in
+                  </PillLink>
+                </>
+              )}
+            </div>
+
+            <ul className="mt-14 flex max-w-md divide-x divide-night-600">
+              {STATS.map(({ icon: Icon, value, label }) => (
+                <li key={label} className="flex-1 px-6 first:pl-0 last:pr-0">
+                  <Icon className="h-5 w-5 text-accent" aria-hidden="true" />
+                  <p className="mt-3 text-[44px] font-semibold leading-none tracking-[-0.04em] text-night-50">{value}</p>
+                  <p className="mt-2 text-[13px] leading-[1.4] text-night-400">{label}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="lg:order-1">
+            <HeroVisual />
+          </div>
+        </section>
+
+        {/* Features */}
+        <section id="features" className="scroll-mt-24">
+          <div className={clsx(container, "py-24 md:py-32")}>
+            <div className="max-w-2xl">
+              <Eyebrow>Features</Eyebrow>
+              <h2 className={clsx(h2Class, "mt-5")}>Everything your business runs on.</h2>
+            </div>
+            <div className="mt-12 md:mt-16">
+              <FeatureBento />
+            </div>
+          </div>
+        </section>
+
+        {/* How it works */}
+        <section id="how-it-works" className="scroll-mt-24 border-y border-night-600/40 bg-night-950">
+          <div className={clsx(container, "py-24 md:py-32")}>
+            <div className="max-w-2xl">
+              <Eyebrow>How it works</Eyebrow>
+              <h2 className={clsx(h2Class, "mt-5")}>From first message to money in.</h2>
+            </div>
+            <div className="mt-14 md:mt-16">
+              <HowItWorks />
+            </div>
+          </div>
+        </section>
+
+        {/* Closing call to action */}
+        <section className={clsx(container, "py-24 md:py-32")}>
+          <div className={clsx("relative overflow-hidden rounded-[40px] px-6 py-20 text-center sm:px-12 md:py-28", ctaPanel)}>
+            <div aria-hidden="true" className="absolute -left-24 -bottom-24 h-80 w-80 rounded-full bg-[#0b1650]/60" />
+            <div aria-hidden="true" className="absolute -right-16 -top-20 h-72 w-72 rounded-full bg-white/10 blur-2xl" />
+            <Coin size={84} className="left-[7%] top-12 hidden md:block" delay={0.4} />
+            <CheckBadge size={64} className="bottom-12 right-[9%] hidden md:block" delay={1.1} />
+            <Ring size={56} thickness={8} className="right-[16%] top-14 hidden md:block" delay={2} />
+
+            <h2 className="relative mx-auto max-w-3xl text-balance text-[40px] font-semibold leading-[1.02] tracking-[-0.045em] text-white md:text-[64px]">
+              Start running your business on Gero.
+            </h2>
+            <div className="relative mt-10">
+              <PillLink to={isAuthenticated ? "/dashboard" : "/register"} variant="inverse" size="lg">
+                {isAuthenticated ? "Go to dashboard" : "Create your free account"}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </PillLink>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="relative border-t border-night-600/40">
+        <div className={clsx(container, "flex flex-col gap-8 py-12 md:flex-row md:items-center md:justify-between")}>
+          <div className="flex items-center gap-5">
+            <Logo />
+            <span className="text-[14px] text-night-400">© {new Date().getFullYear()} Gero</span>
+          </div>
+          <nav aria-label="Footer" className="flex flex-wrap gap-x-8 gap-y-3 text-[14px] text-night-400">
+            {NAV_LINKS.map((link) => (
+              <a key={link.href} href={link.href} className={clsx("rounded hover:text-night-50", focusRing)}>
+                {link.label}
+              </a>
+            ))}
+            <Link to="/login" className={clsx("rounded hover:text-night-50", focusRing)}>
+              Sign in
+            </Link>
           </nav>
         </div>
+      </footer>
+    </div>
+  );
+}
 
-        <div className="hidden md:flex items-center gap-4">
-          {isAuthenticated ? (
-            <Link 
-              to="/dashboard" 
-              className="rounded-full bg-[#fcfcfc] text-[#0a0a13] hover:bg-[#6199f6] hover:text-white transition-all text-[13px] font-medium px-5 py-2.5 shadow-sm"
+// Floating pill-shaped navigation bar.
+function SiteHeader({ isAuthenticated }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  return (
+    <header className="sticky top-0 z-40 px-4 pt-4 sm:px-6">
+      <div className="mx-auto grid h-16 max-w-6xl grid-cols-[1fr_auto] items-center rounded-full border border-night-600/60 bg-night-900/70 pl-5 pr-2.5 shadow-[0_8px_30px_rgba(0,0,0,0.35)] backdrop-blur-xl md:grid-cols-[1fr_auto_1fr]">
+        <Logo className="justify-self-start" />
+
+        <nav aria-label="Main" className="hidden items-center gap-1 rounded-full bg-white/[0.04] p-1 md:flex">
+          {NAV_LINKS.map((link) => (
+            <a
+              key={link.href}
+              href={link.href}
+              className={clsx(
+                "rounded-full px-4 py-2 text-[14px] text-night-300 transition-colors hover:bg-white/[0.06] hover:text-night-50",
+                focusRing,
+              )}
             >
-              Go to Dashboard
-            </Link>
-          ) : (
-            <>
-              <Link to="/login" className="text-[13px] font-medium text-[#fcfcfc] hover:text-[#6199f6] transition-colors px-4 py-2">
-                Sign In
-              </Link>
-              <Link 
-                to="/register" 
-                className="rounded-full bg-[#fcfcfc] text-[#0a0a13] hover:bg-[#6199f6] hover:text-white transition-all text-[13px] font-medium px-5 py-2.5 shadow-sm"
-              >
-                Start Free
-              </Link>
-            </>
-          )}
-        </div>
+              {link.label}
+            </a>
+          ))}
+        </nav>
 
-        {/* Mobile menu button */}
-        <button 
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="md:hidden p-2 text-[#a3a3b3] hover:text-[#fcfcfc]"
-        >
-          {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-        </button>
-      </header>
-
-      {/* Mobile Menu */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-x-0 top-20 bg-[#040407] border-b border-[#2a2a32] p-6 flex flex-col gap-4 z-50 animate-in fade-in slide-in-from-top-5 duration-200">
-          <a href="#features" onClick={() => setMobileMenuOpen(false)} className="text-[14px] text-[#a3a3b3] hover:text-[#fcfcfc] py-2">Features</a>
-          <a href="#pipeline" onClick={() => setMobileMenuOpen(false)} className="text-[14px] text-[#a3a3b3] hover:text-[#fcfcfc] py-2">Pipeline</a>
-          <a href="#invoices" onClick={() => setMobileMenuOpen(false)} className="text-[14px] text-[#a3a3b3] hover:text-[#fcfcfc] py-2">Invoices</a>
-          <div className="h-[1px] bg-[#2a2a32] my-2" />
+        <div className="hidden items-center gap-2 justify-self-end md:flex">
           {isAuthenticated ? (
-            <Link to="/dashboard" onClick={() => setMobileMenuOpen(false)} className="text-center py-3 bg-[#fcfcfc] text-[#0a0a13] hover:bg-[#6199f6] hover:text-white rounded-full font-medium text-[14px]">Go to Dashboard</Link>
+            <PillLink to="/dashboard" size="sm">
+              Go to dashboard
+            </PillLink>
           ) : (
             <>
-              <Link to="/login" onClick={() => setMobileMenuOpen(false)} className="text-center py-2.5 text-[14px] text-[#fcfcfc] hover:text-[#6199f6]">Sign In</Link>
-              <Link to="/register" onClick={() => setMobileMenuOpen(false)} className="text-center py-3 bg-[#fcfcfc] text-[#0a0a13] hover:bg-[#6199f6] hover:text-white rounded-full font-medium text-[14px]">Start Free</Link>
+              <PillLink to="/login" variant="outline" size="sm">
+                Sign in
+              </PillLink>
+              <PillLink to="/register" size="sm">
+                Start free
+              </PillLink>
             </>
           )}
         </div>
-      )}
 
-      {/* Hero Section */}
-      <section className="relative max-w-7xl mx-auto px-6 pt-16 md:pt-24 pb-20 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-        <div className="lg:col-span-6 space-y-6 text-left">
-          {/* Eyebrow Section Identifier */}
-          <div className="text-[12px] font-mono tracking-[0.06em] text-[#6199f6] uppercase">
-            THE FREELANCER OPERATING SYSTEM
-          </div>
-          
-          {/* Display Headline: Weight 400, tight tracking */}
-          <h1 className="text-[44px] md:text-[68px] font-normal leading-[0.98] tracking-[-0.04em] text-[#fcfcfc] max-w-xl">
-            One workspace for all your freelance work.
-          </h1>
-          
-          {/* Subheadline Paragraph */}
-          <p className="text-[16px] md:text-[18px] leading-relaxed text-[#757580] max-w-[500px]">
-            Unify client pipelines, track projects, run lightning-fast timesheets, and generate automated, beautiful invoices. Beautifully simple, incredibly powerful.
-          </p>
+        <button
+          type="button"
+          onClick={() => setMenuOpen((open) => !open)}
+          aria-expanded={menuOpen}
+          aria-controls="mobile-menu"
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
+          className={clsx("rounded-full p-2.5 text-night-300 hover:bg-white/[0.06] hover:text-night-50 md:hidden", focusRing)}
+        >
+          {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </button>
+      </div>
 
-          {/* Stacked CTAs */}
-          <div className="flex flex-wrap gap-4 pt-4">
-            {isAuthenticated ? (
-              <Link 
-                to="/dashboard" 
-                className="rounded-full bg-[#fcfcfc] text-[#0a0a13] hover:bg-[#6199f6] hover:text-[#fcfcfc] transition-all text-[14px] font-medium px-7 py-3.5 shadow-lg"
+      {menuOpen && (
+        <div
+          id="mobile-menu"
+          className="mx-auto mt-2 max-w-6xl animate-slide-down rounded-3xl border border-night-600/60 bg-night-900/95 p-5 shadow-[0_8px_30px_rgba(0,0,0,0.35)] backdrop-blur-xl md:hidden"
+        >
+          <nav aria-label="Main" className="flex flex-col">
+            {NAV_LINKS.map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                onClick={() => setMenuOpen(false)}
+                className="rounded-xl px-3 py-3.5 text-[16px] text-night-300 hover:bg-white/[0.04] hover:text-night-50"
               >
-                Go to Dashboard
-              </Link>
+                {link.label}
+              </a>
+            ))}
+          </nav>
+          <div className="mt-4 flex flex-col gap-2.5">
+            {isAuthenticated ? (
+              <PillLink to="/dashboard">Go to dashboard</PillLink>
             ) : (
               <>
-                <Link 
-                  to="/register" 
-                  className="rounded-full bg-[#fcfcfc] text-[#0a0a13] hover:bg-[#6199f6] hover:text-[#fcfcfc] transition-all text-[14px] font-medium px-7 py-3.5 shadow-lg"
-                >
-                  Start Free Trial
-                </Link>
-                <Link 
-                  to="/login"
-                  className="rounded-full bg-transparent border border-[#fcfcfc] hover:bg-[#fcfcfc] hover:text-[#0a0a13] text-[#fcfcfc] transition-all text-[14px] font-medium px-7 py-3.5"
-                >
-                  Sign In to OS
-                </Link>
+                <PillLink to="/register">Start free</PillLink>
+                <PillLink to="/login" variant="outline">
+                  Sign in
+                </PillLink>
               </>
             )}
           </div>
         </div>
-
-        {/* Product UI Mockup Container */}
-        <div className="lg:col-span-6 relative">
-          <div className="rounded-[10px] border border-[#4f4f80] bg-[#08080c] shadow-[inset_0_0_0_1px_#4f4f80,0_0_60px_rgba(79,79,128,0.15)] overflow-hidden">
-            <div className="h-6 bg-[#040407] border-b border-[#2a2a32]/60 px-4 flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-red-500/60" />
-              <span className="w-2 h-2 rounded-full bg-yellow-500/60" />
-              <span className="w-2 h-2 rounded-full bg-green-500/60" />
-              <span className="text-[10px] text-[#757580] ml-2 font-mono">gero-app-workspace.sh</span>
-            </div>
-            <div className="p-4 md:p-6 space-y-4">
-              {/* Fake UI: Kanban + Invoices preview */}
-              <div className="flex justify-between items-center pb-3 border-b border-[#2a2a32]/40">
-                <span className="text-xs font-semibold text-[#fcfcfc]">Pipeline Active Leads</span>
-                <span className="text-[10px] font-mono text-[#6199f6] px-2 py-0.5 rounded bg-[#6199f6]/10">$45,200 Pending</span>
-              </div>
-              <div className="grid grid-cols-3 gap-3">
-                <div className="bg-[#181826] p-3 rounded-lg border border-[#2a2a32]">
-                  <span className="text-[10px] text-[#757580] uppercase tracking-wider block mb-1">Lead</span>
-                  <div className="w-full h-1 bg-[#6199f6]/40 rounded mb-2" />
-                  <span className="text-xs font-medium text-[#fcfcfc] block">Stripe Design</span>
-                  <span className="text-[10px] text-[#a3a3b3]">$8,500</span>
-                </div>
-                <div className="bg-[#181826] p-3 rounded-lg border border-[#2a2a32]">
-                  <span className="text-[10px] text-[#757580] uppercase tracking-wider block mb-1">Proposal</span>
-                  <div className="w-full h-1 bg-[#6199f6]/60 rounded mb-2" />
-                  <span className="text-xs font-medium text-[#fcfcfc] block">Nike Website</span>
-                  <span className="text-[10px] text-[#a3a3b3]">$12,000</span>
-                </div>
-                <div className="bg-[#181826] p-3 rounded-lg border border-[#2a2a32]">
-                  <span className="text-[10px] text-[#757580] uppercase tracking-wider block mb-1">Contract</span>
-                  <div className="w-full h-1 bg-[#6199f6] rounded mb-2" />
-                  <span className="text-xs font-medium text-[#fcfcfc] block">Tesla Portal</span>
-                  <span className="text-[10px] text-[#a3a3b3]">$25,000</span>
-                </div>
-              </div>
-              
-              <div className="bg-[#181826]/40 p-4 rounded-xl border border-[#2a2a32]/60 space-y-2">
-                <div className="flex justify-between items-center text-xs text-[#a3a3b3]">
-                  <span>Active Timer: Nike Development</span>
-                  <span className="font-mono text-[#6199f6]">02:14:52</span>
-                </div>
-                <div className="w-full bg-[#0a0a13] h-1.5 rounded-full overflow-hidden">
-                  <div className="bg-[#6199f6] h-full w-[60%] animate-pulse" />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Feature Bands / Mid-page typographic block */}
-      <section id="features" className="max-w-7xl mx-auto px-6 py-20 border-t border-[#2a2a32]/30 relative z-30">
-        <div className="text-left mb-16 space-y-4 max-w-xl">
-          <div className="text-[12px] font-mono tracking-[0.06em] text-[#6199f6] uppercase">
-            DESIGNED FOR CREATIVES
-          </div>
-          <h2 className="text-[32px] md:text-[48px] font-normal leading-[1.02] tracking-[-0.03em] text-[#fcfcfc]">
-            Built like an editing suite, not a spreadsheet.
-          </h2>
-          <p className="text-[15px] leading-relaxed text-[#757580]">
-            No messy tables or complex layouts. GERO recedes into the background so you can project your creative content forward.
-          </p>
-        </div>
-
-        {/* 4-Column Feature Grid (Outlined block features, no card bg) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-          <div className="space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-[#6199f6]/10 flex items-center justify-center border border-[#6199f6]/20">
-              <Layers className="w-5 h-5 text-[#6199f6]" />
-            </div>
-            <h3 className="text-[18px] font-medium text-[#fcfcfc]">Pipeline Tracking</h3>
-            <p className="text-[14px] leading-relaxed text-[#a3a3b3]">
-              Visualize leads and client phases cleanly. Move stages dynamically, track values, and forecast your income.
-            </p>
-          </div>
-
-          <div className="space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-[#6199f6]/10 flex items-center justify-center border border-[#6199f6]/20">
-              <Clock className="w-5 h-5 text-[#6199f6]" />
-            </div>
-            <h3 className="text-[18px] font-medium text-[#fcfcfc]">Time Tracking</h3>
-            <p className="text-[14px] leading-relaxed text-[#a3a3b3]">
-              Start billable project timers in a click. Generate line items automatically from logged time inside your invoices.
-            </p>
-          </div>
-
-          <div className="space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-[#6199f6]/10 flex items-center justify-center border border-[#6199f6]/20">
-              <Send className="w-5 h-5 text-[#6199f6]" />
-            </div>
-            <h3 className="text-[18px] font-medium text-[#fcfcfc]">Auto Invoicing</h3>
-            <p className="text-[14px] leading-relaxed text-[#a3a3b3]">
-              Compose invoices instantly. E-mail PDF documents straight to clients with integrated momo and bank payment details.
-            </p>
-          </div>
-
-          <div className="space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-[#6199f6]/10 flex items-center justify-center border border-[#6199f6]/20">
-              <Shield className="w-5 h-5 text-[#6199f6]" />
-            </div>
-            <h3 className="text-[18px] font-medium text-[#fcfcfc]">Financial Insights</h3>
-            <p className="text-[14px] leading-relaxed text-[#a3a3b3]">
-              Beautiful HSL charts, cashflow metrics, and risk-profiles built for you to review and secure revenue early.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Cinematic Showcase Section */}
-      <section className="bg-[#040407] py-24 border-t border-[#2a2a32]/30 relative z-30">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="text-center space-y-4 max-w-xl mx-auto mb-16">
-            <div className="text-[12px] font-mono tracking-[0.06em] text-[#6199f6] uppercase">
-              WORKFLOW INTEGRATION
-            </div>
-            <h2 className="text-[32px] md:text-[48px] font-normal leading-[1.02] tracking-[-0.03em] text-[#fcfcfc]">
-              Track progress dynamically
-            </h2>
-            <p className="text-[15px] leading-relaxed text-[#757580]">
-              Keep tabs on every line item, task check-off, and payment provider setup on your Gero dashboard.
-            </p>
-          </div>
-
-          {/* Video Showcase Player with Play button overlay */}
-          <div className="relative max-w-4xl mx-auto rounded-[10px] border border-[#4f4f80] overflow-hidden group shadow-[0_24px_48px_rgba(0,0,0,0.5)]">
-            <img 
-              src="https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1200&q=80" 
-              alt="Gero Dashboard Preview"
-              className="w-full object-cover h-[350px] md:h-[480px] brightness-50 group-hover:scale-105 transition-transform duration-700"
-            />
-            {/* Overlay Play Button */}
-            <div className="absolute inset-0 flex items-center justify-center">
-              <Link 
-                to="/register"
-                className="w-16 h-16 rounded-full bg-[#6199f6]/90 backdrop-blur-sm flex items-center justify-center text-[#0a0a13] shadow-2xl hover:scale-110 hover:bg-[#fcfcfc] transition-all"
-              >
-                <Play className="w-6 h-6 ml-1 fill-current" />
-              </Link>
-            </div>
-            {/* Caption */}
-            <div className="absolute bottom-4 left-4 right-4 flex justify-between items-center text-[12px] text-[#757580] bg-[#040407]/80 backdrop-blur px-4 py-2.5 rounded-lg border border-[#2a2a32]">
-              <span>Demo project showcase: Tesla Marketing Hub</span>
-              <span className="font-mono text-[#6199f6]">PROD READY</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Quick CTA Block */}
-      <section className="max-w-7xl mx-auto px-6 py-20 relative z-30 text-center space-y-6">
-        <div className="text-[12px] font-mono tracking-[0.06em] text-[#6199f6] uppercase">
-          SECURE YOUR FUTURE
-        </div>
-        <h2 className="text-[36px] md:text-[60px] font-normal leading-[1] tracking-[-0.03em] text-[#fcfcfc] max-w-2xl mx-auto">
-          Ready to operate at premium efficiency?
-        </h2>
-        <p className="text-[15px] leading-relaxed text-[#757580] max-w-[500px] mx-auto">
-          Join Gero for free and transform how you build, manage, and invoice your freelance services.
-        </p>
-        <div className="pt-4">
-          <Link 
-            to="/register" 
-            className="rounded-full bg-[#fcfcfc] text-[#0a0a13] hover:bg-[#6199f6] hover:text-[#fcfcfc] transition-all text-[15px] font-medium px-8 py-4 shadow-lg inline-block"
-          >
-            Create Your Account
-          </Link>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="border-t border-[#2a2a32]/40 bg-[#040407] py-12 relative z-30">
-        <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-6">
-          <div className="flex items-center gap-2">
-            <span className="text-[14px] font-mono tracking-tight text-[#a3a3b3]">
-              GERO © {new Date().getFullYear()} — MIDNIGHT CINEMA PROJECTION ROOM
-            </span>
-          </div>
-          <div className="flex gap-6 text-[13px] text-[#757580]">
-            <a href="#" className="hover:text-[#fcfcfc] transition-colors">Privacy</a>
-            <a href="#" className="hover:text-[#fcfcfc] transition-colors">Terms</a>
-            <a href="#" className="hover:text-[#fcfcfc] transition-colors">Docs</a>
-          </div>
-        </div>
-      </footer>
-    </div>
+      )}
+    </header>
   );
 }

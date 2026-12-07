@@ -8,6 +8,12 @@
   html {
     font-size: 13px; /* Scales down entire UI by ~18.75% to address excessively large fonts */
   }
+
+  /* Brand pages (landing, sign-in, public) use the normal 16px base so their
+     spacing isn't shrunk. Toggled by useBrandPage() in components/brand. */
+  html.brand-scale {
+    font-size: 16px;
+  }
   
   * {
     box-sizing: border-box;
