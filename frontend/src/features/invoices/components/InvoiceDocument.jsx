@@ -24,7 +24,7 @@ const qtyText = (q) => {
 // `doc`: { number, title, issueDate, dueDate, from: {name, email},
 //          client: {name, company, email}, items: [{description, quantity, rate}],
 //          taxRate, note, providers: [{id, provider_type, display_name, details}], paid }
-export default function InvoiceDocument({ doc, className }) {
+export default function InvoiceDocument({ doc, compact = false, className }) {
   const items = (doc.items || []).filter((item) => item.description?.trim() || toNumber(item.rate) || toNumber(item.quantity) !== 1);
   const t = totalsOf(doc.items, doc.taxRate, doc.paid);
   const settled = t.total > 0 && t.balance === 0;
@@ -33,7 +33,8 @@ export default function InvoiceDocument({ doc, className }) {
     <article
       aria-label="Invoice preview"
       className={clsx(
-        "rounded-[14px] bg-[#fcfcfc] p-[20px] font-brand text-[#18181b] shadow-[0_30px_70px_-30px_rgba(0,0,0,0.9)] sm:p-[36px]",
+        "rounded-[14px] bg-[#fcfcfc] p-[20px] font-brand text-[#18181b] shadow-[0_30px_70px_-30px_rgba(0,0,0,0.9)]",
+        compact ? "sm:p-[28px]" : "sm:p-[36px]",
         className,
       )}
     >
@@ -82,8 +83,8 @@ export default function InvoiceDocument({ doc, className }) {
         <thead>
           <tr className="border-b border-[#18181b] text-[11px] uppercase tracking-[0.06em] text-[#52525b]">
             <th scope="col" className="py-[8px] pr-[12px] font-medium">Description</th>
-            <th scope="col" className="hidden w-[64px] py-[8px] pr-[12px] text-right font-medium sm:table-cell">Qty</th>
-            <th scope="col" className="hidden w-[104px] py-[8px] pr-[12px] text-right font-medium sm:table-cell">Rate</th>
+            <th scope="col" className={clsx("w-[64px] py-[8px] pr-[12px] text-right font-medium", compact ? "hidden" : "hidden sm:table-cell")}>Qty</th>
+            <th scope="col" className={clsx("w-[104px] py-[8px] pr-[12px] text-right font-medium", compact ? "hidden" : "hidden sm:table-cell")}>Rate</th>
             <th scope="col" className="w-[110px] py-[8px] text-right font-medium">Amount</th>
           </tr>
         </thead>
@@ -101,12 +102,12 @@ export default function InvoiceDocument({ doc, className }) {
                   <span className={clsx("block break-words", !item.description?.trim() && "text-[#a1a1aa]")}>
                     {item.description?.trim() || "Untitled line"}
                   </span>
-                  <span className="mt-[2px] block text-[12px] tabular-nums text-[#71717a] sm:hidden">
+                  <span className={clsx("mt-[2px] block text-[12px] tabular-nums text-[#71717a]", !compact && "sm:hidden")}>
                     {qtyText(item.quantity)} × {formatMoney(item.rate)}
                   </span>
                 </td>
-                <td className="hidden py-[10px] pr-[12px] text-right tabular-nums sm:table-cell">{qtyText(item.quantity)}</td>
-                <td className="hidden py-[10px] pr-[12px] text-right tabular-nums sm:table-cell">{formatMoney(item.rate)}</td>
+                <td className={clsx("py-[10px] pr-[12px] text-right tabular-nums", compact ? "hidden" : "hidden sm:table-cell")}>{qtyText(item.quantity)}</td>
+                <td className={clsx("py-[10px] pr-[12px] text-right tabular-nums", compact ? "hidden" : "hidden sm:table-cell")}>{formatMoney(item.rate)}</td>
                 <td className="py-[10px] text-right tabular-nums">{formatMoney(round2(toNumber(item.quantity) * toNumber(item.rate)))}</td>
               </tr>
             ))

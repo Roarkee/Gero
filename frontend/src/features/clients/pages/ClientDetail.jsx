@@ -363,7 +363,7 @@ export default function ClientDetail() {
       <div className="mt-[16px] grid gap-[16px] lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-[16px]">
           <ProjectsPanel client={client} />
-          <InvoicesPanel invoices={invoices} isLoading={invoicesQuery.isLoading} />
+          <InvoicesPanel client={client} invoices={invoices} isLoading={invoicesQuery.isLoading} />
           <ClientHistory client={client} onLog={() => dialogs.open("log", client)} />
         </div>
         <aside className="flex min-w-0 flex-col gap-[16px]" aria-label="About this client">

@@ -49,7 +49,7 @@ export default function CashflowChart({ months = [], className }) {
     <Panel
       title="Earned and spent"
       description={`Last ${data.length || 6} months`}
-      action={<PanelLink to="/invoices/revenue">Revenue</PanelLink>}
+      action={<PanelLink to="/invoices/insights">Insights</PanelLink>}
       className={className}
     >
       <div className="flex flex-wrap items-center gap-x-[20px] gap-y-[8px]">

@@ -111,3 +111,23 @@ export const DETAIL_LABEL = {
   bank_name: "Bank",
   account_number: "Account",
 };
+
+// The details a client needs to pay into a method, from its settings. Matches
+// what the server puts on the invoice: gateway keys are never shown.
+const PUBLIC_KEYS = {
+  mtn_momo: ["phone_number", "account_name"],
+  vodafone_cash: ["phone_number", "account_name"],
+  hubtel: ["phone_number", "account_name"],
+  bank: ["bank_name", "account_number", "account_name"],
+};
+
+export function publicDetails(provider) {
+  const keys = PUBLIC_KEYS[provider?.provider_type] || [];
+  let config = {};
+  try {
+    config = typeof provider?.encrypted_config === "string" ? JSON.parse(provider.encrypted_config || "{}") : provider?.encrypted_config || {};
+  } catch {
+    config = {};
+  }
+  return Object.fromEntries(keys.filter((k) => config[k]).map((k) => [k, config[k]]));
+}

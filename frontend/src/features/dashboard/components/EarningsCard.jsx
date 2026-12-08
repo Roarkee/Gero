@@ -92,10 +92,10 @@ export default function EarningsCard({ kpis, months = [], className }) {
           Earned in {month}
         </h2>
         <Link
-          to="/invoices/revenue"
+          to="/invoices/insights"
           className="inline-flex h-[32px] shrink-0 items-center gap-[6px] rounded-full border border-white/25 bg-white/10 px-[12px] text-[13px] font-medium text-white backdrop-blur-md transition-colors hover:border-white/50 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
-          Revenue
+          Insights
           <ArrowUpRight className="h-[14px] w-[14px]" aria-hidden="true" />
         </Link>
       </div>

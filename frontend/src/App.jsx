@@ -28,12 +28,9 @@ import PipelineBoard from "./features/clients/pages/PipelineBoard";
 import ClientDetail from "./features/clients/pages/ClientDetail";
 import FollowUpQueue from "./features/clients/pages/FollowUpQueue";
 import InvoicesLayout from "./features/invoices/InvoicesLayout";
-import InvoicesDashboard from "./features/invoices/pages/InvoicesDashboard";
+import InvoicesOverview from "./features/invoices/pages/InvoicesOverview";
 import InvoicesList from "./features/invoices/pages/InvoicesList";
-import RevenueAnalytics from "./features/invoices/pages/RevenueAnalytics";
-import CollectionAnalytics from "./features/invoices/pages/CollectionAnalytics";
-import ClientRiskDashboard from "./features/invoices/pages/ClientRiskDashboard";
-import CashFlowDashboard from "./features/invoices/pages/CashFlowDashboard";
+import InvoiceInsights from "./features/invoices/pages/InvoiceInsights";
 import InvoiceDetails from "./features/invoices/pages/InvoiceDetails";
 import ExpensesLayout from "./features/expenses/ExpensesLayout";
 import ExpensesDashboard from "./features/expenses/pages/ExpensesDashboard";
@@ -121,12 +118,13 @@ function App() {
               <Route path=":id" element={<ClientDetail />} />
             </Route>
             <Route path="/invoices" element={<InvoicesLayout />}>
-              <Route index element={<InvoicesDashboard />} />
+              <Route index element={<InvoicesOverview />} />
               <Route path="list" element={<InvoicesList />} />
-              <Route path="revenue" element={<RevenueAnalytics />} />
-              <Route path="collections" element={<CollectionAnalytics />} />
-              <Route path="client-risk" element={<ClientRiskDashboard />} />
-              <Route path="cash-flow" element={<CashFlowDashboard />} />
+              <Route path="insights" element={<InvoiceInsights />} />
+              {/* The old chart pages are one Insights page now. */}
+              {["revenue", "collections", "client-risk", "cash-flow"].map((path) => (
+                <Route key={path} path={path} element={<Navigate to="/invoices/insights" replace />} />
+              ))}
               <Route path=":id" element={<InvoiceDetails />} />
             </Route>
             <Route path="/expenses" element={<ExpensesLayout />}>

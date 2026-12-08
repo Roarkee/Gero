@@ -7,6 +7,8 @@ import { clsx } from "clsx";
 import { useProjects } from "../../../projects/hooks/useProjects";
 import { DueLabel, describeProject } from "../../../projects/components/projectSummary";
 import CreateProjectModal from "../../../projects/CreateProjectModal";
+import NewInvoiceModal from "../../../invoices/components/NewInvoiceModal";
+import { OPEN, statusOf } from "../../../invoices/invoiceLook";
 import { Button, EmptyState, Meter, Panel, Pill, focusRing, formatMoney, plural, toNumber } from "@/components/app";
 
 // ── Projects ─────────────────────────────────────────────────────────────────
@@ -88,16 +90,6 @@ export function ProjectsPanel({ client }) {
 
 // ── Invoices ─────────────────────────────────────────────────────────────────
 
-export const INVOICE_STATUS = {
-  draft: { label: "Draft", tone: "neutral" },
-  sent: { label: "Sent", tone: "neutral" },
-  partly_paid: { label: "Part paid", tone: "accent" },
-  paid: { label: "Paid", tone: "good" },
-  overdue: { label: "Overdue", tone: "warning" },
-};
-
-const OPEN = ["sent", "overdue", "partly_paid"];
-
 // What the client still owes, from their open invoices.
 export function owedSummary(invoices = []) {
   const open = invoices.filter((i) => OPEN.includes(i.status));
@@ -108,8 +100,9 @@ export function owedSummary(invoices = []) {
   };
 }
 
-export function InvoicesPanel({ invoices = [], isLoading }) {
+export function InvoicesPanel({ client, invoices = [], isLoading }) {
   const [all, setAll] = useState(false);
+  const [creating, setCreating] = useState(false);
   const shown = all ? invoices : invoices.slice(0, 5);
   const { owed } = owedSummary(invoices);
 
@@ -117,6 +110,12 @@ export function InvoicesPanel({ invoices = [], isLoading }) {
     <Panel
       title="Invoices"
       description={invoices.length ? `${plural(invoices.length, "invoice")}${owed ? ` · ${formatMoney(owed, 0)} owed` : ""}` : null}
+      action={
+        <Button size="sm" variant="secondary" onClick={() => setCreating(true)}>
+          <Plus className="h-[14px] w-[14px]" aria-hidden="true" />
+          New invoice
+        </Button>
+      }
     >
       {isLoading ? (
         <div className="space-y-[8px]">
@@ -132,7 +131,7 @@ export function InvoicesPanel({ invoices = [], isLoading }) {
         <>
           <ul className="-mx-[8px] divide-y divide-white/[0.05]">
             {shown.map((invoice) => {
-              const status = INVOICE_STATUS[invoice.status] || { label: invoice.status, tone: "neutral" };
+              const status = statusOf(invoice.status);
               const total = toNumber(invoice.total_amount);
               const paid = toNumber(invoice.amount_paid);
               const day = (iso) => format(new Date(iso), isThisYear(new Date(iso)) ? "d MMM" : "d MMM yyyy");
@@ -186,6 +185,7 @@ export function InvoicesPanel({ invoices = [], isLoading }) {
           )}
         </>
       )}
+      <NewInvoiceModal open={creating} onClose={() => setCreating(false)} defaultClientId={client?.id} />
     </Panel>
   );
 }

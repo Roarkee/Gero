@@ -348,7 +348,8 @@ class PublicInvoiceView(views.APIView):
 
     def get(self, request, pk=None):
         from django.shortcuts import get_object_or_404
-        invoice = get_object_or_404(Invoice, pk=pk)
+        # A draft isn't the client's to see until it's sent.
+        invoice = get_object_or_404(Invoice.objects.exclude(status=Invoice.InvoiceStatus.DRAFT), pk=pk)
 
         # We want to return safe public data.
         # We can just serialize it using InvoiceSerializer
