@@ -1,482 +1,411 @@
-import React, { useState } from "react";
-import { useParams, Link } from "react-router-dom";
-import { 
-  useClientDetail, 
-  useClientIntelligence, 
-  useClientActivities,
-  useUpdateClient,
-  useCreateClientActivity,
-  useInviteClient,
-  useDismissAttention
-} from "../hooks/useClients";
-import { StatusBadge } from "../components/StatusBadge";
-import { HealthIndicator } from "../components/HealthIndicator";
-import { TimelineItem } from "../components/TimelineItem";
-import { ClientModal } from "../components/ClientModal";
-import { 
-  Building2, Mail, Phone, Globe, Calendar, ArrowLeft, 
-  MessageSquare, Edit3, AlertCircle, TrendingUp, Check, X, FileText, FolderOpen, UserPlus
+import { useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
+import {
+  ArrowLeft,
+  CalendarClock,
+  CalendarPlus,
+  Check,
+  ChevronDown,
+  CircleCheck,
+  Ellipsis,
+  MessageSquareText,
+  Pencil,
+  Trash2,
+  TriangleAlert,
+  UserRoundX,
 } from "lucide-react";
+import { clsx } from "clsx";
+import { format } from "date-fns";
 import toast from "react-hot-toast";
-import { formatDistanceToNow, parseISO, format } from "date-fns";
+
+import {
+  useClientDetail,
+  useClientIntelligence,
+  useClientInvoices,
+  useDeleteClient,
+  useDismissAttention,
+  useUpdateClient,
+} from "../hooks/useClients";
+import { useClientDialogs } from "../components/useClientDialogs";
+import { ClientAvatar, GROUPS, HealthPill, STAGES, companyLine, followUpInfo, sinceText, stageOf } from "../clientLook";
+import { InvoicesPanel, ProjectsPanel, owedSummary } from "../components/detail/ClientWork";
+import ClientHistory from "../components/detail/ClientHistory";
+import { DetailsCard, FollowUpCard, HealthCard, NoteCard, PortalCard } from "../components/detail/ClientSidebar";
+import { useProjects } from "../../projects/hooks/useProjects";
+import {
+  Button,
+  ButtonLink,
+  EmptyState,
+  Modal,
+  Page,
+  Pill,
+  Spinner,
+  Stat,
+  focusRing,
+  formatMoney,
+  menuItemClass,
+  menuPanelClass,
+  plural,
+  toNumber,
+} from "@/components/app";
+
+// ── Stage ────────────────────────────────────────────────────────────────────
+
+function StageMenu({ client }) {
+  const updateClient = useUpdateClient();
+  const current = stageOf(client.status);
+
+  const move = (value) => {
+    if (value === client.status) return;
+    updateClient.mutate(
+      { id: client.id, status: value },
+      {
+        onSuccess: () => toast.success(`Moved to ${stageOf(value).label}`),
+        onError: () => toast.error("Couldn't change the stage"),
+      },
+    );
+  };
+
+  return (
+    <Menu as="div" className="relative">
+      <MenuButton
+        disabled={updateClient.isPending}
+        className={clsx(
+          "inline-flex h-[30px] items-center gap-[7px] rounded-full border border-white/[0.1] bg-white/[0.03] pl-[10px] pr-[8px] text-[13px] font-medium text-night-50 transition-colors hover:border-white/25 disabled:opacity-60",
+          focusRing,
+        )}
+      >
+        {updateClient.isPending ? (
+          <Spinner className="h-[10px] w-[10px]" />
+        ) : (
+          <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full" style={{ background: current.color }} />
+        )}
+        {current.label}
+        <ChevronDown className="h-[14px] w-[14px] text-night-400" aria-hidden="true" />
+        <span className="sr-only">, change stage</span>
+      </MenuButton>
+      <MenuItems anchor="bottom start" className={clsx(menuPanelClass, "mt-[6px] w-[220px]")}>
+        {GROUPS.map((group, i) => (
+          <div key={group.id} className={clsx(i > 0 && "mt-[4px] border-t border-white/[0.06] pt-[4px]")}>
+            <p className="px-[10px] pb-[4px] pt-[6px] font-brand-mono text-[10.5px] uppercase tracking-[0.08em] text-night-400">
+              {group.label}
+            </p>
+            {STAGES.filter((s) => s.group === group.id).map((stage) => {
+              const selected = stage.value === client.status;
+              return (
+                <MenuItem key={stage.value}>
+                  <button onClick={() => move(stage.value)} className={menuItemClass}>
+                    <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full" style={{ background: stageOf(stage.value).color }} />
+                    <span className={clsx("flex-1", selected && "text-night-50")}>{stage.label}</span>
+                    {selected && <Check className="h-[14px] w-[14px] text-accent" aria-hidden="true" />}
+                  </button>
+                </MenuItem>
+              );
+            })}
+          </div>
+        ))}
+      </MenuItems>
+    </Menu>
+  );
+}
+
+// ── Needs you ────────────────────────────────────────────────────────────────
+
+function AttentionBanner({ client, onLog }) {
+  const dismiss = useDismissAttention();
+  const due = followUpInfo(client.next_followup_at);
+  // "Follow-up overdue" says more with the date: "was due at 10:00", "3 days late".
+  const reasons = (client.attention_reasons || []).map((r) =>
+    r === "Follow-up overdue" && due
+      ? due.today
+        ? `Follow-up was due at ${format(due.date, "HH:mm")}`
+        : `Follow-up ${due.label}`
+      : r,
+  );
+
+  const handled = () =>
+    dismiss.mutate(client.id, {
+      onSuccess: () => toast.success("Marked handled"),
+      onError: () => toast.error("Couldn't update it"),
+    });
+
+  return (
+    <div
+      role="status"
+      className="mt-[24px] flex flex-col gap-[14px] rounded-[18px] border border-[#fbb315]/25 bg-[#fbb315]/[0.06] px-[16px] py-[14px] sm:flex-row sm:items-center sm:px-[20px]"
+    >
+      <div className="flex min-w-0 flex-1 items-start gap-[12px]">
+        <TriangleAlert className="mt-[2px] h-[17px] w-[17px] shrink-0 text-[#fbb315]" aria-hidden="true" />
+        <div className="min-w-0">
+          <p className="text-[14px] font-medium text-night-50">Needs you</p>
+          <p className="mt-[2px] text-[13px] leading-[19px] text-night-300">{reasons.join(" · ")}</p>
+        </div>
+      </div>
+      <div className="ml-[29px] flex shrink-0 items-center gap-[8px] sm:ml-0">
+        <Button size="sm" variant="secondary" onClick={onLog}>
+          <MessageSquareText className="h-[14px] w-[14px]" aria-hidden="true" />
+          Log contact
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={handled}
+          disabled={dismiss.isPending}
+          title="Counts as contact today and clears the follow-up"
+        >
+          {dismiss.isPending ? <Spinner /> : <CircleCheck className="h-[14px] w-[14px]" aria-hidden="true" />}
+          Mark handled
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+// ── Page ─────────────────────────────────────────────────────────────────────
+
+function Loading() {
+  return (
+    <Page>
+      <div className="motion-safe:animate-pulse">
+        <div className="h-[12px] w-[70px] rounded-full bg-white/[0.06]" />
+        <div className="mt-[22px] flex items-center gap-[16px]">
+          <div className="h-[56px] w-[56px] rounded-[16px] bg-white/[0.06]" />
+          <div className="space-y-[10px]">
+            <div className="h-[26px] w-[260px] max-w-[60vw] rounded-[8px] bg-white/[0.06]" />
+            <div className="h-[12px] w-[160px] rounded-full bg-white/[0.05]" />
+          </div>
+        </div>
+        <div className="mt-[28px] grid grid-cols-2 gap-[12px] lg:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-[108px] rounded-[20px] bg-white/[0.04]" />
+          ))}
+        </div>
+        <div className="mt-[16px] grid gap-[16px] lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="h-[320px] rounded-[20px] bg-white/[0.04]" />
+          <div className="h-[320px] rounded-[20px] bg-white/[0.04]" />
+        </div>
+      </div>
+    </Page>
+  );
+}
 
 export default function ClientDetail() {
   const { id } = useParams();
-  const [activeTab, setActiveTab] = useState("overview");
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [isEditingNote, setIsEditingNote] = useState(false);
-  const [noteContent, setNoteContent] = useState("");
-  const [showActivityForm, setShowActivityForm] = useState(false);
-  const [activityForm, setActivityForm] = useState({ type: "call", description: "" });
+  const navigate = useNavigate();
+  const { data: client, isLoading, isError, error } = useClientDetail(id);
+  const { data: intel } = useClientIntelligence(id);
+  const invoicesQuery = useClientInvoices(id);
+  const { projectsQuery } = useProjects();
+  const deleteClient = useDeleteClient();
+  const dialogs = useClientDialogs();
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const { data: client, isLoading: loadingClient } = useClientDetail(id);
-  const { data: intel, isLoading: loadingIntel } = useClientIntelligence(id);
-  const { data: activities, isLoading: loadingActivities } = useClientActivities(id);
-  
-  const updateClientMutation = useUpdateClient();
-  const createActivityMutation = useCreateClientActivity();
-  const inviteClientMutation = useInviteClient();
-  const dismissAttentionMutation = useDismissAttention();
-
-  const handleDismissAttention = () => {
-    dismissAttentionMutation.mutate(id, {
-      onSuccess: () => {
-        toast.success("Attention required cleared");
-      }
-    });
-  };
-
-  const handleSaveNote = () => {
-    updateClientMutation.mutate({ id, note: noteContent }, {
-      onSuccess: () => setIsEditingNote(false)
-    });
-  };
-
-  const handleSaveActivity = (e) => {
-    e.preventDefault();
-    if (!activityForm.description.trim()) return;
-    createActivityMutation.mutate({ 
-      id, 
-      activity_type: activityForm.type, 
-      description: activityForm.description 
-    }, {
-      onSuccess: () => {
-        setShowActivityForm(false);
-        setActivityForm({ type: "call", description: "" });
-      }
-    });
-  };
-
-  React.useEffect(() => {
-    if (client && !isEditingNote) {
-      setNoteContent(client.note || "");
-    }
-  }, [client, isEditingNote]);
-
-  if (loadingClient) {
-    return <div className="p-8 text-gray-500">Loading workspace...</div>;
-  }
+  if (isLoading) return <Loading />;
 
   if (!client) {
-    return <div className="p-8 text-red-500">Client not found.</div>;
+    const missing = isError && error?.response?.status === 404;
+    return (
+      <div className="grid h-full place-items-center bg-night-900 font-brand">
+        <EmptyState
+          icon={missing ? UserRoundX : TriangleAlert}
+          title={missing ? "Client not found" : "Couldn't load this client"}
+          action={
+            <ButtonLink to="/clients/list" variant="secondary">
+              <ArrowLeft className="h-[16px] w-[16px]" aria-hidden="true" />
+              Back to clients
+            </ButtonLink>
+          }
+        >
+          {missing ? "They may have been deleted, or the link is wrong." : "Check your connection and try again."}
+        </EmptyState>
+      </div>
+    );
   }
 
+  const invoices = Array.isArray(invoicesQuery.data) ? invoicesQuery.data : invoicesQuery.data?.results || [];
+  const { owed, overdue } = owedSummary(invoices);
+  const raw = projectsQuery.data;
+  const projects = (raw?.results || raw || []).filter((p) => p.client === client.id);
+  const activeProjects = projects.filter((p) => p.status === "active").length;
+  const since = sinceText(client.last_contacted_at);
+  const company = companyLine(client);
+
+  const remove = () =>
+    deleteClient.mutate(client.id, {
+      onSuccess: () => {
+        toast.success(`${client.name} deleted`);
+        navigate("/clients/list", { replace: true });
+      },
+      onError: (err) => {
+        toast.error(err?.response?.data?.detail || "Couldn't delete the client");
+        setConfirmDelete(false);
+      },
+    });
+
   return (
-    <div className="max-w-7xl mx-auto p-4 sm:p-8">
-      <div className="mb-6">
-        <Link to="/clients" className="inline-flex items-center text-sm text-gray-500 hover:text-gray-900">
-          <ArrowLeft className="w-4 h-4 mr-1" />
-          Back to Clients
-        </Link>
-      </div>
+    <Page>
+      <Link
+        to="/clients/list"
+        className={clsx(
+          "inline-flex items-center gap-[6px] rounded-[6px] text-[13px] font-medium text-night-400 transition-colors hover:text-night-50",
+          focusRing,
+        )}
+      >
+        <ArrowLeft className="h-[14px] w-[14px]" aria-hidden="true" />
+        Clients
+      </Link>
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        
-        {/* Left Sidebar - Identity */}
-        <div className="lg:col-span-1 space-y-6">
-          <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <div className="h-14 w-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl font-bold">
-                {client.name.charAt(0)}
-              </div>
-              <StatusBadge status={client.status} />
-            </div>
-            
-            <h1 className="text-xl font-bold text-gray-900">{client.name}</h1>
-            {client.company_name && (
-              <div className="flex items-center text-sm text-gray-500 mt-2">
-                <Building2 className="w-4 h-4 mr-2" />
-                {client.company_name}
-              </div>
-            )}
-            
-            <div className="mt-6 space-y-3 pt-6 border-t border-gray-100">
-              {client.email && (
-                <div className="flex items-center text-sm text-gray-600">
-                  <Mail className="w-4 h-4 mr-3 text-gray-400" />
-                  <a href={`mailto:${client.email}`} className="hover:text-emerald-600">{client.email}</a>
-                </div>
-              )}
-              {client.phone_number && (
-                <div className="flex items-center text-sm text-gray-600">
-                  <Phone className="w-4 h-4 mr-3 text-gray-400" />
-                  {client.phone_number}
-                </div>
-              )}
-              {client.website && (
-                <div className="flex items-center text-sm text-gray-600">
-                  <Globe className="w-4 h-4 mr-3 text-gray-400" />
-                  <a href={client.website} target="_blank" rel="noreferrer" className="hover:text-emerald-600">Website</a>
-                </div>
-              )}
-            </div>
-
-            <div className="mt-6 pt-6 border-t border-gray-100 space-y-4">
-              <HealthIndicator score={client.health_score} label={client.health_label} className="w-full justify-center" />
-              {client.attention_required && (
-                <div className="bg-red-50 text-red-700 p-3 rounded-lg text-sm flex flex-col items-start border border-red-100">
-                  <div className="flex items-center w-full">
-                    <AlertCircle className="w-4 h-4 mr-2 shrink-0" />
-                    Needs immediate attention
-                  </div>
-                  <button
-                    onClick={handleDismissAttention}
-                    disabled={dismissAttentionMutation.isPending}
-                    className="mt-2 w-full text-center px-3 py-1.5 bg-red-100 hover:bg-red-200 text-red-800 rounded-md text-xs font-medium transition-colors"
-                  >
-                    {dismissAttentionMutation.isPending ? "Resolving..." : "Dismiss"}
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <div className="mt-6">
-              <button 
-                onClick={() => setIsEditModalOpen(true)}
-                className="w-full flex items-center justify-center px-4 py-2 border border-gray-200 shadow-sm text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50"
-              >
-                <Edit3 className="w-4 h-4 mr-2" />
-                Edit Profile
-              </button>
-              
-              {client.portal_invite_status === "accepted" ? (
-                <div className="w-full flex items-center justify-center px-4 py-2 border border-emerald-200 shadow-sm text-sm font-medium rounded-lg text-emerald-700 bg-emerald-50 mt-3">
-                  <Check className="w-4 h-4 mr-2" />
-                  Portal Access Active
-                </div>
-              ) : client.portal_invite_status === "pending" || client.portal_invite_status === "expired" ? (
-                <button 
-                  onClick={() => {
-                    inviteClientMutation.mutate(id, {
-                      onSuccess: (res) => toast.success(res.detail || "Invitation resent successfully!"),
-                      onError: () => toast.error("Failed to resend invitation.")
-                    });
-                  }}
-                  disabled={inviteClientMutation.isPending}
-                  className="w-full flex items-center justify-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 mt-3 disabled:opacity-50"
-                >
-                  <Mail className="w-4 h-4 mr-2" />
-                  {inviteClientMutation.isPending ? "Sending..." : "Resend Invitation"}
-                </button>
-              ) : (
-                <button 
-                  onClick={() => {
-                    inviteClientMutation.mutate(id, {
-                      onSuccess: (res) => toast.success(res.detail || "Invitation sent successfully!"),
-                      onError: () => toast.error("Failed to send invitation.")
-                    });
-                  }}
-                  disabled={inviteClientMutation.isPending}
-                  className="w-full flex items-center justify-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 mt-3 disabled:opacity-50"
-                >
-                  <UserPlus className="w-4 h-4 mr-2" />
-                  {inviteClientMutation.isPending ? "Sending..." : "Invite to Portal"}
-                </button>
+      {/* Header */}
+      <div className="mt-[18px] flex flex-col gap-[18px] md:flex-row md:items-start md:justify-between">
+        <div className="flex min-w-0 items-start gap-[16px]">
+          <ClientAvatar name={client.name} size="lg" className="hidden sm:grid" />
+          <div className="min-w-0">
+            <h1 className="text-[24px] font-semibold leading-[1.15] tracking-[-0.03em] text-night-50 sm:text-[30px]">
+              {client.name}
+            </h1>
+            {company && <p className="mt-[4px] truncate text-[14px] text-night-400">{company}</p>}
+            <div className="mt-[12px] flex flex-wrap items-center gap-[8px]">
+              <StageMenu client={client} />
+              <HealthPill client={client} className="!h-[30px] !px-[11px] !text-[12.5px]" />
+              {client.client_priority === "high" && (
+                <Pill tone="warning" className="!h-[30px] !px-[11px] !text-[12.5px]">
+                  High priority
+                </Pill>
               )}
             </div>
           </div>
         </div>
 
-        {/* Center Content */}
-        <div className="lg:col-span-2 space-y-6">
-          <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
-            <div className="border-b border-gray-200">
-              <nav className="flex -mb-px" aria-label="Tabs">
-                {["overview", "timeline", "notes", "projects"].map((tab) => (
-                  <button
-                    key={tab}
-                    onClick={() => setActiveTab(tab)}
-                    className={`w-1/4 py-4 px-1 text-center border-b-2 font-medium text-sm capitalize ${
-                      activeTab === tab
-                        ? "border-emerald-500 text-emerald-600"
-                        : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
-                    }`}
-                  >
-                    {tab}
-                  </button>
-                ))}
-              </nav>
-            </div>
-
-            <div className="p-6">
-              {activeTab === "overview" && (
-                <div className="space-y-6">
-                  {client.note && (
-                    <div>
-                      <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wider mb-2">About / Note</h3>
-                      <p className="text-sm text-gray-800 bg-gray-50 p-4 rounded-lg">{client.note}</p>
-                    </div>
-                  )}
-                  
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="bg-gray-50 p-4 rounded-lg border border-gray-100">
-                      <div className="text-xs text-gray-500 mb-1">Lifetime Value</div>
-                      <div className="text-lg font-bold">GH₵ {Number(client.lifetime_value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-                    </div>
-                    <div className="bg-gray-50 p-4 rounded-lg border border-gray-100">
-                      <div className="text-xs text-gray-500 mb-1">Total Projects</div>
-                      <div className="text-lg font-bold">{client.total_projects}</div>
-                    </div>
-                    <div className="bg-gray-50 p-4 rounded-lg border border-gray-100">
-                      <div className="text-xs text-gray-500 mb-1">Next Follow-up</div>
-                      <div className="text-sm font-medium">
-                        {client.next_followup_at 
-                          ? format(parseISO(client.next_followup_at), "MMM d, yyyy")
-                          : "Not scheduled"}
-                      </div>
-                    </div>
-                    <div className="bg-gray-50 p-4 rounded-lg border border-gray-100">
-                      <div className="text-xs text-gray-500 mb-1">Last Contacted</div>
-                      <div className="text-sm font-medium">
-                        {client.last_contacted_at 
-                          ? formatDistanceToNow(parseISO(client.last_contacted_at), { addSuffix: true })
-                          : "Never"}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {activeTab === "timeline" && (
-                <div>
-                  <div className="flex justify-between items-center mb-6">
-                    <h3 className="text-lg font-medium text-gray-900">Activity Timeline</h3>
-                    <button 
-                      onClick={() => setShowActivityForm(!showActivityForm)}
-                      className="text-sm text-emerald-600 font-medium hover:text-emerald-700"
-                    >
-                      {showActivityForm ? "Cancel Log" : "Add Log"}
-                    </button>
-                  </div>
-                  
-                  {showActivityForm && (
-                    <form onSubmit={handleSaveActivity} className="mb-8 bg-gray-50 p-4 rounded-xl border border-gray-200">
-                      <div className="flex items-center gap-4 mb-4">
-                        <select 
-                          className="text-sm border border-gray-300 rounded-md p-2 focus:ring-emerald-500 focus:border-emerald-500"
-                          value={activityForm.type}
-                          onChange={(e) => setActivityForm({...activityForm, type: e.target.value})}
-                        >
-                          <option value="call">Call</option>
-                          <option value="email">Email</option>
-                          <option value="meeting">Meeting</option>
-                          <option value="note">Note (Audit only)</option>
-                        </select>
-                        <input 
-                          type="text" 
-                          required
-                          placeholder="Briefly describe the interaction..." 
-                          className="flex-1 text-sm border border-gray-300 rounded-md p-2 focus:ring-emerald-500 focus:border-emerald-500"
-                          value={activityForm.description}
-                          onChange={(e) => setActivityForm({...activityForm, description: e.target.value})}
-                        />
-                      </div>
-                      <div className="flex justify-end">
-                        <button 
-                          type="submit" 
-                          disabled={createActivityMutation.isPending}
-                          className="px-4 py-2 bg-emerald-600 text-white rounded-md text-sm font-medium hover:bg-emerald-700 disabled:opacity-50"
-                        >
-                          {createActivityMutation.isPending ? "Saving..." : "Save Log"}
-                        </button>
-                      </div>
-                    </form>
-                  )}
-
-                  {loadingActivities ? (
-                    <div className="animate-pulse space-y-4">
-                      {[1, 2, 3].map(i => <div key={i} className="h-12 bg-gray-100 rounded"></div>)}
-                    </div>
-                  ) : activities?.length > 0 ? (
-                    <ul role="list" className="-mb-8">
-                      {activities.map((activity, activityIdx) => (
-                        <TimelineItem 
-                          key={activity.id} 
-                          activity={activity} 
-                          isLast={activityIdx === activities.length - 1} 
-                        />
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="text-gray-500 text-sm text-center py-8">No activities recorded yet.</p>
-                  )}
-                </div>
-              )}
-
-              {activeTab === "notes" && (
-                <div>
-                  <div className="flex justify-between items-center mb-6">
-                    <h3 className="text-lg font-medium text-gray-900">Client Profile Note</h3>
-                    {!isEditingNote && (
-                      <button 
-                        onClick={() => setIsEditingNote(true)}
-                        className="text-sm text-emerald-600 font-medium hover:text-emerald-700"
-                      >
-                        Edit Note
-                      </button>
-                    )}
-                  </div>
-                  
-                  {isEditingNote ? (
-                    <div className="space-y-4">
-                      <textarea 
-                        className="w-full min-h-[200px] p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-gray-800 text-sm"
-                        value={noteContent}
-                        onChange={(e) => setNoteContent(e.target.value)}
-                        placeholder="Write comprehensive notes about this client, their preferences, and important context here..."
-                      />
-                      <div className="flex items-center gap-3">
-                        <button 
-                          onClick={handleSaveNote}
-                          disabled={updateClientMutation.isPending}
-                          className="flex items-center px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 disabled:opacity-50"
-                        >
-                          <Check className="w-4 h-4 mr-2" />
-                          {updateClientMutation.isPending ? "Saving..." : "Save Note"}
-                        </button>
-                        <button 
-                          onClick={() => {
-                            setIsEditingNote(false);
-                            setNoteContent(client.note || "");
-                          }}
-                          className="flex items-center px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50"
-                        >
-                          <X className="w-4 h-4 mr-2" />
-                          Cancel
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="bg-gray-50 p-6 rounded-xl border border-gray-100 min-h-[200px] whitespace-pre-wrap text-sm text-gray-800">
-                      {client.note ? client.note : <span className="text-gray-400 italic">No notes have been added for this client yet. Click Edit Note to add context.</span>}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {activeTab === "projects" && (
-                <div>
-                  <h3 className="text-lg font-medium text-gray-900 mb-6">Associated Projects</h3>
-                  {client.projects && client.projects.length > 0 ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {client.projects.map(project => (
-                        <div key={project.id} className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm hover:shadow transition-shadow">
-                          <div className="flex justify-between items-start mb-2">
-                            <h4 className="font-semibold text-gray-900">{project.name}</h4>
-                            <span className={`px-2 py-1 text-xs font-medium rounded-full ${
-                              project.status === 'completed' ? 'bg-emerald-100 text-emerald-800' :
-                              project.status === 'in_progress' ? 'bg-blue-100 text-blue-800' :
-                              'bg-gray-100 text-gray-800'
-                            }`}>
-                              {project.status?.replace('_', ' ')}
-                            </span>
-                          </div>
-                          {project.description && (
-                            <p className="text-sm text-gray-500 line-clamp-2 mb-4">{project.description}</p>
-                          )}
-                          <Link 
-                            to={`/projects/${project.id}`} 
-                            className="text-sm font-medium text-emerald-600 hover:text-emerald-700 flex items-center"
-                          >
-                            <FolderOpen className="w-4 h-4 mr-1" /> View Project
-                          </Link>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="text-center py-12 text-gray-500 bg-gray-50 rounded-xl border border-dashed border-gray-200">
-                      <FolderOpen className="w-12 h-12 mx-auto text-gray-300 mb-3" />
-                      <p>No projects associated with this client.</p>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Right Sidebar - Intelligence */}
-        <div className="lg:col-span-1 space-y-6">
-          <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-            <h3 className="text-lg font-semibold text-gray-900 flex items-center mb-4">
-              <TrendingUp className="w-5 h-5 mr-2 text-blue-500" />
-              Intelligence
-            </h3>
-
-            {loadingIntel ? (
-              <div className="animate-pulse space-y-4">
-                <div className="h-8 bg-gray-100 rounded"></div>
-                <div className="h-20 bg-gray-100 rounded"></div>
-              </div>
+        <div className="flex shrink-0 items-center gap-[8px]">
+          <Button variant="primary" onClick={() => dialogs.open("log", client)}>
+            <MessageSquareText className="h-[15px] w-[15px]" aria-hidden="true" />
+            Log contact
+          </Button>
+          <Button variant="secondary" onClick={() => dialogs.open("followup", client)}>
+            {client.next_followup_at ? (
+              <CalendarClock className="h-[15px] w-[15px]" aria-hidden="true" />
             ) : (
-              <div className="space-y-5">
-                <div>
-                  <div className="text-xs text-gray-500 mb-1 uppercase tracking-wider">Segments</div>
-                  <div className="flex flex-wrap gap-2">
-                    {intel?.segments?.map(seg => (
-                      <span key={seg} className="px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded-md capitalize border border-gray-200">
-                        {seg.replace('_', ' ')}
-                      </span>
-                    ))}
-                    {!intel?.segments?.length && <span className="text-sm text-gray-400 italic">None</span>}
-                  </div>
-                </div>
-
-                {intel?.attention?.requires_attention && (
-                  <div>
-                    <div className="text-xs text-red-500 mb-1 uppercase tracking-wider font-medium">Why attention is needed</div>
-                    <ul className="text-sm text-gray-700 space-y-1">
-                      {intel.attention.reasons.map((r, i) => (
-                        <li key={i} className="flex items-start">
-                          <span className="text-red-500 mr-2">•</span> {r}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                <div>
-                  <div className="text-xs text-gray-500 mb-1 uppercase tracking-wider">Days in Status</div>
-                  <div className="text-sm font-medium text-gray-900">{intel?.days_in_status} days</div>
-                </div>
-
-                <div>
-                   <div className="text-xs text-gray-500 mb-1 uppercase tracking-wider">Days Since Contact</div>
-                  <div className="text-sm font-medium text-gray-900">{intel?.days_since_contact ?? 'N/A'} days</div>
-                </div>
-
-              </div>
+              <CalendarPlus className="h-[15px] w-[15px]" aria-hidden="true" />
             )}
-          </div>
+            Follow-up
+          </Button>
+          <Menu as="div" className="relative">
+            <MenuButton
+              className={clsx(
+                "grid h-[38px] w-[38px] place-items-center rounded-[12px] border border-white/[0.1] text-night-300 transition-colors hover:border-white/25 hover:text-night-50",
+                focusRing,
+              )}
+            >
+              <Ellipsis className="h-[17px] w-[17px]" aria-hidden="true" />
+              <span className="sr-only">More for {client.name}</span>
+            </MenuButton>
+            <MenuItems anchor="bottom end" className={clsx(menuPanelClass, "mt-[6px] w-[200px]")}>
+              <MenuItem>
+                <button onClick={() => dialogs.open("edit", client)} className={menuItemClass}>
+                  <Pencil className="h-[15px] w-[15px]" aria-hidden="true" />
+                  Edit details
+                </button>
+              </MenuItem>
+              <MenuItem>
+                <button
+                  onClick={() => setConfirmDelete(true)}
+                  className={clsx(menuItemClass, "text-[#f87171] data-[focus]:text-[#f87171]")}
+                >
+                  <Trash2 className="h-[15px] w-[15px]" aria-hidden="true" />
+                  Delete client
+                </button>
+              </MenuItem>
+            </MenuItems>
+          </Menu>
         </div>
-
       </div>
 
-      <ClientModal 
-        isOpen={isEditModalOpen} 
-        onClose={() => setIsEditModalOpen(false)} 
-        client={client}
-      />
-    </div>
+      {client.attention_required && <AttentionBanner client={client} onLog={() => dialogs.open("log", client)} />}
+
+      {/* Numbers */}
+      <div className="mt-[24px] grid grid-cols-2 gap-[12px] lg:grid-cols-4">
+        <Stat
+          label="Paid to you"
+          value={formatMoney(client.lifetime_value, 0)}
+          valueClassName="text-[22px] sm:text-[28px]"
+          note={toNumber(client.lifetime_value) ? "From the payments you've recorded" : "Nothing paid yet"}
+        />
+        <Stat
+          label="Owed"
+          value={invoicesQuery.isLoading ? "…" : formatMoney(owed, 0)}
+          valueClassName={clsx("text-[22px] sm:text-[28px]", overdue && "text-[#fbb315]")}
+          note={
+            overdue ? (
+              <span className="text-[#fbb315]">{plural(overdue, "invoice")} overdue</span>
+            ) : owed ? (
+              "On open invoices"
+            ) : (
+              "All settled"
+            )
+          }
+        />
+        <Stat
+          label="Projects"
+          value={projectsQuery.isLoading ? "…" : activeProjects}
+          unit={projects.length ? `of ${projects.length}` : undefined}
+          note={projects.length ? "Active now" : "None yet"}
+        />
+        <Stat
+          label="Last contact"
+          value={since}
+          valueClassName="text-[22px] sm:text-[24px]"
+          note={client.last_contacted_at ? "Call, email or meeting" : "Log one to start the clock"}
+        />
+      </div>
+
+      {/* Body */}
+      <div className="mt-[16px] grid gap-[16px] lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="flex min-w-0 flex-col gap-[16px]">
+          <ProjectsPanel client={client} />
+          <InvoicesPanel invoices={invoices} isLoading={invoicesQuery.isLoading} />
+          <ClientHistory client={client} onLog={() => dialogs.open("log", client)} />
+        </div>
+        <aside className="flex min-w-0 flex-col gap-[16px]" aria-label="About this client">
+          <FollowUpCard client={client} onSet={() => dialogs.open("followup", client)} />
+          <HealthCard client={client} intel={intel} />
+          <DetailsCard client={client} intel={intel} onEdit={() => dialogs.open("edit", client)} />
+          <NoteCard client={client} />
+          <PortalCard client={client} />
+        </aside>
+      </div>
+
+      {dialogs.dialogs}
+
+      <Modal
+        open={confirmDelete}
+        onClose={() => !deleteClient.isPending && setConfirmDelete(false)}
+        icon={Trash2}
+        tone="danger"
+        size="sm"
+        title={`Delete ${client.name}?`}
+        description="This can't be undone."
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirmDelete(false)} disabled={deleteClient.isPending}>
+              Cancel
+            </Button>
+            <Button variant="danger" onClick={remove} disabled={deleteClient.isPending}>
+              {deleteClient.isPending && <Spinner />}
+              Delete client
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-[12px] text-[13.5px] leading-[20px] text-night-300">
+          <p>
+            {projects.length
+              ? `Their ${plural(projects.length, "project")}, with every task, time entry and file, ${projects.length === 1 ? "is" : "are"} deleted too, along with their history and portal invites.`
+              : "Their history and portal invites are deleted too."}
+          </p>
+          <p className="text-night-400">Invoices stay in your records, just no longer linked to them.</p>
+        </div>
+      </Modal>
+    </Page>
   );
 }

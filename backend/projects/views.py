@@ -156,7 +156,8 @@ class TimeEntryViewSet(viewsets.ModelViewSet):
             entry.is_running = False
             entry.save()
 
-        t = Task.objects.get(id=task_id)
+        # Only your own tasks: a missing or someone else's task is a 404.
+        t = get_object_or_404(Task, id=task_id, task_list__project__user=request.user)
         project = t.task_list.project
         # Start new timer
         time_entry = TimeEntry.objects.create(

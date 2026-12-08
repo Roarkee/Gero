@@ -15,6 +15,13 @@ def log_project_activity(sender, instance, created, **kwargs):
         description=description
     )
 
+# The fields a person would call "an update" to a task. Position is left out:
+# reordering cards on the board re-saves every card below the moved one.
+def _task_details(task):
+    return (task.title, task.description, task.priority, task.due_date,
+            task.start_date, task.estimated_hours, task.completed)
+
+
 @receiver(pre_save, sender=Task)
 def check_task_changes(sender, instance, **kwargs):
     if instance.pk:
@@ -22,6 +29,7 @@ def check_task_changes(sender, instance, **kwargs):
             old_instance = Task.objects.get(pk=instance.pk)
             instance._old_completed = old_instance.completed
             instance._old_task_list = old_instance.task_list
+            instance._old_details = _task_details(old_instance)
         except Task.DoesNotExist:
             pass
 
@@ -55,7 +63,7 @@ def log_task_activity(sender, instance, created, **kwargs):
                 activity_type='task_moved',
                 description=f"Task '{instance.title}' was moved to {instance.task_list.name}."
             )
-        else:
+        elif getattr(instance, '_old_details', None) != _task_details(instance):
             ProjectActivity.objects.create(
                 project=instance.task_list.project,
                 task=instance,

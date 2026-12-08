@@ -50,9 +50,12 @@ class TaskSerializer(serializers.ModelSerializer):
         if start and due:
             if start > due:
                 raise serializers.ValidationError("Start date cannot be after due date.")
-            if start < timezone.now():
+            # Only dates being set in this request must not be in the past. A task
+            # whose start date has already passed must still be movable, completable
+            # and editable.
+            if 'start_date' in data and start < timezone.now():
                 raise serializers.ValidationError("Start date cannot be in the past.")
-            if due < timezone.now():
+            if 'due_date' in data and due < timezone.now():
                 raise serializers.ValidationError("Due date cannot be in the past.")
             
         return data
@@ -150,7 +153,7 @@ class ProjectDetailSerializer(serializers.ModelSerializer):
 
 
 
-class TimeEntrySerializer(serializers.ModelSerializer):
+class TimeEntrySerializer(serializers.ModelSerializer, OwnerValidationMixin):
     task_title = serializers.CharField(source='task.title', read_only=True)
     project_name = serializers.CharField(source='task.task_list.project.name', read_only=True)
     
@@ -158,6 +161,17 @@ class TimeEntrySerializer(serializers.ModelSerializer):
         model = TimeEntry
         fields = '__all__'
         read_only_fields = ('user', 'duration_minutes')
+
+    # Time can only be logged against your own tasks and projects.
+    def validate_task(self, task):
+        if task is not None:
+            self.validate_ownership(task, self.context['request'].user, "You can't log time on this task.")
+        return task
+
+    def validate_project(self, project):
+        if project is not None:
+            self.validate_ownership(project, self.context['request'].user, "You can't log time on this project.")
+        return project
     
     def create(self, validated_data):
         validated_data['user'] = self.context['request'].user
@@ -178,7 +192,7 @@ class ProjectActivitySerializer(serializers.ModelSerializer):
         read_only_fields = ('id', 'created_at', 'project', 'user', 'task', 'activity_type', 'description', 'metadata')
 
 
-class AttachmentSerializer(serializers.ModelSerializer):
+class AttachmentSerializer(serializers.ModelSerializer, OwnerValidationMixin):
     uploaded_by_email = serializers.CharField(source='uploaded_by.email', read_only=True)
     task_title = serializers.CharField(source='task.title', read_only=True, allow_null=True)
 
@@ -186,6 +200,16 @@ class AttachmentSerializer(serializers.ModelSerializer):
         model = Attachment
         fields = '__all__'
         read_only_fields = ('id', 'uploaded_at', 'uploaded_by', 'file_size', 'mime_type')
+
+    # Files can only go on your own projects and tasks.
+    def validate_project(self, project):
+        self.validate_ownership(project, self.context['request'].user, "You can't add files to this project.")
+        return project
+
+    def validate_task(self, task):
+        if task is not None:
+            self.validate_ownership(task, self.context['request'].user, "You can't add files to this task.")
+        return task
         
     def create(self, validated_data):
         validated_data['uploaded_by'] = self.context['request'].user

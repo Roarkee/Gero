@@ -1,174 +1,183 @@
-import React, { useState } from "react";
-import { Plus, X, Tag } from "lucide-react";
-import {
-  useLabels,
-  useCreateLabel,
-  useDeleteLabel,
-} from "../../../api/queries/useLabels";
+import { useState } from "react";
+import { Popover, PopoverButton, PopoverPanel } from "@headlessui/react";
+import { Check, Plus, Trash2 } from "lucide-react";
+import { clsx } from "clsx";
+import toast from "react-hot-toast";
 
-const PRESET_COLORS = [
-  "#ef4444", "#f97316", "#f59e0b", "#84cc16", "#22c55e",
-  "#06b6d4", "#3b82f6", "#6366f1", "#a855f7", "#ec4899",
-];
+import { useCreateLabel, useDeleteLabel, useLabels } from "../../../api/queries/useLabels";
+import { Button, Spinner, focusRing, inputClass, menuPanelClass } from "@/components/app";
 
-export default function LabelSelector({ projectId, selectedLabels, onSelect, onRemove }) {
+const PRESET_COLORS = ["#f87171", "#fb923c", "#fbbf24", "#a3e635", "#34d399", "#22d3ee", "#6199f6", "#818cf8", "#c084fc", "#f472b6"];
+
+export function LabelChip({ label }) {
+  return (
+    <span className="inline-flex h-[24px] items-center gap-[6px] rounded-full bg-white/[0.06] px-[9px] text-[12px] font-medium text-night-300">
+      <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full" style={{ background: label.color || "#8a8a99" }} />
+      {label.name}
+    </span>
+  );
+}
+
+// The labels on a task, and a picker to add, remove or make them.
+// `selectedLabels` are label objects; `onChange` gets the new list of ids.
+export default function LabelSelector({ projectId, selectedLabels = [], onChange }) {
   const { data: labels } = useLabels();
   const createLabel = useCreateLabel();
   const deleteLabel = useDeleteLabel();
 
-  const [isOpen, setIsOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
-  const [newLabelName, setNewLabelName] = useState("");
-  const [newLabelColor, setNewLabelColor] = useState(PRESET_COLORS[0]);
+  const [name, setName] = useState("");
+  const [color, setColor] = useState(PRESET_COLORS[6]);
+  const [confirmId, setConfirmId] = useState(null);
 
-  const projectLabels = labels?.filter((l) => l.project === projectId) || [];
-  
-  // selectedLabels is expected to be an array of label objects (or IDs).
-  // Assuming array of objects since TaskDetailDrawer renders task.labels map
-  const selectedIds = selectedLabels?.map((l) => typeof l === 'object' ? l.id : l) || [];
+  const projectLabels = (labels || []).filter((l) => l.project === projectId);
+  const selectedIds = selectedLabels.map((l) => (typeof l === "object" ? l.id : l));
 
-  const handleCreate = async () => {
-    if (!newLabelName.trim() || createLabel.isPending) return;
+  const toggle = (label) =>
+    onChange(selectedIds.includes(label.id) ? selectedIds.filter((id) => id !== label.id) : [...selectedIds, label.id]);
+
+  const create = async (e) => {
+    e.preventDefault();
+    if (!name.trim() || createLabel.isPending) return;
     try {
-      const newLabel = await createLabel.mutateAsync({
-        name: newLabelName,
-        color: newLabelColor,
-        project: projectId,
-      });
+      const label = await createLabel.mutateAsync({ name: name.trim(), color, project: projectId });
+      onChange([...selectedIds, label.id]);
+      setName("");
       setIsCreating(false);
-      setNewLabelName("");
-      onSelect(newLabel);
-    } catch (e) {
-      console.error(e);
+    } catch {
+      toast.error("Couldn't make the label");
     }
   };
 
-  const toggleLabel = (label) => {
-    if (selectedIds.includes(label.id)) {
-      onRemove(label);
-    } else {
-      onSelect(label);
-    }
+  const remove = (label) => {
+    if (confirmId !== label.id) return setConfirmId(label.id);
+    deleteLabel.mutate(label.id, { onError: () => toast.error("Couldn't delete the label") });
+    setConfirmId(null);
   };
 
   return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 text-sm text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
-      >
-        <Tag className="w-4 h-4" />
-        Add Label
-      </button>
+    <div className="flex flex-wrap items-center gap-[6px]">
+      {selectedLabels.map((label) => (typeof label === "object" ? <LabelChip key={label.id} label={label} /> : null))}
 
-      {isOpen && (
-        <div className="absolute top-full right-0 mt-2 w-64 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 z-50 p-3">
-          <div className="flex justify-between items-center mb-3">
-            <h4 className="text-sm font-semibold text-gray-900 dark:text-white">
-              {isCreating ? "Create Label" : "Select Labels"}
-            </h4>
-            <button
-              onClick={() => {
-                setIsOpen(false);
-                setIsCreating(false);
-              }}
-              className="text-gray-400 hover:text-gray-600"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
+      <Popover className="relative">
+        <PopoverButton
+          className={clsx(
+            "inline-flex h-[24px] items-center gap-[4px] rounded-full border border-dashed border-white/[0.14] px-[9px] text-[12px] font-medium text-night-400 transition-colors hover:border-white/30 hover:text-night-50",
+            focusRing,
+          )}
+        >
+          <Plus className="h-[12px] w-[12px]" aria-hidden="true" />
+          {selectedLabels.length ? "Edit" : "Add label"}
+        </PopoverButton>
 
+        <PopoverPanel
+          anchor="bottom start"
+          className={clsx(menuPanelClass, "mt-[6px] w-[260px] p-[8px]")}
+        >
           {isCreating ? (
-            <div className="space-y-3">
+            <form onSubmit={create} className="space-y-[10px] p-[4px]">
               <input
-                type="text"
-                placeholder="Label name..."
-                value={newLabelName}
-                onChange={(e) => setNewLabelName(e.target.value)}
-                className="w-full px-3 py-1.5 text-sm rounded-md border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 focus:ring-2 focus:ring-primary-500"
                 autoFocus
+                aria-label="Label name"
+                placeholder="e.g. Needs client sign-off"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className={clsx(inputClass, "h-[36px] text-[13.5px]")}
               />
-              <div className="flex flex-wrap gap-2">
-                {PRESET_COLORS.map((color) => (
+              <div role="radiogroup" aria-label="Colour" className="flex flex-wrap gap-[6px]">
+                {PRESET_COLORS.map((c) => (
                   <button
-                    key={color}
-                    onClick={() => setNewLabelColor(color)}
-                    className={`w-6 h-6 rounded-full border-2 ${newLabelColor === color ? "border-gray-900 dark:border-white" : "border-transparent"}`}
-                    style={{ backgroundColor: color }}
+                    key={c}
+                    type="button"
+                    role="radio"
+                    aria-checked={color === c}
+                    aria-label={c}
+                    onClick={() => setColor(c)}
+                    className={clsx(
+                      "grid h-[22px] w-[22px] place-items-center rounded-full",
+                      color === c && "ring-2 ring-night-50 ring-offset-2 ring-offset-night-800",
+                      focusRing,
+                    )}
+                    style={{ background: c }}
                   />
                 ))}
               </div>
-              <div className="flex gap-2">
-                <button
-                  onClick={handleCreate}
-                  disabled={!newLabelName.trim() || createLabel.isPending}
-                  className="flex-1 bg-primary-600 text-white text-xs py-1.5 rounded-md hover:bg-primary-700 disabled:opacity-50"
-                >
-                  Create
-                </button>
-                <button
-                  onClick={() => setIsCreating(false)}
-                  className="flex-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs py-1.5 rounded-md hover:bg-gray-200 dark:hover:bg-gray-600"
-                >
-                  Cancel
-                </button>
+              <div className="flex justify-end gap-[6px]">
+                <Button size="sm" variant="ghost" onClick={() => setIsCreating(false)}>
+                  Back
+                </Button>
+                <Button size="sm" variant="primary" type="submit" disabled={!name.trim() || createLabel.isPending}>
+                  {createLabel.isPending && <Spinner className="h-[12px] w-[12px]" />}
+                  Make label
+                </Button>
               </div>
-            </div>
+            </form>
           ) : (
-            <div>
-              <div className="space-y-1 max-h-48 overflow-y-auto custom-scrollbar mb-2">
-                {projectLabels.length === 0 ? (
-                  <p className="text-xs text-gray-500 text-center py-2">No labels yet.</p>
-                ) : (
-                  projectLabels.map((label) => {
-                    const isSelected = selectedIds.includes(label.id);
+            <>
+              {projectLabels.length === 0 ? (
+                <p className="px-[8px] py-[10px] text-[13px] text-night-400">No labels in this project yet.</p>
+              ) : (
+                <ul className="max-h-[220px] overflow-y-auto">
+                  {projectLabels.map((label) => {
+                    const on = selectedIds.includes(label.id);
                     return (
-                      <div
-                        key={label.id}
-                        className="flex items-center justify-between group px-2 py-1 hover:bg-gray-50 dark:hover:bg-gray-700/50 rounded-md cursor-pointer"
-                        onClick={() => toggleLabel(label)}
-                      >
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="checkbox"
-                            checked={isSelected}
-                            readOnly
-                            className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
-                          />
-                          <span
-                            className="px-2 py-0.5 rounded-full text-xs font-medium"
-                            style={{ backgroundColor: `${label.color}20`, color: label.color }}
-                          >
-                            {label.name}
-                          </span>
-                        </div>
+                      <li key={label.id} className="group flex items-center gap-[2px]">
                         <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (window.confirm("Delete this label?")) {
-                              deleteLabel.mutate(label.id);
-                            }
-                          }}
-                          className="opacity-0 group-hover:opacity-100 text-red-500 hover:text-red-700"
+                          type="button"
+                          role="checkbox"
+                          aria-checked={on}
+                          onClick={() => toggle(label)}
+                          className={clsx(
+                            "flex min-w-0 flex-1 items-center gap-[10px] rounded-[9px] px-[8px] py-[7px] text-left text-[13.5px] text-night-300 hover:bg-white/[0.06] hover:text-night-50",
+                            focusRing,
+                          )}
                         >
-                          <X className="w-3 h-3" />
+                          <span aria-hidden="true" className="h-[8px] w-[8px] shrink-0 rounded-full" style={{ background: label.color }} />
+                          <span className="min-w-0 flex-1 truncate">{label.name}</span>
+                          {on && <Check className="h-[14px] w-[14px] text-accent" aria-hidden="true" />}
                         </button>
-                      </div>
+                        <button
+                          type="button"
+                          onClick={() => remove(label)}
+                          onBlur={() => setConfirmId(null)}
+                          className={clsx(
+                            "h-[30px] shrink-0 rounded-[8px] px-[8px] text-[12px] transition-[opacity,color] focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100",
+                            confirmId === label.id ? "text-[#fca5a5] opacity-100" : "text-night-400 opacity-0 hover:text-[#fca5a5]",
+                            focusRing,
+                          )}
+                        >
+                          {confirmId === label.id ? (
+                            <>
+                              Delete?
+                              <span className="sr-only"> Press again to delete {label.name} from every task</span>
+                            </>
+                          ) : (
+                            <>
+                              <Trash2 className="h-[13px] w-[13px]" aria-hidden="true" />
+                              <span className="sr-only">Delete label {label.name}</span>
+                            </>
+                          )}
+                        </button>
+                      </li>
                     );
-                  })
-                )}
-              </div>
+                  })}
+                </ul>
+              )}
               <button
+                type="button"
                 onClick={() => setIsCreating(true)}
-                className="w-full flex items-center justify-center gap-1 text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 py-1.5 rounded-md border border-dashed border-gray-300 dark:border-gray-600"
+                className={clsx(
+                  "mt-[4px] flex w-full items-center gap-[8px] rounded-[9px] border-t border-white/[0.06] px-[8px] py-[9px] text-[13px] font-medium text-night-300 hover:bg-white/[0.06] hover:text-night-50",
+                  focusRing,
+                )}
               >
-                <Plus className="w-3 h-3" /> Create new label
+                <Plus className="h-[14px] w-[14px]" aria-hidden="true" />
+                New label
               </button>
-            </div>
+            </>
           )}
-        </div>
-      )}
+        </PopoverPanel>
+      </Popover>
     </div>
   );
 }

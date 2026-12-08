@@ -115,6 +115,13 @@ export const projectsApi = {
     const { data } = await apiClient.post(API_ENDPOINTS.ATTACHMENTS, formData);
     return data;
   },
+  // The attachments endpoint only reads multipart forms, so changes go as FormData.
+  updateAttachment: async ({ id, ...changes }) => {
+    const form = new FormData();
+    Object.entries(changes).forEach(([key, value]) => form.append(key, String(value)));
+    const { data } = await apiClient.patch(`${API_ENDPOINTS.ATTACHMENTS}${id}/`, form);
+    return data;
+  },
   deleteAttachment: async (id) => {
     const { data } = await apiClient.delete(`${API_ENDPOINTS.ATTACHMENTS}${id}/`);
     return data;

@@ -1,349 +1,334 @@
-import React, { useState } from "react";
-import { useDashboardIntelligence } from "../hooks/useClients";
-import { 
-  Users, 
-  AlertTriangle, 
-  Activity, 
-  DollarSign, 
-  UserMinus, 
-  ArrowRight, 
-  CheckCircle2, 
-  ExternalLink,
-  Plus,
-  Trello
-} from "lucide-react";
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { ClientModal } from "../components/ClientModal";
+import { format } from "date-fns";
+import { CalendarClock, CircleCheck, Plus, TriangleAlert, Users } from "lucide-react";
+import { clsx } from "clsx";
 
-const formatCurrency = (val) => {
-  const num = parseFloat(val || 0);
-  return `GH₵ ${num.toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-};
+import { useClients, useDashboardIntelligence } from "../hooks/useClients";
+import { useClientDialogs } from "../components/useClientDialogs";
+import {
+  ClientAvatar,
+  DOT,
+  GROUPS,
+  STAGES,
+  budgetText,
+  followUpInfo,
+  stageOf,
+} from "../clientLook";
+import {
+  Button,
+  ButtonLink,
+  EmptyState,
+  Eyebrow,
+  Page,
+  PageHeader,
+  Panel,
+  PanelLink,
+  Stat,
+  focusRing,
+  formatMoney,
+  plural,
+  toNumber,
+} from "@/components/app";
 
-const STAGE_COLORS = {
-  lead: "bg-slate-50 text-slate-700 dark:bg-slate-900/40 dark:text-slate-300 border-slate-200 dark:border-slate-800",
-  inquiry: "bg-blue-50 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 border-blue-200 dark:border-blue-800",
-  proposal_sent: "bg-indigo-50 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800",
-  negotiating: "bg-purple-50 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300 border-purple-200 dark:border-purple-800",
-  onboarding: "bg-cyan-50 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300 border-cyan-200 dark:border-cyan-800",
-  active: "bg-emerald-50 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800",
-  waiting_on_client: "bg-amber-50 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 border-amber-200 dark:border-amber-800",
-  revision: "bg-orange-50 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300 border-orange-200 dark:border-orange-800",
-  completed: "bg-teal-50 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300 border-teal-200 dark:border-teal-800",
-  paused: "bg-zinc-50 text-zinc-700 dark:bg-zinc-900/40 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800",
-  dormant: "bg-stone-50 text-stone-700 dark:bg-stone-900/40 dark:text-stone-300 border-stone-200 dark:border-stone-800",
-  churned: "bg-rose-50 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 border-rose-200 dark:border-rose-800",
-};
+// Bars for counts and amounts: one hue, the number beside it carries the value.
+const BAR = "#6199f6";
+
+function NeedsYou({ clients, onLog }) {
+  if (!clients.length) {
+    return (
+      <EmptyState icon={CircleCheck} title="Nobody's waiting on you" className="py-[28px]">
+        Late follow-ups, unanswered proposals and quiet clients show up here.
+      </EmptyState>
+    );
+  }
+  return (
+    <ul className="-mx-[8px] divide-y divide-white/[0.05]">
+      {clients.slice(0, 5).map((client) => {
+        const due = followUpInfo(client.next_followup_at);
+        return (
+          <li key={client.id} className="flex items-center gap-[12px] px-[8px] py-[11px]">
+            <ClientAvatar name={client.name} size="sm" />
+            <div className="min-w-0 flex-1">
+              <Link
+                to={`/clients/${client.id}`}
+                className={clsx("block truncate rounded-[4px] text-[14px] font-medium text-night-50 hover:underline", focusRing)}
+              >
+                {client.name}
+              </Link>
+              <p className="mt-[1px] flex items-center gap-[6px] truncate text-[12.5px] text-night-300">
+                <TriangleAlert className="h-[12px] w-[12px] shrink-0 text-[#fbb315]" aria-hidden="true" />
+                <span className="truncate">
+                  {client.attention_reasons
+                    .map((r) => (r === "Follow-up overdue" && due ? `Follow-up ${due.label}` : r))
+                    .join(" · ")}
+                </span>
+              </p>
+            </div>
+            <Button size="sm" variant="secondary" onClick={() => onLog(client)}>
+              Log contact
+            </Button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function ComingUp({ clients }) {
+  if (!clients.length) {
+    return (
+      <EmptyState icon={CalendarClock} title="No follow-ups planned" className="py-[28px]">
+        Set one from a client's page or after you log a call, and it shows up here.
+      </EmptyState>
+    );
+  }
+  return (
+    <ul className="space-y-[6px]">
+      {clients.slice(0, 5).map((client) => {
+        const due = followUpInfo(client.next_followup_at);
+        return (
+          <li key={client.id}>
+            <Link
+              to={`/clients/${client.id}`}
+              className={clsx(
+                "-mx-[8px] flex items-center gap-[14px] rounded-[12px] px-[8px] py-[8px] transition-colors hover:bg-white/[0.03]",
+                focusRing,
+              )}
+            >
+              <span className="grid h-[44px] w-[44px] shrink-0 place-content-center rounded-[12px] border border-white/[0.07] bg-night-900 text-center">
+                <span className="text-[10.5px] font-medium uppercase leading-none tracking-[0.06em] text-night-400">
+                  {format(due.date, "EEE")}
+                </span>
+                <span className="mt-[3px] text-[16px] font-semibold leading-none text-night-50">{format(due.date, "d")}</span>
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[14px] font-medium text-night-50">{client.name}</span>
+                <span className="mt-[1px] block truncate text-[12.5px] text-night-400">
+                  {due.label} · {stageOf(client.status).label}
+                </span>
+              </span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Pipeline({ counts }) {
+  const max = Math.max(1, ...Object.values(counts));
+  return (
+    <div className="space-y-[18px]">
+      {GROUPS.map((group) => (
+        <div key={group.id}>
+          <Eyebrow>{group.label}</Eyebrow>
+          <ul className="mt-[8px] space-y-[2px]">
+            {STAGES.filter((s) => s.group === group.id).map((stage) => {
+              const n = counts[stage.value] || 0;
+              return (
+                <li key={stage.value} className="grid grid-cols-[132px_1fr_28px] items-center gap-[12px] py-[4px] text-[13px]">
+                  <span className={clsx("flex items-center gap-[8px] truncate", n ? "text-night-50" : "text-night-400")}>
+                    <span aria-hidden="true" className="h-[6px] w-[6px] shrink-0 rounded-full" style={{ background: DOT[stage.tone] }} />
+                    {stage.label}
+                  </span>
+                  <span className="h-[6px] overflow-hidden rounded-full bg-white/[0.05]" aria-hidden="true">
+                    {n > 0 && <span className="block h-full rounded-full" style={{ width: `${(n / max) * 100}%`, background: BAR }} />}
+                  </span>
+                  <span className={clsx("text-right tabular-nums", n ? "text-night-50" : "text-night-400")}>{n}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function TopClients({ clients }) {
+  const paying = clients.filter((c) => toNumber(c.lifetime_value) > 0);
+  if (!paying.length) {
+    return (
+      <EmptyState icon={Users} title="No payments yet" className="py-[28px]">
+        When a client pays an invoice, they rank here by what they've paid you.
+      </EmptyState>
+    );
+  }
+  const max = Math.max(...paying.map((c) => toNumber(c.lifetime_value)));
+  return (
+    <ol className="space-y-[14px]">
+      {paying.map((client, i) => (
+        <li key={client.id}>
+          <div className="flex items-baseline gap-[10px] text-[13.5px]">
+            <span className="w-[14px] shrink-0 text-[12px] tabular-nums text-night-400">{i + 1}</span>
+            <Link
+              to={`/clients/${client.id}`}
+              className={clsx("min-w-0 flex-1 truncate rounded-[4px] font-medium text-night-50 hover:underline", focusRing)}
+            >
+              {client.name}
+            </Link>
+            <span className="shrink-0 tabular-nums text-night-50">{formatMoney(client.lifetime_value, 0)}</span>
+          </div>
+          <div className="ml-[24px] mt-[7px] h-[6px] overflow-hidden rounded-full bg-white/[0.05]" aria-hidden="true">
+            <div
+              className="h-full rounded-full"
+              style={{ width: `${(toNumber(client.lifetime_value) / max) * 100}%`, background: BAR }}
+            />
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 export default function ClientsDashboard() {
-  const { data, isLoading, error } = useDashboardIntelligence();
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const { data: clients = [], isLoading, isError, refetch } = useClients();
+  const { data: intel } = useDashboardIntelligence();
+  const { open, dialogs } = useClientDialogs();
 
-  if (isLoading) {
+  const view = useMemo(() => {
+    const counts = {};
+    clients.forEach((c) => {
+      counts[c.status] = (counts[c.status] || 0) + 1;
+    });
+    const inGroup = (group) => clients.filter((c) => stageOf(c.status).group === group);
+    const leads = inGroup("leads");
+    const current = inGroup("current");
+    const lo = leads.reduce((sum, c) => sum + toNumber(c.min_budget || c.max_budget), 0);
+    const hi = leads.reduce((sum, c) => sum + toNumber(c.max_budget || c.min_budget), 0);
+    const now = new Date();
+    const needYou = clients
+      .filter((c) => c.attention_required)
+      .sort((a, b) => new Date(a.next_followup_at || 8.64e15) - new Date(b.next_followup_at || 8.64e15));
+    const comingUp = clients
+      .filter((c) => c.next_followup_at && new Date(c.next_followup_at) >= now)
+      .sort((a, b) => new Date(a.next_followup_at) - new Date(b.next_followup_at));
+    return {
+      counts,
+      leads,
+      current,
+      waiting: counts.waiting_on_client || 0,
+      leadValue: lo || hi ? budgetText(lo, hi) : null,
+      leadsWithBudget: leads.filter((c) => toNumber(c.min_budget) || toNumber(c.max_budget)).length,
+      needYou,
+      comingUp,
+      topClients: [...clients].sort((a, b) => toNumber(b.lifetime_value) - toNumber(a.lifetime_value)).slice(0, 5),
+    };
+  }, [clients]);
+
+  const paid = intel?.revenue?.total_revenue ?? clients.reduce((sum, c) => sum + toNumber(c.lifetime_value), 0);
+  const payingCount = clients.filter((c) => toNumber(c.lifetime_value) > 0).length;
+
+  const summary = [
+    plural(clients.length, "client"),
+    view.current.length ? `${view.current.length} current` : null,
+    view.leads.length ? plural(view.leads.length, "lead") : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const newClient = (
+    <Button variant="primary" onClick={() => open("new")}>
+      <Plus className="h-[16px] w-[16px]" aria-hidden="true" />
+      New client
+    </Button>
+  );
+
+  if (isError) {
     return (
-      <div className="max-w-7xl mx-auto p-6 lg:p-8 space-y-8 animate-pulse">
-        <div className="h-8 w-48 bg-gray-200 dark:bg-gray-700 rounded-lg"></div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="h-28 bg-gray-200 dark:bg-gray-700 rounded-2xl"></div>
-          ))}
-        </div>
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 h-72 bg-gray-200 dark:bg-gray-700 rounded-3xl"></div>
-          <div className="h-72 bg-gray-200 dark:bg-gray-700 rounded-3xl"></div>
-        </div>
-      </div>
+      <Page>
+        <EmptyState
+          icon={TriangleAlert}
+          title="Couldn't load your clients"
+          action={
+            <Button variant="secondary" onClick={() => refetch()}>
+              Try again
+            </Button>
+          }
+        >
+          Check your connection and try again.
+        </EmptyState>
+      </Page>
     );
   }
-
-  if (error) {
-    return (
-      <div className="max-w-7xl mx-auto p-8">
-        <div className="bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 p-6 rounded-2xl text-rose-700 dark:text-rose-300">
-          <h3 className="font-bold text-lg mb-1">Failed to load client intelligence</h3>
-          <p className="text-sm">Please refresh the page or try again in a few moments.</p>
-        </div>
-      </div>
-    );
-  }
-
-  const { stats, pipeline, attention_items, revenue } = data || {};
-
-  const statCards = [
-    {
-      title: "Total Clients",
-      value: stats?.total_clients || 0,
-      subLabel: "Across all relationship stages",
-      icon: Users,
-      color: "text-blue-600 dark:text-blue-400",
-      bg: "bg-blue-50 dark:bg-blue-950/40",
-    },
-    {
-      title: "Active Clients",
-      value: stats?.active_clients || 0,
-      subLabel: "Currently ongoing accounts",
-      icon: Activity,
-      color: "text-emerald-600 dark:text-emerald-400",
-      bg: "bg-emerald-50 dark:bg-emerald-950/40",
-    },
-    {
-      title: "Dormant Clients",
-      value: stats?.dormant_clients || 0,
-      subLabel: "Inactive or paused accounts",
-      icon: UserMinus,
-      color: "text-zinc-600 dark:text-zinc-400",
-      bg: "bg-zinc-50 dark:bg-zinc-800/60",
-    },
-    {
-      title: "Needs Attention",
-      value: attention_items?.length || 0,
-      subLabel: "Pending follow-ups or overdue contact",
-      icon: AlertTriangle,
-      color: (attention_items?.length || 0) > 0 ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400",
-      bg: (attention_items?.length || 0) > 0 ? "bg-rose-50 dark:bg-rose-950/40" : "bg-emerald-50 dark:bg-emerald-950/40",
-    },
-    {
-      title: "Total Revenue",
-      value: formatCurrency(revenue?.total_revenue),
-      subLabel: "Recognized client lifetime value",
-      icon: DollarSign,
-      color: "text-indigo-600 dark:text-indigo-400",
-      bg: "bg-indigo-50 dark:bg-indigo-950/40",
-    },
-  ];
 
   return (
-    <div className="max-w-7xl mx-auto p-6 lg:p-8 space-y-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Clients Dashboard</h1>
-          <p className="text-gray-500 dark:text-gray-400 mt-1 text-sm">
-            Relationship intelligence, pipeline distribution, and account health at a glance.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Link
-            to="/clients/list"
-            className="inline-flex items-center px-4 py-2 text-sm font-medium rounded-xl border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors shadow-sm"
-          >
-            All Clients
-          </Link>
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="inline-flex items-center px-4 py-2 text-sm font-medium rounded-xl text-white bg-emerald-600 hover:bg-emerald-700 transition-colors shadow-sm"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            New Client
-          </button>
-        </div>
-      </div>
-
-      {/* KPI Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        {statCards.map((card, i) => {
-          const Icon = card.icon;
-          return (
-            <div
-              key={i}
-              className="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-200 dark:border-gray-700/80 shadow-sm flex flex-col justify-between hover:shadow-md transition-all duration-200"
-            >
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  {card.title}
-                </span>
-                <div className={`p-2 rounded-xl ${card.bg} ${card.color}`}>
-                  <Icon className="w-4 h-4" />
-                </div>
-              </div>
-              <div>
-                <h3 className="text-xl lg:text-2xl font-bold text-gray-900 dark:text-white tracking-tight mb-1 truncate" title={String(card.value)}>
-                  {card.value}
-                </h3>
-                {card.subLabel && (
-                  <p className="text-xs text-gray-400 dark:text-gray-500 font-medium">
-                    {card.subLabel}
-                  </p>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Left 2 Columns */}
-        <div className="lg:col-span-2 space-y-8">
-          {/* Attention Required */}
-          <div className="bg-white dark:bg-gray-800 p-6 rounded-3xl border border-gray-200 dark:border-gray-700 shadow-sm">
-            <div className="flex justify-between items-center mb-5">
-              <h2 className="text-lg font-bold text-gray-900 dark:text-white flex items-center">
-                <AlertTriangle className="w-5 h-5 mr-2 text-amber-500" />
-                Attention Required
-              </h2>
-              <Link
-                to="/clients/attention"
-                className="text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline flex items-center"
-              >
-                Open Attention Center
-                <ArrowRight className="w-3.5 h-3.5 ml-1" />
-              </Link>
-            </div>
-
-            {attention_items?.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {attention_items.map((item) => (
-                  <Link
-                    key={item.id}
-                    to={`/clients/${item.id}`}
-                    className="block group bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/60 rounded-2xl p-4 hover:border-rose-300 dark:hover:border-rose-800 transition-all relative overflow-hidden"
-                  >
-                    <div className="absolute left-0 top-0 bottom-0 w-1 bg-rose-500"></div>
-                    <div className="flex justify-between items-start mb-2">
-                      <h3 className="font-bold text-sm text-gray-900 dark:text-white group-hover:text-rose-600 dark:group-hover:text-rose-400 transition-colors">
-                        {item.name}
-                      </h3>
-                      <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300">
-                        {item.status?.replace('_', ' ')}
-                      </span>
-                    </div>
-                    <ul className="text-xs text-rose-700 dark:text-rose-400 space-y-1">
-                      {item.reasons.map((r, i) => (
-                        <li key={i} className="flex items-center">
-                          <span className="mr-1.5 font-bold">•</span> {r}
-                        </li>
-                      ))}
-                    </ul>
-                  </Link>
-                ))}
-              </div>
-            ) : (
-              <div className="flex flex-col items-center justify-center p-8 text-center bg-gray-50 dark:bg-gray-900/40 rounded-2xl border border-dashed border-gray-200 dark:border-gray-700">
-                <CheckCircle2 className="w-10 h-10 text-emerald-500 mb-2" />
-                <h4 className="font-semibold text-gray-900 dark:text-white text-sm">All clear!</h4>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 max-w-sm">
-                  None of your clients currently require urgent follow-up or overdue outreach.
-                </p>
-              </div>
-            )}
-          </div>
-
-          {/* Pipeline Summary */}
-          <div className="bg-white dark:bg-gray-800 p-6 rounded-3xl border border-gray-200 dark:border-gray-700 shadow-sm">
-            <div className="flex justify-between items-center mb-5">
-              <h2 className="text-lg font-bold text-gray-900 dark:text-white flex items-center">
-                <Trello className="w-5 h-5 mr-2 text-indigo-500" />
-                Pipeline Distribution
-              </h2>
-              <Link
-                to="/clients/board"
-                className="text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline flex items-center"
-              >
-                View Pipeline Board
-                <ArrowRight className="w-3.5 h-3.5 ml-1" />
-              </Link>
-            </div>
-
-            {pipeline && pipeline.length > 0 ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                {pipeline.map((p) => {
-                  const styleClass = STAGE_COLORS[p.status] || "bg-gray-50 text-gray-700 border-gray-200 dark:bg-gray-900/40 dark:text-gray-300 dark:border-gray-700";
-                  return (
-                    <Link
-                      key={p.status}
-                      to="/clients/board"
-                      className={`p-3.5 rounded-2xl border ${styleClass} hover:shadow-sm transition-all flex flex-col justify-between`}
-                    >
-                      <div className="text-[11px] font-semibold uppercase tracking-wider mb-2 opacity-80">
-                        {p.status.replace(/_/g, " ")}
-                      </div>
-                      <div className="text-2xl font-black">{p.total}</div>
-                    </Link>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="text-center p-8 bg-gray-50 dark:bg-gray-900/40 rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 text-xs text-gray-500 dark:text-gray-400">
-                No pipeline data recorded yet.
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Right Sidebar - Top Clients */}
-        <div className="space-y-6">
-          <div className="bg-white dark:bg-gray-800 p-6 rounded-3xl border border-gray-200 dark:border-gray-700 shadow-sm h-full flex flex-col">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-lg font-bold text-gray-900 dark:text-white flex items-center">
-                <DollarSign className="w-5 h-5 mr-2 text-emerald-500" />
-                Top Clients by Revenue
-              </h2>
-              <Link
-                to="/clients/list"
-                className="text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline"
-              >
-                View all
-              </Link>
-            </div>
-
-            <div className="space-y-3 flex-1">
-              {revenue?.top_clients && revenue.top_clients.length > 0 ? (
-                revenue.top_clients.map((c, i) => {
-                  const rankBadgeClass =
-                    i === 0
-                      ? "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 border-amber-300"
-                      : i === 1
-                      ? "bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-200 border-slate-300"
-                      : i === 2
-                      ? "bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 border-amber-200"
-                      : "bg-gray-100 text-gray-600 dark:bg-gray-700/60 dark:text-gray-400 border-gray-200";
-
-                  return (
-                    <Link
-                      key={c.id || i}
-                      to={`/clients/${c.id}`}
-                      className="group flex justify-between items-center p-3 rounded-2xl border border-gray-100 dark:border-gray-700/60 hover:bg-gray-50 dark:hover:bg-gray-750 hover:border-gray-200 dark:hover:border-gray-600 transition-all"
-                    >
-                      <div className="flex items-center min-w-0 pr-3">
-                        <div
-                          className={`w-7 h-7 rounded-full border flex items-center justify-center text-xs font-bold mr-3 flex-shrink-0 ${rankBadgeClass}`}
-                        >
-                          {i + 1}
-                        </div>
-                        <div className="truncate">
-                          <h4 className="text-sm font-semibold text-gray-900 dark:text-white truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
-                            {c.name}
-                          </h4>
-                          {c.company_name && (
-                            <p className="text-xs text-gray-400 dark:text-gray-500 truncate">
-                              {c.company_name}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                      <span className="text-sm font-bold text-gray-900 dark:text-white whitespace-nowrap">
-                        {formatCurrency(c.lifetime_value)}
-                      </span>
-                    </Link>
-                  );
-                })
-              ) : (
-                <div className="text-center p-8 bg-gray-50 dark:bg-gray-900/40 rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 text-xs text-gray-500 dark:text-gray-400">
-                  No client revenue recorded yet.
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <ClientModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+    <Page>
+      <PageHeader
+        title="Clients"
+        description={isLoading ? "Loading your clients…" : clients.length ? summary : "The people and businesses you work for."}
+        actions={newClient}
       />
-    </div>
+
+      {isLoading ? (
+        <div className="mt-[28px] grid grid-cols-2 gap-[12px] xl:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-[124px] rounded-[20px] bg-white/[0.04] motion-safe:animate-pulse" />
+          ))}
+        </div>
+      ) : clients.length === 0 ? (
+        <div className="mt-[28px] rounded-[20px] border border-dashed border-white/[0.1]">
+          <EmptyState icon={Users} title="No clients yet" action={newClient}>
+            Add the people you work for, and the leads you're talking to. Projects and invoices hang off them.
+          </EmptyState>
+        </div>
+      ) : (
+        <>
+          <div className="mt-[28px] grid grid-cols-2 gap-[12px] xl:grid-cols-4">
+            <Stat
+              label="Paid to you"
+              value={formatMoney(paid, 0)}
+              valueClassName="text-[22px] sm:text-[28px]"
+              note={payingCount ? `All time, from ${plural(payingCount, "client")}` : "No payments yet"}
+            />
+            <Stat
+              label="Leads"
+              value={view.leads.length}
+              note={
+                view.leadValue
+                  ? `Worth ${view.leadValue} by ${view.leadsWithBudget === view.leads.length ? "their" : `${view.leadsWithBudget} of their`} budgets`
+                  : "Note a budget to see what they're worth"
+              }
+            />
+            <Stat
+              label="Current"
+              value={view.current.length}
+              note={view.waiting ? `${view.waiting} waiting on the client` : "Clients you're working with"}
+            />
+            <Stat
+              label="Need you"
+              value={view.needYou.length}
+              valueClassName={view.needYou.length ? "text-[#fcd34d]" : undefined}
+              note={view.needYou.length ? "Late follow-ups and quiet clients" : "Nothing waiting on you"}
+            />
+          </div>
+
+          <div className="mt-[16px] grid gap-[16px] lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+            <Panel
+              title="Needs you"
+              description="Who to get back to first."
+              action={<PanelLink to="/clients/follow-ups">Follow-ups</PanelLink>}
+            >
+              <NeedsYou clients={view.needYou} onLog={(c) => open("log", c)} />
+            </Panel>
+            <Panel title="Coming up" description="Follow-ups you've planned.">
+              <ComingUp clients={view.comingUp} />
+            </Panel>
+          </div>
+
+          <div className="mt-[16px] grid gap-[16px] lg:grid-cols-2">
+            <Panel title="Pipeline" description="How many clients are at each stage." action={<PanelLink to="/clients/board">Board</PanelLink>}>
+              <Pipeline counts={view.counts} />
+            </Panel>
+            <Panel title="Top clients" description="By what they've paid you." action={<PanelLink to="/clients/list">All clients</PanelLink>}>
+              <TopClients clients={view.topClients} />
+            </Panel>
+          </div>
+        </>
+      )}
+
+      {dialogs}
+    </Page>
   );
 }

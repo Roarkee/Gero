@@ -1,195 +1,204 @@
-import React from "react";
-import { useProjectIntelligence } from "../hooks/useProjectIntelligence";
-import { 
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, 
-  LineChart, Line, PieChart, Pie, Cell 
-} from "recharts";
-import { TrendingUp, AlertTriangle, Activity, DollarSign, Clock, Target } from "lucide-react";
+import { differenceInCalendarDays, format, formatDistanceToNowStrict } from "date-fns";
+import { Check, Minus } from "lucide-react";
+import { clsx } from "clsx";
 
-const COLORS = ['#10b981', '#f59e0b', '#ef4444', '#3b82f6'];
+import { useProjectIntelligence } from "../hooks/useProjectIntelligence";
+import TabBody from "./TabBody";
+import { Meter, Panel, Pill, STATUS, Stat, formatMinutes, formatMoney, toNumber } from "@/components/app";
+
+const HEALTH = {
+  excellent: { label: "Excellent", tone: "good" },
+  good: { label: "Good", tone: "accent" },
+  warning: { label: "Needs attention", tone: "warning" },
+  critical: { label: "At risk", tone: "danger" },
+};
+
+const RISK = {
+  low: { label: "Low", tone: "good" },
+  medium: { label: "Medium", tone: "warning" },
+  high: { label: "High", tone: "danger" },
+};
+
+const pct = (value) => `${Math.round(toNumber(value))}%`;
+
+// One rule from the health score, and whether this project passes it.
+function Rule({ ok, children, cost }) {
+  return (
+    <li className="flex items-start gap-[10px]">
+      <span
+        className={clsx(
+          "mt-[1px] grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full",
+          ok ? "bg-[#34d399]/15 text-[#34d399]" : "bg-[#fbb315]/15 text-[#fbb315]",
+        )}
+      >
+        {ok ? <Check className="h-[11px] w-[11px]" strokeWidth={3} aria-hidden="true" /> : <Minus className="h-[11px] w-[11px]" strokeWidth={3} aria-hidden="true" />}
+      </span>
+      <span className="min-w-0 flex-1 text-[13.5px] leading-[20px] text-night-300">{children}</span>
+      <span className={clsx("shrink-0 text-[13px] tabular-nums", ok ? "text-night-400" : "font-medium text-night-50")}>
+        {ok ? "0" : `−${cost}`}
+      </span>
+      <span className="sr-only">{ok ? "No points lost" : `${cost} points lost`}</span>
+    </li>
+  );
+}
+
+function Ledger({ rows, total }) {
+  return (
+    <dl className="divide-y divide-white/[0.05]">
+      {rows.map((row) => (
+        <div key={row.label} className="flex items-baseline justify-between gap-[16px] py-[11px]">
+          <dt className="min-w-0 text-[13.5px] text-night-300">
+            {row.label}
+            {row.note && <span className="mt-[2px] block text-[12.5px] text-night-400">{row.note}</span>}
+          </dt>
+          <dd className="shrink-0 text-[14px] tabular-nums text-night-50">{row.value}</dd>
+        </div>
+      ))}
+      <div className="flex items-baseline justify-between gap-[16px] pt-[14px]">
+        <dt className="text-[14px] font-medium text-night-50">{total.label}</dt>
+        <dd className="text-right">
+          <span className="text-[20px] font-semibold tabular-nums tracking-[-0.02em] text-night-50">{total.value}</span>
+          {total.note && <span className="block text-[12.5px] text-night-400">{total.note}</span>}
+        </dd>
+      </div>
+    </dl>
+  );
+}
 
 export default function ProjectIntelligenceTab({ project }) {
-  const { 
-    overviewQuery, healthQuery, budgetQuery, 
-    deliveryQuery, productivityQuery, profitabilityQuery 
-  } = useProjectIntelligence(project.id);
+  const { healthQuery } = useProjectIntelligence(project.id);
+  const data = healthQuery.data || {};
+  const money = data.profitability || {};
+  const work = data.productivity || {};
+  const delivery = data.delivery || {};
 
-  const health = healthQuery.data || {};
-  const budget = budgetQuery.data || {};
-  const delivery = deliveryQuery.data || {};
-  const productivity = productivityQuery.data || {};
-  const profitability = profitabilityQuery.data || {};
+  if (healthQuery.isLoading) {
+    return (
+      <TabBody>
+        <div className="grid gap-[16px] lg:grid-cols-2">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-[220px] rounded-[20px] bg-white/[0.04] motion-safe:animate-pulse" />
+          ))}
+        </div>
+      </TabBody>
+    );
+  }
+
+  const score = Math.round(toNumber(data.health_score));
+  const health = HEALTH[data.health_label] || { label: data.health_label || "Unknown", tone: "neutral" };
+  const risk = RISK[delivery.risk_level] || { label: delivery.risk_level || "Unknown", tone: "neutral" };
+
+  const revenue = toNumber(money.revenue);
+  const labour = toNumber(money.labor_cost);
+  const expenses = toNumber(money.expenses);
+  const profit = toNumber(money.profit);
+  const margin = toNumber(money.profit_margin);
+  const overduePct = toNumber(delivery.overdue_percentage);
+  const completion = toNumber(work.completion_percentage);
+  const totalTasks = toNumber(work.total_tasks);
+  const minutes = toNumber(work.time_logged_minutes);
+  const rate = toNumber(project.hourly_rate);
+  const effective = toNumber(work.effective_hourly_rate);
+  const velocity = toNumber(delivery.velocity);
+
+  const finish = delivery.estimated_completion_date ? new Date(delivery.estimated_completion_date) : null;
+  const due = project.due_date ? new Date(project.due_date) : null;
+  const slack = finish && due ? differenceInCalendarDays(due, finish) : null;
+  const lastActivity = delivery.last_activity ? new Date(delivery.last_activity) : null;
 
   return (
-    <div className="h-full overflow-y-auto pb-12">
-      <div className="p-6 max-w-7xl mx-auto space-y-8">
-      
-      {/* Health & Risk Banner */}
-      <div className={`p-6 rounded-xl border flex items-start space-x-4 ${
-        health.risk_level === 'high' ? 'bg-red-50 border-red-200 dark:bg-red-900/20 dark:border-red-800' :
-        health.risk_level === 'medium' ? 'bg-yellow-50 border-yellow-200 dark:bg-yellow-900/20 dark:border-yellow-800' :
-        'bg-green-50 border-green-200 dark:bg-green-900/20 dark:border-green-800'
-      }`}>
-        <Activity className={`w-8 h-8 ${
-          health.risk_level === 'high' ? 'text-red-600' :
-          health.risk_level === 'medium' ? 'text-yellow-600' :
-          'text-green-600'
-        }`} />
-        <div>
-          <h2 className="text-xl font-bold text-gray-900 dark:text-white flex items-center">
-            Project Health: {health.health_score || 'Good'}
-            {health.at_risk && <span className="ml-3 px-2 py-0.5 text-xs bg-red-100 text-red-800 rounded-full border border-red-200 font-medium flex items-center"><AlertTriangle className="w-3 h-3 mr-1"/> At Risk</span>}
-          </h2>
-          <p className="text-gray-600 dark:text-gray-300 mt-1">
-            Risk Level: <span className="capitalize font-semibold">{health.risk_level || 'Low'}</span>. {health.stalled ? "Project is currently stalled." : "Project is moving steadily."}
-          </p>
-        </div>
+    <TabBody className="space-y-[16px]">
+      <div className="grid gap-[16px] lg:grid-cols-2">
+        <Panel title="Health" description="How the project scores, out of 100." action={<Pill tone={health.tone} dot>{health.label}</Pill>}>
+          <div className="flex items-end gap-[10px]">
+            <p className="text-[44px] font-semibold leading-none tracking-[-0.04em] text-night-50">{score}</p>
+            <p className="pb-[6px] text-[14px] text-night-400">of 100</p>
+          </div>
+          <Meter value={score} tone={health.tone === "danger" ? "danger" : health.tone === "warning" ? "warning" : "good"} label="Health score" className="mt-[14px]" />
+          <ul className="mt-[20px] space-y-[12px]">
+            <Rule ok={overduePct === 0} cost={Math.round(overduePct * 0.5)}>
+              {overduePct === 0
+                ? "No open tasks are overdue."
+                : `${pct(overduePct)} of tasks are overdue. Each percent costs half a point.`}
+            </Rule>
+            <Rule ok={!(revenue > 0 && margin < 20)} cost={20}>
+              {revenue > 0
+                ? `Profit margin is ${pct(margin)}. Under 20% costs 20 points.`
+                : "No payments yet, so profit isn't scored."}
+            </Rule>
+            <Rule ok={!(totalTasks > 0 && completion < 50)} cost={15}>
+              {totalTasks > 0
+                ? `${pct(completion)} of tasks are done. Under half costs 15 points.`
+                : "No tasks yet, so progress isn't scored."}
+            </Rule>
+          </ul>
+        </Panel>
+
+        <Panel title="Profit so far" description="From invoices marked paid on this project.">
+          <Ledger
+            rows={[
+              { label: "Paid to you", value: formatMoney(revenue, 0) },
+              {
+                label: "Your time",
+                note: rate > 0 ? `${formatMinutes(minutes)} at ${formatMoney(rate)} an hour` : "No hourly rate set",
+                value: `− ${formatMoney(labour, 0)}`,
+              },
+              { label: "Expenses", value: `− ${formatMoney(expenses, 0)}` },
+            ]}
+            total={{
+              label: profit < 0 ? "Loss" : "Profit",
+              value: formatMoney(Math.abs(profit), 0),
+              note: revenue > 0 ? `${pct(margin)} margin` : null,
+            }}
+          />
+        </Panel>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        
-        {/* Profitability Section */}
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
-          <div className="flex items-center mb-6">
-            <DollarSign className="w-6 h-6 text-primary-500 mr-2" />
-            <h3 className="text-lg font-bold text-gray-900 dark:text-white">Profitability</h3>
-          </div>
-          <div className="grid grid-cols-2 gap-4 mb-6">
-            <div className="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
-              <p className="text-sm text-gray-500 dark:text-gray-400">Total Revenue</p>
-              <p className="text-2xl font-bold text-gray-900 dark:text-white">${profitability.revenue || 0}</p>
-            </div>
-            <div className="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
-              <p className="text-sm text-gray-500 dark:text-gray-400">Profit Margin</p>
-              <p className="text-2xl font-bold text-green-600">{profitability.profit_margin || 0}%</p>
-            </div>
-          </div>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={[
-                { name: 'Revenue', amount: parseFloat(profitability.revenue || 0) },
-                { name: 'Expenses', amount: parseFloat(profitability.expenses || 0) },
-                { name: 'Profit', amount: parseFloat(profitability.profit || 0) }
-              ]}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} />
-                <YAxis axisLine={false} tickLine={false} />
-                <RechartsTooltip cursor={{ fill: 'transparent' }} />
-                <Bar dataKey="amount" fill="#4f46e5" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* Productivity Section */}
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
-          <div className="flex items-center mb-6">
-            <TrendingUp className="w-6 h-6 text-primary-500 mr-2" />
-            <h3 className="text-lg font-bold text-gray-900 dark:text-white">Productivity</h3>
-          </div>
-          <div className="grid grid-cols-2 gap-4 mb-6">
-            <div className="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
-              <p className="text-sm text-gray-500 dark:text-gray-400">Effective Hourly Rate</p>
-              <p className="text-2xl font-bold text-gray-900 dark:text-white">${productivity.effective_hourly_rate || 0}/hr</p>
-            </div>
-            <div className="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
-              <p className="text-sm text-gray-500 dark:text-gray-400">Total Logged Time</p>
-              <p className="text-2xl font-bold text-gray-900 dark:text-white">{(productivity.time_logged_minutes / 60 || 0).toFixed(1)}h</p>
-            </div>
-          </div>
-          
-          <div className="h-64 flex items-center justify-center">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={[
-                    { name: 'Completed', value: productivity.completed_tasks || 0 },
-                    { name: 'Remaining', value: (productivity.total_tasks || 0) - (productivity.completed_tasks || 0) }
-                  ]}
-                  cx="50%" cy="50%"
-                  innerRadius={60}
-                  outerRadius={80}
-                  paddingAngle={5}
-                  dataKey="value"
-                >
-                  <Cell fill="#10b981" />
-                  <Cell fill="#e5e7eb" />
-                </Pie>
-                <RechartsTooltip />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* Delivery Section */}
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
-          <div className="flex items-center mb-6">
-            <Target className="w-6 h-6 text-primary-500 mr-2" />
-            <h3 className="text-lg font-bold text-gray-900 dark:text-white">Delivery Metrics</h3>
-          </div>
-          <div className="space-y-4">
-            <div className="flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
-              <span className="text-gray-600 dark:text-gray-300">Completion Velocity</span>
-              <span className="font-bold text-gray-900 dark:text-white">{delivery.velocity || 0} tasks/wk</span>
-            </div>
-            <div className="flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
-              <span className="text-gray-600 dark:text-gray-300">Overdue Tasks</span>
-              <span className="font-bold text-red-600">{delivery.overdue_tasks || 0}</span>
-            </div>
-            <div className="flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
-              <span className="text-gray-600 dark:text-gray-300">Projected Completion</span>
-              <span className="font-bold text-gray-900 dark:text-white">
-                {delivery.estimated_completion_date ? new Date(delivery.estimated_completion_date).toLocaleDateString() : 'TBD'}
+      <div className="grid grid-cols-2 gap-[12px] xl:grid-cols-4">
+        <Stat
+          label="Pace"
+          value={velocity ? velocity.toLocaleString("en-GB", { maximumFractionDigits: 1 }) : "0"}
+          unit="tasks a day"
+          note={`${toNumber(delivery.remaining_tasks)} left to do`}
+        />
+        <Stat
+          label="Done by, at this pace"
+          value={finish ? format(finish, "d MMM") : "—"}
+          note={
+            slack === null ? (
+              due ? "Not enough finished yet to tell" : "No due date to compare"
+            ) : slack >= 0 ? (
+              `${slack} ${slack === 1 ? "day" : "days"} before it's due`
+            ) : (
+              <span className="inline-flex items-center gap-[6px] text-night-50">
+                <span aria-hidden="true" className="h-[6px] w-[6px] rounded-full" style={{ background: STATUS.warning }} />
+                {Math.abs(slack)} {Math.abs(slack) === 1 ? "day" : "days"} after it's due
               </span>
-            </div>
-            <div className="flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
-              <span className="text-gray-600 dark:text-gray-300">Tasks Remaining</span>
-              <span className="font-bold text-gray-900 dark:text-white">{delivery.remaining_tasks || 0}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Budget Section */}
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
-          <div className="flex items-center mb-6">
-            <Clock className="w-6 h-6 text-primary-500 mr-2" />
-            <h3 className="text-lg font-bold text-gray-900 dark:text-white">Budget Tracking</h3>
-          </div>
-          <div className="mb-6">
-            <div className="flex justify-between mb-2 text-sm font-medium">
-              <span className="text-gray-600 dark:text-gray-400">Budget Usage</span>
-              <span className={budget.is_over_budget ? 'text-red-600' : 'text-primary-600'}>
-                {budget.budget_usage_percentage || 0}%
-              </span>
-            </div>
-            <div className="w-full bg-gray-200 rounded-full h-2.5 dark:bg-gray-700">
-              <div 
-                className={`h-2.5 rounded-full ${budget.is_over_budget ? 'bg-red-600' : 'bg-primary-600'}`} 
-                style={{ width: `${Math.min(budget.budget_usage_percentage || 0, 100)}%` }}
-              ></div>
-            </div>
-          </div>
-          
-          <div className="grid grid-cols-2 gap-4">
-            <div className="col-span-2 p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
-              <p className="text-sm text-gray-500 dark:text-gray-400">Total Budget</p>
-              <p className="text-xl font-bold text-gray-900 dark:text-white">${budget.budget || project.budget || 0}</p>
-            </div>
-            <div className="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
-              <p className="text-sm text-gray-500 dark:text-gray-400">Used Costs</p>
-              <p className="text-xl font-bold text-gray-900 dark:text-white">
-                ${budget.total_cost || 0}
-              </p>
-            </div>
-            <div className="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
-              <p className="text-sm text-gray-500 dark:text-gray-400">Remaining Budget</p>
-              <p className="text-xl font-bold text-gray-900 dark:text-white">${budget.remaining_budget || 0}</p>
-            </div>
-          </div>
-        </div>
-
+            )
+          }
+        />
+        <Stat
+          label="Earning per hour"
+          value={effective ? formatMoney(effective, 0) : "—"}
+          note={
+            effective && rate
+              ? `${Math.abs(Math.round(((effective - rate) / rate) * 100))}% ${effective >= rate ? "above" : "below"} your ${formatMoney(rate, 0)} rate`
+              : "Paid so far, over time logged"
+          }
+        />
+        <Stat
+          label="Delivery risk"
+          value={risk.label}
+          valueClassName={clsx(risk.tone === "danger" && "text-[#fca5a5]", risk.tone === "warning" && "text-[#fcd34d]")}
+          note={
+            delivery.stalled
+              ? "No activity for a week or more"
+              : lastActivity
+                ? `Last activity ${formatDistanceToNowStrict(lastActivity, { addSuffix: true })}`
+                : "No activity yet"
+          }
+        />
       </div>
-      </div>
-    </div>
+    </TabBody>
   );
 }

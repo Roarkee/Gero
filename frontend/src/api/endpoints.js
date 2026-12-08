@@ -67,8 +67,10 @@ export const API_ENDPOINTS = {
   INVOICE_SEND: (id) => `/api/invoices/${id}/send_invoice/`,
   INVOICE_CANCEL: (id) => `/api/invoices/${id}/cancel_invoice/`,
   INVOICE_DUPLICATE: (id) => `/api/invoices/${id}/duplicate_invoice/`,
-  INVOICE_MARK_VIEWED: (id) => `/api/invoices/${id}/mark_viewed/`,
+  INVOICE_MARK_SENT: (id) => `/api/invoices/${id}/mark_sent/`,
+  INVOICE_UNBILLED_TIME: (id) => `/api/invoices/${id}/unbilled_time/`,
   INVOICE_PAYMENTS: "/api/invoice-payments/",
+  INVOICE_PAYMENT_DETAIL: (id) => `/api/invoice-payments/${id}/`,
 
   // Invoice Items
   INVOICE_ITEMS: "/api/invoice-items/",

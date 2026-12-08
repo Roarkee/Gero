@@ -1,225 +1,259 @@
-import React, { useState } from "react";
+import { useRef, useState } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { Menu, MenuButton, MenuItems, MenuItem } from "@headlessui/react";
-import { Plus, X, MoreHorizontal, Trash2, Pencil, Calendar, AlertCircle } from "lucide-react";
+import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
+import { MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { clsx } from "clsx";
 import toast from "react-hot-toast";
 
 import { useTaskLists, useTasks } from "../hooks/useTasks";
-import { useLabels } from "../../../api/queries/useLabels"; // assuming this exists for now, or use static
+import { PRIORITY, PRIORITY_OPTIONS } from "../utils/projectStatus";
 import TaskCard from "./TaskCard";
+import {
+  Button,
+  Modal,
+  Select,
+  Spinner,
+  focusRing,
+  inputClass,
+  menuItemClass,
+  menuPanelClass,
+  plural,
+  textareaClass,
+} from "@/components/app";
 
-export default function TaskList({ list, projectId, onTaskClick }) {
-  const { setNodeRef } = useDroppable({ id: `list-${list.id}` });
-  
-  const { updateTaskList, deleteTaskList } = useTaskLists();
+function AddTaskForm({ list, projectId, onClose }) {
   const { createTask } = useTasks();
-  const { data: allLabels } = useLabels();
-
-  const [isAdding, setIsAdding] = useState(false);
   const [title, setTitle] = useState("");
   const [priority, setPriority] = useState("medium");
   const [dueDate, setDueDate] = useState("");
-  const [selectedLabels, setSelectedLabels] = useState([]);
-  
-  const [isRenaming, setIsRenaming] = useState(false);
-  const [listName, setListName] = useState(list.name);
+  const titleRef = useRef(null);
 
-  const projectLabels = allLabels?.filter((l) => l.project === projectId) || [];
-
-  const handleRename = async () => {
-    if (!listName.trim() || listName === list.name) {
-      setIsRenaming(false);
-      setListName(list.name);
-      return;
-    }
-    try {
-      await updateTaskList.mutateAsync({ id: list.id, name: listName });
-      toast.success("List renamed");
-      setIsRenaming(false);
-    } catch {
-      toast.error("Failed to rename list");
-    }
-  };
-
-  const handleCreateTask = async () => {
-    if (!title.trim()) { setIsAdding(false); return; }
+  const submit = async (e) => {
+    e?.preventDefault();
+    if (!title.trim()) return onClose();
     if (createTask.isPending) return;
     try {
       await createTask.mutateAsync({
-        title,
+        title: title.trim(),
         task_list: list.id,
         priority,
         due_date: dueDate ? `${dueDate}T00:00:00` : null,
-        labels: selectedLabels,
-        project: projectId, // Ensure it's linked
+        labels: [],
+        project: projectId,
         position: list.tasks?.length || 0,
       });
-      setTitle(""); setPriority("medium"); setDueDate(""); setSelectedLabels([]);
-      setIsAdding(false);
-    } catch {
-      toast.error("Failed to add task");
+      // Stay open for the next one, the way you jot down a list.
+      setTitle("");
+      setDueDate("");
+      titleRef.current?.focus();
+    } catch (err) {
+      const data = err?.response?.data;
+      toast.error(data?.non_field_errors?.[0] || data?.due_date?.[0] || "Couldn't add the task");
     }
-  };
-
-  const handleDeleteList = async () => {
-    if (confirm("Are you sure you want to delete this list?")) {
-      try {
-        await deleteTaskList.mutateAsync(list.id);
-        toast.success("List deleted");
-      } catch {
-        toast.error("Failed to delete list");
-      }
-    }
-  };
-
-  const onKeyDown = (e) => {
-    if (e.key === "Enter") { e.preventDefault(); if (!createTask.isPending) handleCreateTask(); }
-    if (e.key === "Escape") setIsAdding(false);
   };
 
   return (
-    <div className="w-72 flex-shrink-0 flex flex-col max-h-full">
-      <div className="bg-gray-100 dark:bg-gray-800 rounded-xl flex flex-col max-h-full border border-gray-200 dark:border-gray-700 shadow-sm">
-        {/* Header */}
-        <div className="p-3 flex items-center justify-between group cursor-grab active:cursor-grabbing border-b border-transparent">
-          {isRenaming ? (
-            <input
-              autoFocus
-              className="font-semibold text-gray-900 dark:text-white bg-white dark:bg-gray-700 px-2 py-1 rounded w-full text-sm focus:ring-2 focus:ring-primary-500 outline-none"
-              value={listName}
-              onChange={(e) => setListName(e.target.value)}
-              onBlur={handleRename}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") handleRename();
-                if (e.key === "Escape") { setIsRenaming(false); setListName(list.name); }
-              }}
-            />
-          ) : (
-            <h3
-              className="font-semibold text-gray-900 dark:text-white flex items-center gap-2 cursor-pointer flex-1 py-1 px-1"
-              onClick={() => setIsRenaming(true)}
-            >
-              {list.name}
-              <span className="text-xs font-medium text-gray-500 bg-gray-200 dark:bg-gray-700 dark:text-gray-400 px-2 py-0.5 rounded-full">
-                {list.tasks?.length || 0}
-              </span>
-            </h3>
-          )}
+    <form onSubmit={submit} className="rounded-[12px] border border-white/[0.1] bg-night-800 p-[10px]">
+      <textarea
+        ref={titleRef}
+        autoFocus
+        rows={2}
+        aria-label="Task"
+        placeholder="What needs doing?"
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey) submit(e);
+          if (e.key === "Escape") onClose();
+        }}
+        className={clsx(textareaClass, "!resize-none text-[13.5px]")}
+      />
+      <div className="mt-[8px] grid grid-cols-2 gap-[6px]">
+        <Select aria-label="Priority" value={priority} onChange={(e) => setPriority(e.target.value)}>
+          {PRIORITY_OPTIONS.map((p) => (
+            <option key={p} value={p}>
+              {PRIORITY[p].label}
+            </option>
+          ))}
+        </Select>
+        <input
+          type="date"
+          aria-label="Due date"
+          value={dueDate}
+          onChange={(e) => setDueDate(e.target.value)}
+          className={clsx(inputClass, "px-[10px] text-[13px]")}
+        />
+      </div>
+      <div className="mt-[10px] flex justify-end gap-[6px]">
+        <Button size="sm" variant="ghost" onClick={onClose}>
+          Done
+        </Button>
+        <Button size="sm" variant="primary" type="submit" disabled={!title.trim() || createTask.isPending}>
+          {createTask.isPending && <Spinner className="h-[12px] w-[12px]" />}
+          Add task
+        </Button>
+      </div>
+    </form>
+  );
+}
 
-          <Menu as="div" className="relative ml-2">
-            <MenuButton className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 p-1.5 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
-              <MoreHorizontal className="w-4 h-4" />
-            </MenuButton>
-            <MenuItems className="absolute right-0 mt-1 w-48 origin-top-right bg-white dark:bg-gray-800 rounded-md shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none z-10">
-              <div className="p-1">
-                <MenuItem>
-                  {({ focus }) => (
-                    <button
-                      onClick={() => setIsRenaming(true)}
-                      className={`${focus ? "bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white" : "text-gray-700 dark:text-gray-300"} flex w-full items-center rounded-md px-2 py-2 text-sm`}
-                    >
-                      <Pencil className="mr-2 h-4 w-4 text-gray-400" /> Rename
-                    </button>
-                  )}
-                </MenuItem>
-                <MenuItem>
-                  {({ focus }) => (
-                    <button
-                      onClick={handleDeleteList}
-                      className={`${focus ? "bg-red-50 text-red-600 dark:bg-red-900/20" : "text-red-600 dark:text-red-400"} flex w-full items-center rounded-md px-2 py-2 text-sm mt-1`}
-                    >
-                      <Trash2 className="mr-2 h-4 w-4" /> Delete
-                    </button>
-                  )}
-                </MenuItem>
-              </div>
-            </MenuItems>
-          </Menu>
-        </div>
+export default function TaskList({ list, projectId, onTaskClick }) {
+  const { setNodeRef } = useDroppable({ id: `list-${list.id}` });
+  const { updateTaskList, deleteTaskList } = useTaskLists();
 
-        {/* Tasks Container */}
-        <div
-          ref={setNodeRef}
-          data-list-scroll="true"
-          className="flex-1 overflow-y-auto custom-scrollbar px-2 pb-2 space-y-2 min-h-[10px]"
-        >
-          <SortableContext
-            items={list.tasks?.map((task) => task.id) || []}
-            strategy={verticalListSortingStrategy}
+  const [isAdding, setIsAdding] = useState(false);
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [listName, setListName] = useState(list.name);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const tasks = list.tasks || [];
+  const open = tasks.filter((t) => !t.completed).length;
+
+  const rename = async () => {
+    const name = listName.trim();
+    setIsRenaming(false);
+    if (!name || name === list.name) return setListName(list.name);
+    try {
+      await updateTaskList.mutateAsync({ id: list.id, name });
+    } catch {
+      setListName(list.name);
+      toast.error("Couldn't rename the list");
+    }
+  };
+
+  const remove = async () => {
+    try {
+      await deleteTaskList.mutateAsync(list.id);
+      toast.success("List deleted");
+      setConfirmDelete(false);
+    } catch {
+      toast.error("Couldn't delete the list");
+    }
+  };
+
+  return (
+    <section
+      aria-label={list.name}
+      className="flex max-h-full w-[296px] shrink-0 flex-col rounded-[18px] border border-white/[0.06] bg-white/[0.015]"
+    >
+      <header className="flex items-center gap-[8px] py-[10px] pl-[14px] pr-[8px]">
+        {isRenaming ? (
+          <input
+            autoFocus
+            aria-label="List name"
+            value={listName}
+            onChange={(e) => setListName(e.target.value)}
+            onBlur={rename}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.currentTarget.blur();
+              if (e.key === "Escape") {
+                setListName(list.name);
+                setIsRenaming(false);
+              }
+            }}
+            className={clsx(inputClass, "h-[32px] text-[13.5px] font-medium")}
+          />
+        ) : (
+          <>
+            <h3 className="min-w-0 truncate text-[13.5px] font-medium text-night-50">{list.name}</h3>
+            <span className="text-[12.5px] tabular-nums text-night-400" title={`${open} open, ${tasks.length - open} done`}>
+              {tasks.length}
+            </span>
+          </>
+        )}
+
+        <Menu as="div" className="ml-auto">
+          <MenuButton
+            className={clsx(
+              "grid h-[28px] w-[28px] place-items-center rounded-[8px] text-night-400 transition-colors hover:bg-white/[0.06] hover:text-night-50",
+              focusRing,
+            )}
           >
-            {list.tasks?.map((task) => (
-              <TaskCard key={task.id} task={task} onClick={() => onTaskClick(task)} />
-            ))}
-          </SortableContext>
+            <MoreHorizontal className="h-[16px] w-[16px]" aria-hidden="true" />
+            <span className="sr-only">{list.name} options</span>
+          </MenuButton>
+          <MenuItems anchor="bottom end" className={clsx(menuPanelClass, "mt-[4px] min-w-[170px]")}>
+            <MenuItem>
+              <button type="button" onClick={() => setIsRenaming(true)} className={menuItemClass}>
+                <Pencil className="h-[15px] w-[15px]" aria-hidden="true" />
+                Rename
+              </button>
+            </MenuItem>
+            <MenuItem>
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className={clsx(menuItemClass, "text-[#fca5a5] data-[focus]:bg-[#f87171]/10 data-[focus]:text-[#fca5a5]")}
+              >
+                <Trash2 className="h-[15px] w-[15px]" aria-hidden="true" />
+                Delete list
+              </button>
+            </MenuItem>
+          </MenuItems>
+        </Menu>
+      </header>
 
-          {isAdding && (
-            <div className="bg-white dark:bg-gray-800 p-3 rounded-lg shadow-sm border border-primary-200 dark:border-primary-900/30 space-y-3">
-              <textarea
-                autoFocus
-                className="w-full text-sm p-2 rounded-md border border-gray-200 dark:border-gray-700 dark:bg-gray-900 dark:text-white resize-none focus:ring-2 focus:ring-primary-500 outline-none"
-                rows={3}
-                placeholder="Enter task title..."
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                onKeyDown={onKeyDown}
-              />
-              <div className="flex gap-2 flex-wrap">
-                <div className="relative">
-                  <select
-                    className="appearance-none pl-7 pr-2 py-1 text-xs rounded-md bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 focus:ring-1 focus:ring-primary-500 outline-none"
-                    value={priority}
-                    onChange={(e) => setPriority(e.target.value)}
-                  >
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                    <option value="urgent">Urgent</option>
-                  </select>
-                  <AlertCircle className="w-3 h-3 text-gray-400 absolute left-2 top-1.5" />
-                </div>
-                <div className="relative">
-                  <input
-                    type="date"
-                    className="pl-7 pr-2 py-1 text-xs rounded-md bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 focus:ring-1 focus:ring-primary-500 outline-none"
-                    value={dueDate}
-                    onChange={(e) => setDueDate(e.target.value)}
-                  />
-                  <Calendar className="w-3 h-3 text-gray-400 absolute left-2 top-1.5" />
-                </div>
-              </div>
-              
-              <div className="flex gap-2 pt-1">
-                <button
-                  onClick={handleCreateTask}
-                  disabled={createTask.isPending}
-                  className="bg-primary-600 text-white text-xs px-3 py-1.5 rounded-md hover:bg-primary-700 font-medium transition-colors disabled:opacity-50"
-                >
-                  {createTask.isPending ? "Adding..." : "Add"}
-                </button>
-                <button
-                  onClick={() => setIsAdding(false)}
-                  className="text-gray-500 hover:text-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700 dark:text-gray-400 p-1.5 rounded-md"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
+      <div
+        ref={setNodeRef}
+        data-list-scroll="true"
+        className="flex min-h-0 flex-1 flex-col gap-[8px] overflow-y-auto px-[8px] pb-[8px]"
+      >
+        <SortableContext items={tasks.map((t) => t.id)} strategy={verticalListSortingStrategy}>
+          {tasks.map((task) => (
+            <TaskCard key={task.id} task={task} onClick={() => onTaskClick(task)} />
+          ))}
+        </SortableContext>
 
-        {/* Add Button Footer */}
-        {!isAdding && (
-          <div className="p-2 pt-0">
-            <button
-              onClick={() => setIsAdding(true)}
-              className="w-full text-left px-3 py-2 text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-lg transition-colors flex items-center gap-2"
-            >
-              <Plus className="w-4 h-4" /> Add Task
-            </button>
+        {tasks.length === 0 && !isAdding && (
+          <div className="grid min-h-[64px] place-items-center rounded-[12px] border border-dashed border-white/[0.08] text-[12.5px] text-night-400">
+            No tasks yet
           </div>
         )}
+
+        {isAdding && <AddTaskForm list={list} projectId={projectId} onClose={() => setIsAdding(false)} />}
       </div>
-    </div>
+
+      {!isAdding && (
+        <div className="px-[8px] pb-[8px]">
+          <button
+            type="button"
+            onClick={() => setIsAdding(true)}
+            className={clsx(
+              "flex h-[36px] w-full items-center gap-[8px] rounded-[10px] px-[10px] text-[13px] font-medium text-night-400 transition-colors hover:bg-white/[0.04] hover:text-night-50",
+              focusRing,
+            )}
+          >
+            <Plus className="h-[15px] w-[15px]" aria-hidden="true" />
+            Add a task
+          </button>
+        </div>
+      )}
+
+      <Modal
+        open={confirmDelete}
+        onClose={() => !deleteTaskList.isPending && setConfirmDelete(false)}
+        icon={Trash2}
+        tone="danger"
+        size="sm"
+        title={`Delete “${list.name}”?`}
+        description={
+          tasks.length
+            ? `Its ${plural(tasks.length, "task")} ${tasks.length === 1 ? "goes" : "go"} with it, with subtasks and any time logged. This can't be undone.`
+            : "This can't be undone."
+        }
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirmDelete(false)} disabled={deleteTaskList.isPending}>
+              Cancel
+            </Button>
+            <Button variant="danger" onClick={remove} disabled={deleteTaskList.isPending}>
+              {deleteTaskList.isPending && <Spinner />}
+              Delete list
+            </Button>
+          </>
+        }
+      />
+    </section>
   );
 }

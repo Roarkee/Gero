@@ -4,7 +4,6 @@ import { API_ENDPOINTS } from "../../../api/endpoints";
 export const paymentsApi = {
   getProviders: async () => {
     const response = await api.get(API_ENDPOINTS.PAYMENT_PROVIDERS);
-    console.log(response.data)
     return response.data.results;
   },
   createProvider: async (data) => {

@@ -1,339 +1,377 @@
-import React, { useState } from "react";
-import { useTimeTracking } from "../hooks/useTimeTracking";
-import { format, formatDuration, intervalToDuration } from "date-fns";
-import { Play, Square, Clock, Plus, X, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { format, isToday, isYesterday, startOfDay, startOfWeek } from "date-fns";
+import { Clock, Plus, Timer } from "lucide-react";
+import { clsx } from "clsx";
 import toast from "react-hot-toast";
 
-function formatMins(mins) {
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  if (h === 0) return `${m}m`;
-  return m === 0 ? `${h}h` : `${h}h ${m}m`;
-}
+import { useTimeTracking } from "../hooks/useTimeTracking";
+import RunningTimer from "./RunningTimer";
+import TabBody from "./TabBody";
+import {
+  Button,
+  EmptyState,
+  Field,
+  Modal,
+  Panel,
+  Select,
+  Spinner,
+  Stat,
+  focusRing,
+  formatMinutes,
+  formatMoney,
+  inputClass,
+  toNumber,
+} from "@/components/app";
 
-export default function ProjectTimeTrackingTab({ project }) {
-  const {
-    timeEntriesQuery,
-    activeTimerQuery,
-    startTimer,
-    stopTimer,
-    createTimeEntry,
-    deleteTimeEntry,
-  } = useTimeTracking();
+const dayLabel = (date) => (isToday(date) ? "Today" : isYesterday(date) ? "Yesterday" : format(date, "EEE d MMM"));
 
-  const { data: rawTimeEntries, isLoading } = timeEntriesQuery;
-  const timeEntries = rawTimeEntries?.results || rawTimeEntries || [];
-  const activeTimer = activeTimerQuery.data;
+function LogTimeModal({ open, onClose, project, tasks }) {
+  const { createTimeEntry } = useTimeTracking();
+  const [form, setForm] = useState(() => ({
+    task: "",
+    date: format(new Date(), "yyyy-MM-dd"),
+    start: "",
+    end: "",
+    description: "",
+    billable: true,
+  }));
+  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
 
-  // Filter entries for this project (includes only stopped entries with duration)
-  const projectEntries = timeEntries
-    .filter((t) => t.project == project.id && !t.is_running)
-    .sort((a, b) => new Date(b.start_time) - new Date(a.start_time));
+  const startIso = form.start && `${form.date}T${form.start}:00`;
+  const endIso = form.end && `${form.date}T${form.end}:00`;
+  const minutes = startIso && endIso ? Math.round((new Date(endIso) - new Date(startIso)) / 60000) : null;
+  const valid = form.task && form.date && minutes > 0;
 
-  const isTimerRunningForProject = activeTimer && activeTimer.project === project.id;
-
-  // Elapsed time counter display
-  const [elapsedDisplay, setElapsedDisplay] = useState("");
-  React.useEffect(() => {
-    if (!isTimerRunningForProject) { setElapsedDisplay(""); return; }
-    const tick = () => {
-      const diff = Math.floor((Date.now() - new Date(activeTimer.start_time).getTime()) / 1000);
-      const h = Math.floor(diff / 3600);
-      const m = Math.floor((diff % 3600) / 60);
-      const s = diff % 60;
-      setElapsedDisplay(`${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`);
-    };
-    tick();
-    const interval = setInterval(tick, 1000);
-    return () => clearInterval(interval);
-  }, [isTimerRunningForProject, activeTimer]);
-
-  // Manual entry state
-  const [showManualForm, setShowManualForm] = useState(false);
-  const [manualTask, setManualTask] = useState("");
-  const [manualDesc, setManualDesc] = useState("");
-  const [manualDate, setManualDate] = useState(new Date().toISOString().split("T")[0]);
-  const [manualStart, setManualStart] = useState("");
-  const [manualEnd, setManualEnd] = useState("");
-  const [isSavingManual, setIsSavingManual] = useState(false);
-
-  const handleStopTimer = async () => {
-    try {
-      await stopTimer.mutateAsync(activeTimer.id);
-      toast.success("Timer stopped — entry logged");
-    } catch {
-      toast.error("Failed to stop timer");
-    }
-  };
-
-  const handleManualEntry = async () => {
-    if (!manualTask || !manualDate || !manualStart || !manualEnd) {
-      toast.error("Please fill in task, date, start and end time");
-      return;
-    }
-    const startIso = `${manualDate}T${manualStart}:00`;
-    const endIso = `${manualDate}T${manualEnd}:00`;
-    if (new Date(endIso) <= new Date(startIso)) {
-      toast.error("End time must be after start time");
-      return;
-    }
-    setIsSavingManual(true);
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!valid) return;
     try {
       await createTimeEntry.mutateAsync({
-        task: parseInt(manualTask),
+        task: Number(form.task),
         project: project.id,
         start_time: startIso,
         end_time: endIso,
-        description: manualDesc,
-        is_billable: true,
+        description: form.description.trim(),
+        is_billable: form.billable,
       });
-      toast.success("Time entry logged");
-      setShowManualForm(false);
-      setManualTask(""); setManualDesc(""); setManualStart(""); setManualEnd("");
+      toast.success(`${formatMinutes(minutes)} logged`);
+      setForm((f) => ({ ...f, start: "", end: "", description: "" }));
+      onClose();
     } catch (err) {
-      toast.error(err?.response?.data?.detail || "Failed to log time entry");
-    } finally {
-      setIsSavingManual(false);
+      const data = err?.response?.data;
+      toast.error(data?.task?.[0] || data?.detail || "Couldn't log the time");
     }
   };
 
-  const handleDeleteEntry = async (id) => {
-    if (!confirm("Delete this time entry?")) return;
-    try {
-      await deleteTimeEntry.mutateAsync(id);
-      toast.success("Entry deleted");
-    } catch {
-      toast.error("Failed to delete entry");
-    }
-  };
-
-  const totalMinutes = projectEntries.reduce((acc, e) => acc + e.duration_minutes, 0);
-  const billableMinutes = projectEntries.filter((e) => e.is_billable).reduce((acc, e) => acc + e.duration_minutes, 0);
-
-  // Collect all tasks from the project for the manual entry selector
-  const allTasks = (project.task_lists || []).flatMap((tl) => tl.tasks || []);
-
-  if (isLoading) {
-    return (
-      <div className="h-full overflow-y-auto">
-        <div className="p-6 flex justify-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      icon={Clock}
+      title="Log time"
+      description="For work you did without the timer running."
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit" form="log-time-form" disabled={!valid || createTimeEntry.isPending}>
+            {createTimeEntry.isPending && <Spinner />}
+            {minutes > 0 ? `Log ${formatMinutes(minutes)}` : "Log time"}
+          </Button>
+        </>
+      }
+    >
+      <form id="log-time-form" onSubmit={submit} className="space-y-[16px]">
+        <Field label="Task" htmlFor="log-task">
+          <Select id="log-task" value={form.task} onChange={set("task")}>
+            <option value="">Choose a task</option>
+            {tasks.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.title}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <div className="grid grid-cols-3 gap-[10px]">
+          <Field label="Date" htmlFor="log-date">
+            <input id="log-date" type="date" value={form.date} onChange={set("date")} className={inputClass} />
+          </Field>
+          <Field label="From" htmlFor="log-start">
+            <input id="log-start" type="time" value={form.start} onChange={set("start")} className={inputClass} />
+          </Field>
+          <Field label="To" htmlFor="log-end">
+            <input id="log-end" type="time" value={form.end} onChange={set("end")} className={inputClass} />
+          </Field>
         </div>
+        {minutes !== null && minutes <= 0 && (
+          <p className="text-[13px] text-[#fca5a5]">The end time needs to be after the start.</p>
+        )}
+        <Field label="Note" hint="Optional. Shows on the time log." htmlFor="log-note">
+          <input
+            id="log-note"
+            value={form.description}
+            onChange={set("description")}
+            placeholder="What you worked on"
+            className={inputClass}
+          />
+        </Field>
+        <label className="flex items-center gap-[10px] text-[13.5px] text-night-300">
+          <input
+            type="checkbox"
+            checked={form.billable}
+            onChange={set("billable")}
+            className="h-[16px] w-[16px] rounded-[4px] border-white/20 bg-night-900 text-accent focus:ring-accent/40 focus:ring-offset-night-800"
+          />
+          Billable to the client
+        </label>
+      </form>
+    </Modal>
+  );
+}
+
+function EntryRow({ entry }) {
+  const { updateTimeEntry, deleteTimeEntry } = useTimeTracking();
+  const [confirming, setConfirming] = useState(false);
+  const start = new Date(entry.start_time);
+  const end = entry.end_time ? new Date(entry.end_time) : null;
+
+  const toggleBillable = () =>
+    updateTimeEntry.mutate(
+      { id: entry.id, is_billable: !entry.is_billable },
+      { onError: () => toast.error("Couldn't change it") },
+    );
+
+  const remove = () => {
+    if (!confirming) return setConfirming(true);
+    deleteTimeEntry.mutate(entry.id, {
+      onSuccess: () => toast.success("Entry deleted"),
+      onError: () => toast.error("Couldn't delete the entry"),
+    });
+  };
+
+  // Shown under the times on phones, and beside the duration on wider screens.
+  const billable = (className) => (
+    <button
+      type="button"
+      onClick={toggleBillable}
+      aria-pressed={!!entry.is_billable}
+      title={entry.is_billable ? "Billable. Click to mark not billed." : "Not billed. Click to mark billable."}
+      className={clsx(
+        "h-[24px] shrink-0 items-center gap-[6px] rounded-full px-[9px] text-[12px] font-medium transition-colors",
+        entry.is_billable
+          ? "bg-[#34d399]/[0.12] text-[#6ee7b7] hover:bg-[#34d399]/20"
+          : "bg-white/[0.06] text-night-400 hover:text-night-50",
+        focusRing,
+        className,
+      )}
+    >
+      {entry.is_billable ? "Billable" : "Not billed"}
+    </button>
+  );
+
+  return (
+    <li className="group flex items-center gap-[12px] px-[16px] py-[12px] sm:px-[20px]">
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[14px] font-medium text-night-50">{entry.task_title || "Untitled task"}</p>
+        <p className="mt-[2px] truncate text-[12.5px] text-night-400">
+          <span className="tabular-nums">
+            {format(start, "HH:mm")}
+            {end && `–${format(end, "HH:mm")}`}
+          </span>
+          {entry.description && <span> · {entry.description}</span>}
+        </p>
+        {billable("mt-[8px] inline-flex sm:hidden")}
       </div>
+      {billable("hidden sm:inline-flex")}
+      <span className="w-[64px] shrink-0 text-right text-[14px] font-medium tabular-nums text-night-50">
+        {formatMinutes(entry.duration_minutes)}
+      </span>
+      <button
+        type="button"
+        onClick={remove}
+        onBlur={() => setConfirming(false)}
+        className={clsx(
+          "h-[28px] shrink-0 rounded-[8px] px-[8px] text-[12.5px] transition-[opacity,color,background-color] focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100",
+          confirming ? "bg-[#f87171]/10 text-[#fca5a5] opacity-100" : "text-night-400 opacity-0 hover:text-[#fca5a5]",
+          focusRing,
+        )}
+      >
+        {confirming ? "Delete?" : "Delete"}
+        <span className="sr-only">
+          {" "}
+          {formatMinutes(entry.duration_minutes)} on {entry.task_title}
+        </span>
+      </button>
+    </li>
+  );
+}
+
+export default function ProjectTimeTrackingTab({ project }) {
+  const { timeEntriesQuery, activeTimerQuery, stopTimer } = useTimeTracking();
+  const [logging, setLogging] = useState(false);
+
+  const raw = timeEntriesQuery.data;
+  const timer = activeTimerQuery.data;
+  const timerHere = timer?.id && timer.project === project.id;
+
+  const entries = useMemo(
+    () =>
+      (raw?.results || raw || [])
+        .filter((e) => e.project === project.id && !e.is_running)
+        .sort((a, b) => new Date(b.start_time) - new Date(a.start_time)),
+    [raw, project.id],
+  );
+
+  const tasks = useMemo(
+    () =>
+      [...(project.task_lists || [])]
+        .sort((a, b) => a.position - b.position)
+        .flatMap((l) => l.tasks || []),
+    [project],
+  );
+
+  const totals = useMemo(() => {
+    const weekStart = startOfWeek(new Date(), { weekStartsOn: 1 });
+    const sum = (list) => list.reduce((acc, e) => acc + (e.duration_minutes || 0), 0);
+    return {
+      all: sum(entries),
+      billable: sum(entries.filter((e) => e.is_billable)),
+      week: sum(entries.filter((e) => new Date(e.start_time) >= weekStart)),
+    };
+  }, [entries]);
+
+  // Entries grouped by day, newest first.
+  const days = useMemo(() => {
+    const groups = new Map();
+    entries.forEach((e) => {
+      const key = startOfDay(new Date(e.start_time)).getTime();
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(e);
+    });
+    return [...groups.entries()].map(([key, list]) => ({
+      date: new Date(key),
+      entries: list,
+      minutes: list.reduce((acc, e) => acc + (e.duration_minutes || 0), 0),
+    }));
+  }, [entries]);
+
+  // Time per task, biggest first.
+  const byTask = useMemo(() => {
+    const map = new Map();
+    entries.forEach((e) => map.set(e.task_title || "Untitled task", (map.get(e.task_title || "Untitled task") || 0) + (e.duration_minutes || 0)));
+    return [...map.entries()].sort((a, b) => b[1] - a[1]);
+  }, [entries]);
+
+  // What the time is worth, depending on how the project is billed.
+  const hours = totals.all / 60;
+  let worth = null;
+  if (project.billing_type === "hourly" && toNumber(project.hourly_rate) > 0) {
+    worth = {
+      label: "Billable value",
+      value: formatMoney((totals.billable / 60) * toNumber(project.hourly_rate), 0),
+      note: `At ${formatMoney(project.hourly_rate, 0)} an hour`,
+    };
+  } else if (project.billing_type === "fixed" && toNumber(project.fixed_price) > 0 && hours > 0) {
+    worth = {
+      label: "Your hourly rate",
+      value: formatMoney(toNumber(project.fixed_price) / hours, 0),
+      note: `${formatMoney(project.fixed_price, 0)} fixed price over ${formatMinutes(totals.all)}`,
+    };
+  }
+
+  const stop = () =>
+    stopTimer.mutate(timer.id, {
+      onSuccess: () => toast.success("Timer stopped and time logged"),
+      onError: () => toast.error("Couldn't stop the timer"),
+    });
+
+  if (timeEntriesQuery.isLoading) {
+    return (
+      <TabBody>
+        <div className="grid gap-[12px] sm:grid-cols-2 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-[118px] rounded-[20px] bg-white/[0.04] motion-safe:animate-pulse" />
+          ))}
+        </div>
+      </TabBody>
     );
   }
 
+  const largest = byTask[0]?.[1] || 1;
+
   return (
-    <div className="h-full overflow-y-auto">
-      <div className="p-6 max-w-5xl mx-auto space-y-8">
+    <TabBody className="space-y-[16px]">
+      {timerHere && <RunningTimer timer={timer} onStop={stop} stopping={stopTimer.isPending} />}
 
-      {/* Summary KPI Row */}
-      <div className="grid grid-cols-3 gap-4">
-        <div className="bg-white dark:bg-gray-800 p-5 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
-          <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Logged</p>
-          <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">{formatMins(totalMinutes)}</p>
-        </div>
-        <div className="bg-white dark:bg-gray-800 p-5 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
-          <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Billable</p>
-          <p className="text-2xl font-bold text-primary-600 mt-1">{formatMins(billableMinutes)}</p>
-        </div>
-        <div className="bg-white dark:bg-gray-800 p-5 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
-          <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Entries</p>
-          <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">{projectEntries.length}</p>
-        </div>
+      <div className={clsx("grid grid-cols-2 gap-[12px]", worth ? "xl:grid-cols-4" : "xl:grid-cols-3")}>
+        <Stat label="Logged" value={formatMinutes(totals.all)} note={`${entries.length} ${entries.length === 1 ? "entry" : "entries"}`} />
+        <Stat
+          label="Billable"
+          value={formatMinutes(totals.billable)}
+          note={totals.all ? `${Math.round((totals.billable / totals.all) * 100)}% of your time` : "Nothing logged yet"}
+        />
+        <Stat label="This week" value={formatMinutes(totals.week)} note="Since Monday" />
+        {worth && <Stat label={worth.label} value={worth.value} note={worth.note} />}
       </div>
 
-      {/* Active Timer Section */}
-      <div className={`rounded-xl border shadow-sm p-6 flex items-center justify-between transition-colors ${
-        isTimerRunningForProject
-          ? "bg-primary-600 border-primary-700 text-white"
-          : "bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700"
-      }`}>
-        <div className="flex items-center space-x-4">
-          <div className={`p-4 rounded-full ${isTimerRunningForProject ? "bg-white/20 animate-pulse" : "bg-gray-100 dark:bg-gray-700 text-gray-400"}`}>
-            <Clock className={`w-8 h-8 ${isTimerRunningForProject ? "text-white" : ""}`} />
-          </div>
-          <div>
-            <h3 className={`text-lg font-bold ${isTimerRunningForProject ? "text-white" : "text-gray-900 dark:text-white"}`}>
-              {isTimerRunningForProject ? "Timer is running" : "Ready to track time?"}
-            </h3>
-            <p className={`text-sm ${isTimerRunningForProject ? "text-primary-100" : "text-gray-500 dark:text-gray-400"}`}>
-              {isTimerRunningForProject
-                ? `Task: ${activeTimer.task_title}`
-                : "Start a timer from the Board, or log time manually below."}
-            </p>
-          </div>
-        </div>
-
-        {isTimerRunningForProject && (
-          <div className="flex items-center space-x-6">
-            <div className="text-center">
-              <p className="text-xs text-primary-200 mb-0.5">Elapsed</p>
-              <div className="text-3xl font-mono font-bold text-white tabular-nums">
-                {elapsedDisplay}
-              </div>
+      <div className="grid gap-[16px] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:items-start">
+        <section className="min-w-0 overflow-hidden rounded-[20px] border border-white/[0.06] bg-night-800">
+          <header className="flex items-center justify-between gap-[12px] px-[20px] py-[16px] sm:px-[24px]">
+            <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-night-50">Time log</h2>
+            <Button size="sm" variant="secondary" onClick={() => setLogging(true)} disabled={!tasks.length}>
+              <Plus className="h-[14px] w-[14px]" aria-hidden="true" />
+              Log time
+            </Button>
+          </header>
+          {days.length === 0 ? (
+            <EmptyState icon={Timer} title="No time logged yet" className="pb-[40px]">
+              Start the timer on a task from the board, or log time you've already done.
+            </EmptyState>
+          ) : (
+            <div>
+              {days.map((day) => (
+                <section key={day.date.getTime()} aria-label={dayLabel(day.date)}>
+                  <header className="flex items-baseline justify-between border-t border-white/[0.05] bg-white/[0.015] px-[16px] py-[8px] text-[12.5px] sm:px-[20px]">
+                    <h3 className="font-medium text-night-300">{dayLabel(day.date)}</h3>
+                    <span className="tabular-nums text-night-400">{formatMinutes(day.minutes)}</span>
+                  </header>
+                  <ul className="divide-y divide-white/[0.04]">
+                    {day.entries.map((entry) => (
+                      <EntryRow key={entry.id} entry={entry} />
+                    ))}
+                  </ul>
+                </section>
+              ))}
             </div>
-            <button
-              onClick={handleStopTimer}
-              disabled={stopTimer.isPending}
-              className="flex items-center px-5 py-2.5 bg-white text-primary-700 hover:bg-primary-50 rounded-xl font-semibold text-sm transition-colors shadow disabled:opacity-50"
-            >
-              {stopTimer.isPending ? (
-                <span className="w-4 h-4 mr-2 border-2 border-primary-600 border-t-transparent rounded-full animate-spin" />
-              ) : (
-                <Square className="w-4 h-4 mr-2" fill="currentColor" />
-              )}
-              Stop & Save
-            </button>
-          </div>
-        )}
-      </div>
+          )}
+        </section>
 
-      {/* Time Entries Table */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
-        <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center bg-gray-50 dark:bg-gray-900/50">
-          <h3 className="font-semibold text-gray-900 dark:text-white">Time Log</h3>
-          <button
-            onClick={() => setShowManualForm((v) => !v)}
-            className="flex items-center px-3 py-1.5 text-sm font-medium text-primary-600 bg-primary-50 hover:bg-primary-100 dark:bg-primary-900/20 dark:text-primary-400 rounded-lg transition-colors"
-          >
-            {showManualForm ? <X className="w-4 h-4 mr-1.5" /> : <Plus className="w-4 h-4 mr-1.5" />}
-            {showManualForm ? "Cancel" : "Add Manual Entry"}
-          </button>
-        </div>
-
-        {/* Manual Entry Form */}
-        {showManualForm && (
-          <div className="p-6 bg-gray-50 dark:bg-gray-900/30 border-b border-gray-200 dark:border-gray-700">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="lg:col-span-2">
-                <label className="block text-xs font-medium text-gray-500 mb-1.5">Task *</label>
-                <select
-                  value={manualTask}
-                  onChange={(e) => setManualTask(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none"
-                >
-                  <option value="">Select a task…</option>
-                  {allTasks.map((t) => (
-                    <option key={t.id} value={t.id}>{t.title}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1.5">Date *</label>
-                <input
-                  type="date"
-                  value={manualDate}
-                  onChange={(e) => setManualDate(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1.5">Description</label>
-                <input
-                  type="text"
-                  placeholder="What did you work on?"
-                  value={manualDesc}
-                  onChange={(e) => setManualDesc(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1.5">Start time *</label>
-                <input
-                  type="time"
-                  value={manualStart}
-                  onChange={(e) => setManualStart(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1.5">End time *</label>
-                <input
-                  type="time"
-                  value={manualEnd}
-                  onChange={(e) => setManualEnd(e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 outline-none"
-                />
-              </div>
-              <div className="flex items-end">
-                <button
-                  onClick={handleManualEntry}
-                  disabled={isSavingManual}
-                  className="w-full px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg font-medium text-sm transition-colors disabled:opacity-50 flex items-center justify-center"
-                >
-                  {isSavingManual ? (
-                    <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin mr-2" />
-                  ) : (
-                    <Plus className="w-4 h-4 mr-2" />
-                  )}
-                  Log Entry
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        <table className="w-full text-left">
-          <thead className="bg-gray-50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700">
-            <tr>
-              <th className="px-6 py-4 font-medium text-gray-500 dark:text-gray-400 text-sm">Date</th>
-              <th className="px-6 py-4 font-medium text-gray-500 dark:text-gray-400 text-sm">Task</th>
-              <th className="px-6 py-4 font-medium text-gray-500 dark:text-gray-400 text-sm">Description</th>
-              <th className="px-6 py-4 font-medium text-gray-500 dark:text-gray-400 text-sm">Billable</th>
-              <th className="px-6 py-4 font-medium text-gray-500 dark:text-gray-400 text-sm text-right">Duration</th>
-              <th className="px-6 py-4 w-10" />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-            {projectEntries.length === 0 ? (
-              <tr>
-                <td colSpan="6" className="px-6 py-12 text-center">
-                  <Clock className="w-10 h-10 text-gray-300 dark:text-gray-600 mx-auto mb-3" />
-                  <p className="text-gray-500 dark:text-gray-400 font-medium">No time logged yet</p>
-                  <p className="text-gray-400 dark:text-gray-500 text-sm mt-1">Start a timer on the Board or add a manual entry.</p>
-                </td>
-              </tr>
-            ) : (
-              projectEntries.map((entry) => (
-                <tr key={entry.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors group">
-                  <td className="px-6 py-4 text-sm text-gray-900 dark:text-white">
-                    {format(new Date(entry.start_time), "MMM d, yyyy")}
-                    <br />
-                    <span className="text-xs text-gray-400">
-                      {format(new Date(entry.start_time), "h:mm a")}
-                      {entry.end_time && ` → ${format(new Date(entry.end_time), "h:mm a")}`}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-sm font-medium text-gray-900 dark:text-white">{entry.task_title}</td>
-                  <td className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400">{entry.description || "—"}</td>
-                  <td className="px-6 py-4">
-                    <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-                      entry.is_billable
-                        ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
-                        : "bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400"
-                    }`}>
-                      {entry.is_billable ? "Billable" : "Non-billable"}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-sm text-right font-semibold text-gray-900 dark:text-white">
-                    {formatMins(entry.duration_minutes)}
-                  </td>
-                  <td className="px-4 py-4 text-right">
-                    <button
-                      onClick={() => handleDeleteEntry(entry.id)}
-                      className="p-1 text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all rounded"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </td>
-                </tr>
-              ))
+        {byTask.length > 0 && (
+          <Panel title="Where the time went" description={`${byTask.length} ${byTask.length === 1 ? "task" : "tasks"}`}>
+            <ul className="space-y-[14px]">
+              {byTask.slice(0, 8).map(([title, minutes]) => (
+                <li key={title}>
+                  <div className="flex items-baseline justify-between gap-[12px] text-[13px]">
+                    <span className="min-w-0 truncate text-night-300">{title}</span>
+                    <span className="shrink-0 tabular-nums text-night-50">{formatMinutes(minutes)}</span>
+                  </div>
+                  <div className="mt-[6px] h-[6px] overflow-hidden rounded-full bg-white/[0.05]">
+                    <div className="h-full rounded-full bg-accent" style={{ width: `${(minutes / largest) * 100}%` }} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+            {byTask.length > 8 && (
+              <p className="mt-[14px] text-[12.5px] text-night-400">
+                And {byTask.length - 8} more, {formatMinutes(byTask.slice(8).reduce((a, [, m]) => a + m, 0))} in all.
+              </p>
             )}
-          </tbody>
-        </table>
+          </Panel>
+        )}
       </div>
-      </div>
-    </div>
+
+      <LogTimeModal open={logging} onClose={() => setLogging(false)} project={project} tasks={tasks} />
+    </TabBody>
   );
 }

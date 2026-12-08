@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from .models import Client, ClientActivity
+from .services import AttentionEngine, HealthScoringEngine
 from projects.serializers import ProjectSerializer, Task
 
 class ClientActivitySerializer(serializers.ModelSerializer):
@@ -8,22 +9,42 @@ class ClientActivitySerializer(serializers.ModelSerializer):
         fields = ['id', 'activity_type', 'description', 'metadata', 'created_at']
         read_only_fields = ['id', 'created_at']
 
-class ClientListSerializer(serializers.ModelSerializer):
+
+class LiveHealthMixin:
+    """Health and attention are stored on save and refreshed by a daily task.
+    Time alone changes them (a follow-up going overdue), so work them out again
+    on every read: it's cheap and needs no queries."""
+
+    def to_representation(self, obj):
+        data = super().to_representation(obj)
+        score, label, _ = HealthScoringEngine.calculate_health(obj)
+        attention, reasons = AttentionEngine.calculate_attention_required(obj)
+        data.update(
+            health_score=score,
+            health_label=label,
+            attention_required=attention,
+            attention_reasons=reasons,
+        )
+        return data
+
+
+class ClientListSerializer(LiveHealthMixin, serializers.ModelSerializer):
     has_portal_access = serializers.SerializerMethodField()
     class Meta:
         model = Client
         fields = [
-            'id', 'name', 'email', 'phone_number', 'company_name', 
-            'website', 'status', 'created_at', 'health_score', 'health_label', 
+            'id', 'name', 'email', 'phone_number', 'company_name',
+            'website', 'status', 'created_at', 'health_score', 'health_label',
             'attention_required', 'client_priority', 'next_followup_at',
-            'last_contacted_at', 'lifetime_value', 'has_portal_access'
+            'last_contacted_at', 'lifetime_value', 'has_portal_access',
+            'source', 'min_budget', 'max_budget', 'status_changed_at',
         ]
         read_only_fields = ['id', 'created_at', 'health_score', 'health_label', 'attention_required']
-        
+
     def get_has_portal_access(self, obj):
         return obj.user_account_id is not None
 
-class ClientDetailSerializer(serializers.ModelSerializer):
+class ClientDetailSerializer(LiveHealthMixin, serializers.ModelSerializer):
     projects = ProjectSerializer(many=True, read_only=True)
     total_projects = serializers.SerializerMethodField()
     total_tasks = serializers.SerializerMethodField()

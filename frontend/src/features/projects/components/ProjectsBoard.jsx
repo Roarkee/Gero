@@ -7,8 +7,6 @@ import {
   KeyboardSensor,
   MouseSensor,
   TouchSensor,
-  pointerWithin,
-  rectIntersection,
   useDraggable,
   useDroppable,
   useSensor,
@@ -21,6 +19,7 @@ import { useProjects } from "../hooks/useProjects";
 import { STATUS_OPTIONS, getStatusConfig, statusPatch } from "../utils/projectStatus";
 import { DueLabel, describeProject } from "./projectSummary";
 import { Meter, focusRing } from "@/components/app";
+import { boardCollision, columnJump } from "@/components/app/boardDnd";
 
 const dotColors = { good: "#34d399", warning: "#fbb315", accent: "#6199f6", danger: "#f87171", neutral: "#8a8a99" };
 
@@ -30,31 +29,6 @@ const COLUMNS = STATUS_OPTIONS.map((option) => ({
 }));
 
 const columnLabel = (id) => COLUMNS.find((c) => c.value === id)?.label ?? id;
-
-// Pointer first, so a card dropped onto a column's empty space still counts.
-// Keyboard drags have no pointer, so they fall back to overlap.
-function collision(args) {
-  const hits = pointerWithin(args);
-  return hits.length ? hits : rectIntersection(args);
-}
-
-// Left and right arrows jump a whole column, so a keyboard user moves a
-// project in one press instead of nudging it 25px at a time.
-function columnJump(event, { currentCoordinates, context }) {
-  if (event.code !== "ArrowRight" && event.code !== "ArrowLeft") return undefined;
-  event.preventDefault();
-  const { collisionRect, droppableRects } = context;
-  if (!collisionRect) return undefined;
-
-  const columns = [...droppableRects.values()].sort((a, b) => a.left - b.left);
-  const centre = collisionRect.left + collisionRect.width / 2;
-  let index = columns.findIndex((r) => centre >= r.left && centre <= r.right);
-  if (index === -1) index = 0;
-  const target = columns[index + (event.code === "ArrowRight" ? 1 : -1)];
-  if (!target) return undefined;
-
-  return { x: currentCoordinates.x + (target.left - columns[index].left), y: currentCoordinates.y };
-}
 
 function BoardCardBody({ project, info }) {
   return (
@@ -117,7 +91,7 @@ function Column({ column, projects, suppressClick, dragging }) {
       ref={setNodeRef}
       aria-label={`${column.label}, ${projects.length}`}
       className={clsx(
-        "flex min-h-[260px] flex-col rounded-[18px] border p-[8px] transition-colors",
+        "flex min-h-[260px] snap-start flex-col rounded-[18px] border p-[8px] transition-colors",
         isOver ? "border-accent/50 bg-accent/[0.05]" : "border-white/[0.06] bg-white/[0.015]",
       )}
     >
@@ -205,7 +179,10 @@ export default function ProjectsBoard({ projects }) {
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={collision}
+      collisionDetection={boardCollision}
+      // Scroll the board, never the page: the app shell doesn't scroll, and a
+      // card hanging past the window edge would otherwise nudge it sideways.
+      autoScroll={{ canScroll: (el) => el !== document.scrollingElement }}
       onDragStart={({ active: a }) => setActiveId(a.id)}
       onDragEnd={handleDragEnd}
       onDragCancel={() => {
@@ -220,7 +197,7 @@ export default function ProjectsBoard({ projects }) {
         },
       }}
     >
-      <div className="-mx-[16px] overflow-x-auto px-[16px] pb-[4px] sm:-mx-[24px] sm:px-[24px] lg:mx-0 lg:px-0">
+      <div className="relative -mx-[16px] snap-x scroll-px-[16px] overflow-x-auto px-[16px] pb-[4px] sm:-mx-[24px] sm:scroll-px-[24px] sm:px-[24px] lg:mx-0 lg:px-0">
         <div className="grid auto-cols-[minmax(264px,1fr)] grid-flow-col gap-[12px]">
           {COLUMNS.map((column) => (
             <Column

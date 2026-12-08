@@ -38,7 +38,6 @@ class HealthScoringEngine:
             reasons.append("No contact in over 30 days")
 
         # overdue followup
-        print(client.next_followup_at)
         if client.next_followup_at and client.next_followup_at < timezone.now():
             score -= 20
             reasons.append("Follow-up overdue")
@@ -74,20 +73,29 @@ class HealthScoringEngine:
 
 class AttentionEngine:
     @staticmethod
+    def quiet_since(client):
+        """When things last moved with this client: the later of the last status
+        change and the last contact. (updated_at isn't used: editing a phone
+        number would reset it, and logging a call wouldn't.)"""
+        times = [t for t in (client.status_changed_at, client.last_contacted_at) if t]
+        return max(times) if times else client.created_at
+
+    @staticmethod
     def calculate_attention_required(client):
         now = timezone.now()
         reasons = []
         requires_attention = False
+        quiet_since = AttentionEngine.quiet_since(client)
 
         if client.next_followup_at and client.next_followup_at < now:
             requires_attention = True
             reasons.append("Follow-up overdue")
 
-        if client.status == "proposal_sent" and client.updated_at and client.updated_at < now - timedelta(days=5):
+        if client.status == "proposal_sent" and quiet_since and quiet_since < now - timedelta(days=5):
             requires_attention = True
             reasons.append("Proposal unanswered for 5+ days")
 
-        if client.status == "waiting_on_client" and client.updated_at and client.updated_at < now - timedelta(days=7):
+        if client.status == "waiting_on_client" and quiet_since and quiet_since < now - timedelta(days=7):
             requires_attention = True
             reasons.append("Waiting on client for 7+ days")
 

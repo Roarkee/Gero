@@ -1,449 +1,285 @@
-import React, { useState, useMemo } from "react";
-import { useInvoices } from "../hooks/useInvoices";
-import InvoiceTable from "../components/InvoiceTable";
-import InvoiceKanban from "../components/InvoiceKanban";
-import CreateInvoiceModal from "../components/CreateInvoiceModal";
-import { 
-  Plus, 
-  Search, 
-  Filter, 
-  LayoutList, 
-  Kanban, 
-  X, 
-  RotateCcw,
-  DollarSign
-} from "lucide-react";
-import { isThisMonth, isBefore, addDays, startOfDay, endOfDay } from "date-fns";
+import { useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { FilePlus2, ReceiptText, Search, TriangleAlert } from "lucide-react";
+import { clsx } from "clsx";
 
-const formatCurrency = (amount) => {
-  return new Intl.NumberFormat('en-GH', {
-    style: 'currency',
-    currency: 'GHS',
-  }).format(amount || 0);
+import { useInvoices } from "../hooks/useInvoices";
+import {
+  InvoiceStatusPill,
+  balanceOf,
+  dayText,
+  invoiceName,
+  isLate,
+  isOpen,
+  toDay,
+  whenText,
+} from "../invoiceLook";
+import NewInvoiceModal from "../components/NewInvoiceModal";
+import {
+  Button,
+  EmptyState,
+  Page,
+  PageHeader,
+  Select,
+  focusRing,
+  formatMoney,
+  inputClass,
+  plural,
+  toNumber,
+} from "@/components/app";
+
+const FILTERS = [
+  { id: "all", label: "All", test: () => true },
+  { id: "draft", label: "Drafts", test: (i) => i.status === "draft" },
+  { id: "waiting", label: "Waiting", test: (i) => isOpen(i) && !isLate(i) },
+  { id: "overdue", label: "Overdue", test: isLate },
+  { id: "paid", label: "Paid", test: (i) => i.status === "paid" },
+  { id: "cancelled", label: "Cancelled", test: (i) => i.status === "cancelled" },
+];
+
+const time = (v) => toDay(v)?.getTime() || 0;
+
+const SORTS = {
+  newest: { label: "Newest first", fn: (a, b) => time(b.issue_date) - time(a.issue_date) || b.id - a.id },
+  due: { label: "Due soonest", fn: (a, b) => time(a.due_date) - time(b.due_date) },
+  amount: { label: "Largest amount", fn: (a, b) => toNumber(b.total_amount) - toNumber(a.total_amount) },
+  client: { label: "Client A–Z", fn: (a, b) => (a.client_name || "").localeCompare(b.client_name || "") },
 };
 
+function InvoiceTable({ invoices }) {
+  return (
+    <div className="overflow-hidden rounded-[20px] border border-white/[0.06] bg-night-800">
+      <table className="w-full text-left">
+        <thead>
+          <tr className="border-b border-white/[0.06] text-[12px] text-night-400">
+            <th scope="col" className="px-[16px] py-[12px] font-medium sm:px-[20px]">Invoice</th>
+            <th scope="col" className="hidden px-[12px] py-[12px] font-medium sm:table-cell">Status</th>
+            <th scope="col" className="hidden px-[12px] py-[12px] font-medium lg:table-cell">Issued</th>
+            <th scope="col" className="hidden px-[12px] py-[12px] font-medium md:table-cell">Due</th>
+            <th scope="col" className="px-[16px] py-[12px] text-right font-medium sm:px-[20px]">Amount</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-white/[0.05]">
+          {invoices.map((invoice) => {
+            const late = isLate(invoice);
+            const owed = balanceOf(invoice);
+            const partly = invoice.status === "partly_paid";
+            return (
+              <tr key={invoice.id} className="group transition-colors hover:bg-white/[0.025]">
+                <td className="px-[16px] py-[12px] sm:px-[20px]">
+                  <Link
+                    to={`/invoices/${invoice.id}`}
+                    className={clsx(
+                      "block rounded-[6px]",
+                      focusRing,
+                    )}
+                  >
+                    <span className="flex items-baseline gap-[8px]">
+                      <span className="truncate text-[14.5px] font-medium text-night-50 group-hover:underline">
+                        {invoice.client_name || "No client"}
+                      </span>
+                    </span>
+                    <span className="mt-[2px] block truncate text-[12.5px] text-night-400">
+                      <span className="font-brand-mono">{invoice.invoice_number}</span> · {invoiceName(invoice)}
+                    </span>
+                  </Link>
+                  {/* Phones hide the other columns, so status and timing ride here. */}
+                  <span className="mt-[6px] flex items-center gap-[8px] sm:hidden">
+                    <InvoiceStatusPill invoice={invoice} status={late && invoice.status === "sent" ? "overdue" : undefined} />
+                    <span className={clsx("truncate text-[12px]", late ? "text-[#fcd34d]" : "text-night-400")}>{whenText(invoice)}</span>
+                  </span>
+                </td>
+                <td className="hidden px-[12px] py-[12px] sm:table-cell">
+                  <InvoiceStatusPill invoice={invoice} status={late && invoice.status === "sent" ? "overdue" : undefined} />
+                </td>
+                <td className="hidden px-[12px] py-[12px] text-[13px] text-night-300 lg:table-cell">{dayText(invoice.issue_date)}</td>
+                <td className="hidden px-[12px] py-[12px] text-[13px] md:table-cell">
+                  <span className={late ? "text-[#fcd34d]" : "text-night-300"}>
+                    {isOpen(invoice) ? whenText(invoice) : invoice.status === "paid" ? whenText(invoice) : dayText(invoice.due_date)}
+                  </span>
+                </td>
+                <td className="px-[16px] py-[12px] text-right align-top sm:px-[20px] sm:align-middle">
+                  <span
+                    className={clsx(
+                      "block text-[14px] tabular-nums",
+                      invoice.status === "cancelled" ? "text-night-400 line-through" : "text-night-50",
+                    )}
+                  >
+                    {formatMoney(invoice.total_amount, 0)}
+                  </span>
+                  {partly && <span className="block text-[12px] tabular-nums text-night-400">{formatMoney(owed, 0)} owed</span>}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export default function InvoicesList() {
-  const { invoicesQuery, updateInvoice } = useInvoices();
-  const rawData = invoicesQuery.data;
-  // Ensure we get the full list regardless of pagination wrapper or raw array
-  const invoices = useMemo(() => {
-    if (Array.isArray(rawData)) return rawData;
-    if (Array.isArray(rawData?.results)) return rawData.results;
-    return [];
-  }, [rawData]);
-
-  const [viewMode, setViewMode] = useState("table");
+  const { data: invoices = [], isLoading, isError, refetch } = useInvoices();
+  const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [clientFilter, setClientFilter] = useState("all");
-  const [dateFilter, setDateFilter] = useState("all");
-  const [sortBy, setSortBy] = useState("newest");
-  const [showFilters, setShowFilters] = useState(false);
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [client, setClient] = useState("");
+  const [sort, setSort] = useState("newest");
+  const [creating, setCreating] = useState(false);
 
-  // Extract unique clients for client filter dropdown
-  const uniqueClients = useMemo(() => {
-    const clientsMap = new Map();
-    invoices.forEach((inv) => {
-      const name = inv.client_name || (typeof inv.client === "object" ? inv.client?.name : null);
-      const id = inv.client ? (typeof inv.client === "object" ? inv.client?.id : inv.client) : null;
-      if (name && id && !clientsMap.has(String(id))) {
-        clientsMap.set(String(id), name);
-      }
-    });
-    return Array.from(clientsMap.entries()).map(([id, name]) => ({ id, name }));
+  const filter = FILTERS.some((f) => f.id === params.get("show")) ? params.get("show") : "all";
+  const setFilter = (id) => setParams(id === "all" ? {} : { show: id }, { replace: true });
+
+  const clients = useMemo(() => {
+    const seen = new Map();
+    invoices.forEach((i) => i.client_name && seen.set(i.client ? String(i.client) : `name:${i.client_name}`, i.client_name));
+    return [...seen.entries()].sort((a, b) => a[1].localeCompare(b[1]));
   }, [invoices]);
 
-  // Status counts for quick pill tabs
-  const statusCounts = useMemo(() => {
-    const counts = {
-      all: invoices.length,
-      draft: 0,
-      sent: 0,
-      partly_paid: 0,
-      overdue: 0,
-      paid: 0,
-      cancelled: 0,
-    };
-    invoices.forEach((inv) => {
-      if (counts[inv.status] !== undefined) {
-        counts[inv.status] += 1;
-      }
-    });
-    return counts;
-  }, [invoices]);
+  const counts = useMemo(
+    () => Object.fromEntries(FILTERS.map((f) => [f.id, invoices.filter(f.test).length])),
+    [invoices],
+  );
 
-  // Check if any non-default filter is active
-  const activeFiltersCount = useMemo(() => {
-    let count = 0;
-    if (statusFilter !== "all") count += 1;
-    if (clientFilter !== "all") count += 1;
-    if (dateFilter !== "all") count += 1;
-    if (search.trim() !== "") count += 1;
-    return count;
-  }, [statusFilter, clientFilter, dateFilter, search]);
-
-  const handleResetFilters = () => {
-    setSearch("");
-    setStatusFilter("all");
-    setClientFilter("all");
-    setDateFilter("all");
-    setSortBy("newest");
-  };
-
-  const handleUpdateStatus = (id, newStatus) => {
-    updateInvoice.mutate({ id, status: newStatus });
-  };
-
-  // Filter & Sort Invoices
-  const filteredInvoices = useMemo(() => {
-    const today = startOfDay(new Date());
-
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const test = FILTERS.find((f) => f.id === filter).test;
     return invoices
-      .filter((inv) => {
-        // 1. Search Filter
-        if (search.trim()) {
-          const term = search.toLowerCase();
-          const idMatch = String(inv.id).toLowerCase().includes(term);
-          const numMatch = inv.invoice_number?.toLowerCase().includes(term);
-          const titleMatch = inv.title?.toLowerCase().includes(term);
-          const clientName = inv.client_name || (typeof inv.client === "object" ? inv.client?.name : "");
-          const clientMatch = clientName.toLowerCase().includes(term);
-          const projMatch = inv.project_name?.toLowerCase().includes(term);
-
-          if (!idMatch && !numMatch && !titleMatch && !clientMatch && !projMatch) {
-            return false;
-          }
-        }
-
-        // 2. Status Filter
-        if (statusFilter !== "all" && inv.status !== statusFilter) {
-          return false;
-        }
-
-        // 3. Client Filter
-        if (clientFilter !== "all") {
-          const invClientId = typeof inv.client === "object" ? String(inv.client?.id) : String(inv.client || "");
-          if (invClientId !== clientFilter) {
-            return false;
-          }
-        }
-
-        // 4. Date Range Filter
-        if (dateFilter !== "all") {
-          const dueDate = inv.due_date ? new Date(inv.due_date) : null;
-          const issueDate = inv.issue_date ? new Date(inv.issue_date) : null;
-
-          if (dateFilter === "overdue") {
-            if (inv.status !== "overdue" && (!dueDate || !isBefore(dueDate, today))) {
-              return false;
-            }
-          } else if (dateFilter === "due_week") {
-            if (!dueDate) return false;
-            const weekFromNow = addDays(today, 7);
-            if (isBefore(dueDate, today) || isBefore(weekFromNow, dueDate)) {
-              return false;
-            }
-          } else if (dateFilter === "due_month") {
-            if (!dueDate || !isThisMonth(dueDate)) return false;
-          } else if (dateFilter === "issued_month") {
-            if (!issueDate || !isThisMonth(issueDate)) return false;
-          }
-        }
-
-        return true;
+      .filter((i) => {
+        if (!test(i)) return false;
+        if (client && (i.client ? String(i.client) : `name:${i.client_name}`) !== client) return false;
+        if (!q) return true;
+        return [i.invoice_number, i.client_name, i.title, i.project_name].some((v) => (v || "").toLowerCase().includes(q));
       })
-      .sort((a, b) => {
-        // 5. Sorting
-        if (sortBy === "newest") {
-          const dateA = new Date(a.issue_date || a.created_at || 0);
-          const dateB = new Date(b.issue_date || b.created_at || 0);
-          return dateB - dateA;
-        }
-        if (sortBy === "oldest") {
-          const dateA = new Date(a.issue_date || a.created_at || 0);
-          const dateB = new Date(b.issue_date || b.created_at || 0);
-          return dateA - dateB;
-        }
-        if (sortBy === "due_asc") {
-          const dateA = new Date(a.due_date || "9999-12-31");
-          const dateB = new Date(b.due_date || "9999-12-31");
-          return dateA - dateB;
-        }
-        if (sortBy === "amount_desc") {
-          return parseFloat(b.total_amount || 0) - parseFloat(a.total_amount || 0);
-        }
-        if (sortBy === "amount_asc") {
-          return parseFloat(a.total_amount || 0) - parseFloat(b.total_amount || 0);
-        }
-        if (sortBy === "number") {
-          return (a.invoice_number || "").localeCompare(b.invoice_number || "");
-        }
-        return 0;
-      });
-  }, [invoices, search, statusFilter, clientFilter, dateFilter, sortBy]);
+      .sort(SORTS[sort].fn);
+  }, [invoices, search, filter, client, sort]);
 
-  // Filtered total amount
-  const filteredTotalValue = useMemo(() => {
-    return filteredInvoices.reduce((sum, inv) => sum + parseFloat(inv.total_amount || 0), 0);
-  }, [filteredInvoices]);
+  const shownTotal = visible.reduce((s, i) => s + (i.status === "cancelled" ? 0 : toNumber(i.total_amount)), 0);
+  const shownOwed = visible.filter(isOpen).reduce((s, i) => s + balanceOf(i), 0);
+
+  const newInvoice = (
+    <Button variant="primary" onClick={() => setCreating(true)}>
+      <FilePlus2 className="h-[16px] w-[16px]" aria-hidden="true" />
+      New invoice
+    </Button>
+  );
 
   return (
-    <div className="max-w-7xl mx-auto pb-12 space-y-6">
-      
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Invoices</h2>
-          <p className="text-gray-500 dark:text-gray-400 mt-1 text-sm">
-            Manage your billing, receivables, and payment statuses.
-          </p>
+    <Page>
+      <PageHeader
+        title="All invoices"
+        description={isLoading ? "Loading your invoices…" : `${plural(invoices.length, "invoice")}, drafts included.`}
+        actions={newInvoice}
+      />
+
+      <div className="mt-[28px] flex flex-wrap items-center gap-[12px]">
+        <div className="relative order-1 min-w-0 flex-1 sm:w-[280px] sm:flex-none">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-[12px] top-1/2 h-[16px] w-[16px] -translate-y-1/2 text-night-400"
+          />
+          <input
+            type="search"
+            aria-label="Search invoices"
+            placeholder="Search number, client, title"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className={clsx(inputClass, "pl-[36px]")}
+          />
         </div>
-        <div className="flex items-center gap-3">
-          <button 
-            onClick={() => setIsCreateModalOpen(true)}
-            className="inline-flex items-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition-colors shadow-sm shadow-indigo-100 dark:shadow-none"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            New Invoice
-          </button>
-        </div>
-      </div>
 
-      {/* Quick Status Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-        {[
-          { id: "all", label: "All" },
-          { id: "draft", label: "Draft" },
-          { id: "sent", label: "Sent" },
-          { id: "partly_paid", label: "Partly Paid" },
-          { id: "overdue", label: "Overdue" },
-          { id: "paid", label: "Paid" },
-          { id: "cancelled", label: "Cancelled" },
-        ].map((tab) => {
-          const isActive = statusFilter === tab.id;
-          const count = statusCounts[tab.id] ?? 0;
-
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setStatusFilter(tab.id)}
-              className={`inline-flex items-center px-3.5 py-1.5 rounded-xl font-medium whitespace-nowrap transition-all ${
-                isActive
-                  ? "bg-indigo-600 text-white shadow-sm"
-                  : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-700"
-              }`}
-            >
-              <span>{tab.label}</span>
-              <span className={`ml-2 px-1.5 py-0.2 rounded-full text-[11px] ${
-                isActive 
-                  ? "bg-white/20 text-white" 
-                  : "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300"
-              }`}>
-                {count}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Search and Filter Controls Toolbar */}
-      <div className="bg-white dark:bg-gray-800 p-4 rounded-3xl border border-gray-200 dark:border-gray-700 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex flex-1 items-center gap-3">
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search by ID, Invoice #, Client or Title..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 dark:text-white"
-            />
-            {search && (
+        <div
+          role="group"
+          aria-label="Show invoices"
+          className="relative order-3 -mx-[2px] flex min-w-0 basis-full gap-[4px] overflow-x-auto px-[2px] [scrollbar-width:none] lg:order-2 lg:flex-1 lg:basis-auto"
+        >
+          {FILTERS.map((f) => {
+            const selected = filter === f.id;
+            return (
               <button
-                onClick={() => setSearch("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                key={f.id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => setFilter(f.id)}
+                className={clsx(
+                  "inline-flex h-[36px] shrink-0 items-center gap-[7px] rounded-full px-[14px] text-[13.5px] font-medium transition-colors",
+                  selected ? "bg-white/[0.09] text-night-50" : "text-night-300 hover:bg-white/[0.04] hover:text-night-50",
+                  focusRing,
+                )}
               >
-                <X className="w-3.5 h-3.5" />
+                {f.id === "overdue" && counts.overdue > 0 && (
+                  <span aria-hidden="true" className="h-[6px] w-[6px] rounded-full bg-[#fbb315]" />
+                )}
+                {f.label}
+                <span className={clsx("text-[12px] tabular-nums", selected ? "text-night-300" : "text-night-400")}>{counts[f.id]}</span>
               </button>
-            )}
-          </div>
-
-          <button 
-            onClick={() => setShowFilters(!showFilters)}
-            className={`inline-flex items-center px-3.5 py-2 rounded-xl border text-sm font-medium transition-colors ${
-              showFilters || activeFiltersCount > 0
-                ? "bg-indigo-50 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300"
-                : "bg-gray-50 hover:bg-gray-100 dark:bg-gray-900 dark:hover:bg-gray-750 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700"
-            }`}
-          >
-            <Filter className="w-4 h-4 mr-2 text-current" />
-            <span>Filters</span>
-            {activeFiltersCount > 0 && (
-              <span className="ml-2 w-5 h-5 rounded-full bg-indigo-600 text-white text-xs flex items-center justify-center font-bold">
-                {activeFiltersCount}
-              </span>
-            )}
-          </button>
-
-          {activeFiltersCount > 0 && (
-            <button
-              onClick={handleResetFilters}
-              title="Reset all filters"
-              className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
-            >
-              <RotateCcw className="w-4 h-4" />
-            </button>
-          )}
+            );
+          })}
         </div>
-        
-        {/* View Mode (Table / Kanban Board) */}
-        <div className="flex items-center p-1 bg-gray-100 dark:bg-gray-900 rounded-xl self-end sm:self-auto">
-          <button
-            onClick={() => setViewMode("table")}
-            className={`flex items-center px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-              viewMode === "table"
-                ? "bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm"
-                : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
-            }`}
-          >
-            <LayoutList className="w-4 h-4 mr-2" />
-            Table
-          </button>
-          <button
-            onClick={() => setViewMode("kanban")}
-            className={`flex items-center px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-              viewMode === "kanban"
-                ? "bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm"
-                : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
-            }`}
-          >
-            <Kanban className="w-4 h-4 mr-2" />
-            Board
-          </button>
-        </div>
-      </div>
 
-      {/* Expanded Filter Panel */}
-      {showFilters && (
-        <div className="bg-white dark:bg-gray-800 p-5 rounded-3xl border border-gray-200 dark:border-gray-700 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-in fade-in slide-in-from-top-2 duration-200">
-          
-          {/* 1. Status Filter */}
-          <div>
-            <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1.5">
-              Status
-            </label>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full text-xs py-2 px-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-            >
-              <option value="all">All Statuses ({invoices.length})</option>
-              <option value="draft">Draft ({statusCounts.draft})</option>
-              <option value="sent">Sent ({statusCounts.sent})</option>
-              <option value="partly_paid">Partly Paid ({statusCounts.partly_paid})</option>
-              <option value="overdue">Overdue ({statusCounts.overdue})</option>
-              <option value="paid">Paid ({statusCounts.paid})</option>
-              <option value="cancelled">Cancelled ({statusCounts.cancelled})</option>
-            </select>
-          </div>
-
-          {/* 2. Client Filter */}
-          <div>
-            <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1.5">
-              Client
-            </label>
-            <select
-              value={clientFilter}
-              onChange={(e) => setClientFilter(e.target.value)}
-              className="w-full text-xs py-2 px-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-            >
-              <option value="all">All Clients</option>
-              {uniqueClients.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
+        <div className="order-2 flex gap-[8px] lg:order-3">
+          {clients.length > 1 && (
+            <Select aria-label="Client" value={client} onChange={(e) => setClient(e.target.value)} className="hidden w-[170px] sm:block">
+              <option value="">All clients</option>
+              {clients.map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
                 </option>
               ))}
-            </select>
-          </div>
-
-          {/* 3. Due Date / Timeline */}
-          <div>
-            <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1.5">
-              Timeline / Due Date
-            </label>
-            <select
-              value={dateFilter}
-              onChange={(e) => setDateFilter(e.target.value)}
-              className="w-full text-xs py-2 px-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-            >
-              <option value="all">All Dates</option>
-              <option value="overdue">Overdue Invoices</option>
-              <option value="due_week">Due within 7 days</option>
-              <option value="due_month">Due this month</option>
-              <option value="issued_month">Issued this month</option>
-            </select>
-          </div>
-
-          {/* 4. Sort Order */}
-          <div>
-            <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1.5">
-              Sort By
-            </label>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="w-full text-xs py-2 px-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-            >
-              <option value="newest">Issue Date: Newest First</option>
-              <option value="oldest">Issue Date: Oldest First</option>
-              <option value="due_asc">Due Date: Soonest First</option>
-              <option value="amount_desc">Amount: High to Low</option>
-              <option value="amount_asc">Amount: Low to High</option>
-              <option value="number">Invoice Number (A-Z)</option>
-            </select>
-          </div>
-
-        </div>
-      )}
-
-      {/* Result Metrics Bar */}
-      <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400 px-2">
-        <div>
-          Showing <span className="font-bold text-gray-900 dark:text-white">{filteredInvoices.length}</span> of{" "}
-          <span className="font-bold text-gray-900 dark:text-white">{invoices.length}</span> total invoices
-          {activeFiltersCount > 0 && (
-            <span className="ml-2 text-indigo-600 dark:text-indigo-400">
-              (Filtered)
-            </span>
+            </Select>
           )}
-        </div>
-        <div className="flex items-center gap-1 font-semibold text-gray-800 dark:text-gray-200">
-          <span>Total Filtered:</span>
-          <span className="text-indigo-600 dark:text-indigo-400">{formatCurrency(filteredTotalValue)}</span>
+          <Select aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value)} className="w-[150px] sm:w-[170px]">
+            {Object.entries(SORTS).map(([id, s]) => (
+              <option key={id} value={id}>
+                {s.label}
+              </option>
+            ))}
+          </Select>
         </div>
       </div>
 
-      {/* Main Content: Table or Kanban */}
-      {viewMode === "table" ? (
-        <InvoiceTable 
-          invoices={filteredInvoices} 
-          isLoading={invoicesQuery.isLoading} 
-          onResetFilters={handleResetFilters}
-        />
-      ) : (
-        <InvoiceKanban 
-          invoices={filteredInvoices} 
-          isLoading={invoicesQuery.isLoading} 
-          onUpdateStatus={handleUpdateStatus} 
-        />
-      )}
+      <div className="mt-[20px]">
+        {isError ? (
+          <div className="rounded-[20px] border border-dashed border-white/[0.1]">
+            <EmptyState
+              icon={TriangleAlert}
+              title="Couldn't load your invoices"
+              action={
+                <Button variant="secondary" onClick={() => refetch()}>
+                  Try again
+                </Button>
+              }
+            />
+          </div>
+        ) : isLoading ? (
+          <div className="space-y-[8px]">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-[64px] rounded-[14px] bg-white/[0.04] motion-safe:animate-pulse" />
+            ))}
+          </div>
+        ) : invoices.length === 0 ? (
+          <div className="rounded-[20px] border border-dashed border-white/[0.1]">
+            <EmptyState icon={ReceiptText} title="No invoices yet" action={newInvoice}>
+              Start a draft, check how it looks, then send it.
+            </EmptyState>
+          </div>
+        ) : visible.length === 0 ? (
+          <div className="rounded-[20px] border border-dashed border-white/[0.1]">
+            <EmptyState icon={Search} title="Nothing matches">
+              {filter === "overdue" ? "Nothing is overdue. Nice." : "Try another search, or show all invoices."}
+            </EmptyState>
+          </div>
+        ) : (
+          <>
+            <InvoiceTable invoices={visible} />
+            <p className="mt-[12px] px-[4px] text-[12.5px] tabular-nums text-night-400">
+              {plural(visible.length, "invoice")} · {formatMoney(shownTotal, 0)} billed
+              {shownOwed > 0 && ` · ${formatMoney(shownOwed, 0)} still owed`}
+            </p>
+          </>
+        )}
+      </div>
 
-      {/* Modal */}
-      <CreateInvoiceModal 
-        isOpen={isCreateModalOpen} 
-        onClose={() => setIsCreateModalOpen(false)} 
-      />
-    </div>
+      <NewInvoiceModal open={creating} onClose={() => setCreating(false)} />
+    </Page>
   );
 }

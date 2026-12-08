@@ -271,6 +271,54 @@ export const inputClass =
 export const textareaClass =
   "block w-full resize-y rounded-[10px] border border-white/[0.1] bg-night-900 px-[12px] py-[10px] text-[14px] leading-[21px] text-night-50 placeholder:text-night-400 transition-colors hover:border-white/20 focus:border-accent/70 focus:outline-none focus:ring-2 focus:ring-accent/25";
 
+// A money amount in cedis: a number input with the currency sign inside.
+export function MoneyInput({ className, ...props }) {
+  return (
+    <div className={clsx("relative", className)}>
+      <span className="pointer-events-none absolute left-[12px] top-1/2 -translate-y-1/2 text-[13px] text-night-400">GH₵</span>
+      <input
+        type="number"
+        min="0"
+        step="0.01"
+        inputMode="decimal"
+        placeholder="0.00"
+        {...props}
+        className={clsx(inputClass, "pl-[48px] tabular-nums")}
+      />
+    </div>
+  );
+}
+
+// A short row of choices (one picked), as pills.
+export function Segmented({ label, options, value, onChange, className }) {
+  return (
+    <div role="radiogroup" aria-label={label} className={clsx("flex flex-wrap gap-[6px]", className)}>
+      {options.map((option) => {
+        const selected = value === option.value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            onClick={() => onChange(option.value)}
+            className={clsx(
+              "inline-flex h-[34px] items-center gap-[7px] rounded-full border px-[13px] text-[13.5px] font-medium transition-colors",
+              selected
+                ? "border-accent/60 bg-accent/[0.14] text-night-50"
+                : "border-white/[0.1] text-night-300 hover:border-white/25 hover:text-night-50",
+              focusRing,
+            )}
+          >
+            {option.icon && <option.icon className="h-[15px] w-[15px]" aria-hidden="true" />}
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function Field({ label, hint, htmlFor, children, className }) {
   return (
     <div className={className}>
@@ -327,7 +375,7 @@ export function Modal({ open, onClose, title, description, icon: Icon, tone, chi
               modalSizes[size],
             )}
           >
-            <div className="flex items-start gap-[14px] px-[24px] pb-[4px] pt-[22px]">
+            <div className={clsx("flex items-start gap-[14px] px-[24px] pt-[22px]", children ? "pb-[4px]" : "pb-[22px]")}>
               {Icon && (
                 <span
                   className={clsx(
@@ -354,7 +402,7 @@ export function Modal({ open, onClose, title, description, icon: Icon, tone, chi
                 <span className="sr-only">Close</span>
               </button>
             </div>
-            <div className="px-[24px] pb-[24px] pt-[18px]">{children}</div>
+            {children && <div className="px-[24px] pb-[24px] pt-[18px]">{children}</div>}
             {footer && (
               <div className="flex flex-wrap justify-end gap-[8px] border-t border-white/[0.06] bg-night-900/40 px-[24px] py-[16px]">
                 {footer}

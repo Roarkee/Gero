@@ -1,444 +1,464 @@
-import React, { useState } from "react";
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { format } from "date-fns";
+import { Pencil, Plus, Receipt, TriangleAlert, Wallet } from "lucide-react";
+import { clsx } from "clsx";
+import toast from "react-hot-toast";
+
 import { useProjects } from "../hooks/useProjects";
 import { useProjectIntelligence } from "../hooks/useProjectIntelligence";
-import { Wallet, PieChart as PieChartIcon, TrendingDown, Edit2, Trash2, Plus, X, Save } from "lucide-react";
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip } from "recharts";
-import toast from "react-hot-toast";
-import { useExpenses, useCreateExpense, useDeleteExpense, useExpenseCategories } from "../../../api/queries/useExpenses";
+import { useCreateExpense, useDeleteExpense, useExpenseCategories, useExpenses } from "../../../api/queries/useExpenses";
+import TabBody from "./TabBody";
+import {
+  Button,
+  EmptyState,
+  Eyebrow,
+  Field,
+  Modal,
+  Panel,
+  STATUS,
+  Select,
+  Spinner,
+  focusRing,
+  formatMinutes,
+  formatMoney,
+  MoneyInput,
+  inputClass,
+  plural,
+  toNumber,
+} from "@/components/app";
 
-const fmt = (v) =>
-  new Intl.NumberFormat("en-GH", { style: "currency", currency: 'GHS' }).format(v ?? 0);
+// Series colours, the same pair the dashboard uses for earned and spent.
+const TIME_COLOR = "#6199f6";
+const EXPENSE_COLOR = "#e76624";
 
-export default function ProjectBudgetTab({ project }) {
-  const { budgetQuery, profitabilityQuery } = useProjectIntelligence(project.id);
+function BudgetEditor({ project, onDone }) {
   const { updateProject } = useProjects();
-  
-  const { data: expenses = [], isLoading: expensesLoading } = useExpenses(project.id);
-  const { data: categories = [] } = useExpenseCategories();
-  const createExpense = useCreateExpense();
-  const deleteExpense = useDeleteExpense();
+  const [value, setValue] = useState(project.budget ?? "");
 
-  const budget = budgetQuery.data || {};
-  const profitability = profitabilityQuery.data || {};
-
-  // Issue 4 fix: local state for budget form
-  const [isEditing, setIsEditing] = useState(false);
-  const [budgetInput, setBudgetInput] = useState(project.budget ?? "");
-  const [isSaving, setIsSaving] = useState(false);
-  
-  const [showExpenseModal, setShowExpenseModal] = useState(false);
-  const [newExpense, setNewExpense] = useState({ title: "", amount: "", date: new Date().toISOString().split('T')[0], category: "" });
-
-  const handleAddExpense = async () => {
+  const save = async (e) => {
+    e.preventDefault();
+    const amount = parseFloat(value);
+    if (!Number.isFinite(amount) || amount <= 0) return toast.error("Enter an amount above zero");
     try {
-      await createExpense.mutateAsync({
-        ...newExpense,
-        project: project.id,
-      });
-      toast.success("Expense added");
-      setShowExpenseModal(false);
-      setNewExpense({ title: "", amount: "", date: new Date().toISOString().split('T')[0], category: "" });
-    } catch {
-      toast.error("Failed to add expense");
-    }
-  };
-
-  const hasBudget = project.budget !== null && project.budget !== undefined;
-  const budgetAmount = Number(budget.budget ?? project.budget ?? 0);
-  const totalCost = Number(budget.total_cost ?? 0);
-  const budgetUsedPct = Number(budget.budget_usage_percentage ?? 0);
-  const remainingBudget = Number(budget.remaining_budget ?? 0);
-  const isOverBudget = Boolean(budget.is_over_budget ?? false);
-
-  const pieData = [
-    { name: "Used", value: totalCost },
-    { name: "Remaining", value: Math.max(remainingBudget, 0) },
-  ];
-  const COLORS = isOverBudget ? ["#ef4444", "#e5e7eb"] : ["#3b82f6", "#e5e7eb"];
-
-  const handleSaveBudget = async () => {
-    const val = parseFloat(budgetInput);
-    if (isNaN(val) || val < 0) {
-      toast.error("Please enter a valid budget amount.");
-      return;
-    }
-    setIsSaving(true);
-    try {
-      await updateProject.mutateAsync({ id: project.id, budget: val });
+      await updateProject.mutateAsync({ id: project.id, budget: amount.toFixed(2) });
       toast.success("Budget saved");
-      setIsEditing(false);
+      onDone();
     } catch {
-      toast.error("Failed to save budget");
-    } finally {
-      setIsSaving(false);
+      toast.error("Couldn't save the budget");
     }
   };
 
-  const handleRemoveBudget = async () => {
-    if (!confirm("Remove budget from this project?")) return;
-    setIsSaving(true);
+  return (
+    <form onSubmit={save} className="flex flex-wrap items-center gap-[8px]">
+      <MoneyInput id="budget-amount" value={value} onChange={(e) => setValue(e.target.value)} autoFocus className="w-[220px]" />
+      <Button type="submit" variant="primary" disabled={updateProject.isPending}>
+        {updateProject.isPending && <Spinner />}
+        Save
+      </Button>
+      <Button variant="ghost" onClick={onDone}>
+        Cancel
+      </Button>
+    </form>
+  );
+}
+
+function BudgetCard({ project, budget, profitability, expenseCount }) {
+  const { updateProject } = useProjects();
+  const [editing, setEditing] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+
+  const limit = toNumber(budget.budget ?? project.budget);
+  const labour = toNumber(profitability.labor_cost);
+  const spentOnExpenses = toNumber(profitability.expenses);
+  const spent = toNumber(budget.total_cost) || labour + spentOnExpenses;
+  const left = limit - spent;
+  const over = left < 0;
+  const used = limit > 0 ? Math.round((spent / limit) * 100) : 0;
+  const rate = toNumber(project.hourly_rate);
+
+  // When over, the bar is drawn against what's been spent and a tick marks the budget.
+  const scale = Math.max(limit, spent) || 1;
+  const segments = [
+    { key: "time", value: labour, color: TIME_COLOR },
+    { key: "expenses", value: spentOnExpenses, color: EXPENSE_COLOR },
+  ].filter((s) => s.value > 0);
+
+  const remove = async () => {
     try {
       await updateProject.mutateAsync({ id: project.id, budget: null });
       toast.success("Budget removed");
-      setBudgetInput("");
+      setConfirmRemove(false);
     } catch {
-      toast.error("Failed to remove budget");
-    } finally {
-      setIsSaving(false);
+      toast.error("Couldn't remove the budget");
     }
   };
 
-  // Empty state — no budget set
-  if (!hasBudget && !isEditing) {
-    return (
-      <div className="h-full overflow-y-auto">
-        <div className="p-6 max-w-5xl mx-auto">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl border border-dashed border-gray-300 dark:border-gray-600 p-12 flex flex-col items-center justify-center text-center">
-            <div className="w-16 h-16 bg-primary-50 dark:bg-primary-900/20 rounded-2xl flex items-center justify-center mb-4">
-              <Wallet className="w-8 h-8 text-primary-500" />
-            </div>
-            <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">
-              No budget set
-            </h3>
-            <p className="text-gray-500 dark:text-gray-400 text-sm mb-6 max-w-sm">
-              Set a budget to track spending, monitor utilization, and get over-budget alerts.
-            </p>
-            <button
-              onClick={() => { setBudgetInput(""); setIsEditing(true); }}
-              className="flex items-center px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-xl font-medium text-sm transition-colors"
-            >
-              <Plus className="w-4 h-4 mr-2" />
-              Set Project Budget
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="h-full overflow-y-auto">
-      <div className="p-6 max-w-5xl mx-auto space-y-8">
-      
-      {/* Budget Header: show edit form or summary */}
-      <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-bold text-gray-900 dark:text-white">Project Budget</h3>
-          <div className="flex items-center gap-2">
-            {!isEditing ? (
-              <>
-                <button
-                  onClick={() => { setBudgetInput(project.budget ?? ""); setIsEditing(true); }}
-                  className="flex items-center px-3 py-1.5 text-sm font-medium text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition-colors"
-                >
-                  <Edit2 className="w-3.5 h-3.5 mr-1.5" /> Edit
-                </button>
-                <button
-                  onClick={handleRemoveBudget}
-                  disabled={isSaving}
-                  className="flex items-center px-3 py-1.5 text-sm font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-900/20 hover:bg-rose-100 dark:hover:bg-rose-900/30 rounded-lg transition-colors disabled:opacity-50"
-                >
-                  <Trash2 className="w-3.5 h-3.5 mr-1.5" /> Remove
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  onClick={() => setIsEditing(false)}
-                  className="flex items-center px-3 py-1.5 text-sm font-medium text-gray-500 hover:text-gray-700 rounded-lg transition-colors"
-                >
-                  <X className="w-3.5 h-3.5 mr-1" /> Cancel
-                </button>
-                <button
-                  onClick={handleSaveBudget}
-                  disabled={isSaving}
-                  className="flex items-center px-3 py-1.5 text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 rounded-lg transition-colors disabled:opacity-50"
-                >
-                  {isSaving ? (
-                    <span className="w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin mr-1.5" />
-                  ) : (
-                    <Save className="w-3.5 h-3.5 mr-1.5" />
-                  )}
-                  Save
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-
-        {isEditing ? (
-          <div className="flex items-center gap-3">
-            <label className="text-sm font-medium text-gray-600 dark:text-gray-300">Budget Amount</label>
-            <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">GH₵</span>
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                placeholder="0.00"
-                value={budgetInput}
-                onChange={(e) => setBudgetInput(e.target.value)}
-                autoFocus
-                className="pl-7 pr-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-colors w-48"
-              />
+    <Panel>
+      <div className="flex flex-wrap items-start justify-between gap-[16px]">
+        <div className="min-w-0">
+          <Eyebrow>Budget</Eyebrow>
+          {editing ? (
+            <div className="mt-[12px]">
+              <BudgetEditor project={project} onDone={() => setEditing(false)} />
             </div>
-          </div>
-        ) : (
-          <div className="flex items-baseline gap-2">
-            <span className="text-4xl font-bold text-gray-900 dark:text-white">{fmt(budgetAmount)}</span>
-            <span className="text-sm text-gray-400">total budget</span>
+          ) : (
+            <p className="mt-[10px] text-[34px] font-semibold leading-none tracking-[-0.035em] text-night-50">
+              {formatMoney(limit, 0)}
+            </p>
+          )}
+        </div>
+        {!editing && (
+          <div className="flex items-center gap-[4px]">
+            <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
+              <Pencil className="h-[13px] w-[13px]" aria-hidden="true" />
+              Change
+            </Button>
+            <Button size="sm" variant="danger-ghost" onClick={() => setConfirmRemove(true)}>
+              Remove
+            </Button>
           </div>
         )}
       </div>
 
-      {/* Top Cards */}
-      {!isEditing && (
-        <>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Budget Usage</p>
-                <h3 className={`text-2xl font-bold mt-1 ${isOverBudget ? "text-red-600" : "text-primary-600"}`}>
-                  {budgetUsedPct.toFixed(1)}%
-                </h3>
-              </div>
-              <div className={`p-3 rounded-lg ${isOverBudget ? "bg-red-50 text-red-600 dark:bg-red-900/30" : "bg-primary-50 text-primary-600 dark:bg-primary-900/30"}`}>
-                <PieChartIcon className="w-6 h-6" />
-              </div>
-            </div>
+      <p className="mt-[14px] flex flex-wrap items-center gap-x-[8px] text-[14px] text-night-300">
+        {over ? (
+          <>
+            <TriangleAlert className="h-[15px] w-[15px]" style={{ color: STATUS.warning }} aria-hidden="true" />
+            <span className="font-medium text-night-50">Over by {formatMoney(-left, 0)}</span>
+            <span>· {used}% of the budget</span>
+          </>
+        ) : (
+          <>
+            <span className="font-medium text-night-50">{formatMoney(left, 0)} left</span>
+            <span>· {used}% used</span>
+          </>
+        )}
+      </p>
 
-            <div className="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Costs</p>
-                <h3 className="text-2xl font-bold text-gray-900 dark:text-white mt-1">{fmt(totalCost)}</h3>
-              </div>
-              <div className="p-3 bg-orange-50 dark:bg-orange-900/50 rounded-lg">
-                <TrendingDown className="w-6 h-6 text-orange-500" />
-              </div>
-            </div>
+      <div className="relative mt-[14px]">
+        <div
+          role="img"
+          aria-label={`Spent ${formatMoney(spent, 0)} of ${formatMoney(limit, 0)}: ${formatMoney(labour, 0)} of your time and ${formatMoney(spentOnExpenses, 0)} in expenses.`}
+          className="flex h-[12px] gap-[2px] overflow-hidden rounded-full bg-white/[0.06]"
+        >
+          {segments.map((s) => (
+            <div key={s.key} className="h-full first:rounded-l-full last:rounded-r-[4px]" style={{ width: `${(s.value / scale) * 100}%`, background: s.color }} />
+          ))}
+        </div>
+        {over && (
+          <span
+            aria-hidden="true"
+            className="absolute -bottom-[4px] -top-[4px] w-[2px] rounded-full bg-night-50"
+            style={{ left: `calc(${(limit / scale) * 100}% - 1px)` }}
+          />
+        )}
+      </div>
 
-            <div className="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Remaining</p>
-                <h3 className={`text-2xl font-bold mt-1 ${isOverBudget ? "text-red-600" : "text-emerald-600 dark:text-emerald-400"}`}>
-                  {fmt(isOverBudget ? Math.abs(remainingBudget) : remainingBudget)}
-                  {isOverBudget && <span className="text-sm font-normal text-red-500 ml-1">over</span>}
-                </h3>
-              </div>
-              <div className={`p-3 rounded-lg ${isOverBudget ? "bg-red-50 dark:bg-red-900/30" : "bg-emerald-50 dark:bg-emerald-900/30"}`}>
-                <Wallet className={`w-6 h-6 ${isOverBudget ? "text-red-500" : "text-emerald-500"}`} />
-              </div>
-            </div>
-          </div>
+      <dl className="mt-[20px] grid gap-[16px] sm:grid-cols-3">
+        <div>
+          <dt className="flex items-center gap-[8px] text-[13px] text-night-300">
+            <span aria-hidden="true" className="h-[8px] w-[8px] rounded-[2px]" style={{ background: TIME_COLOR }} />
+            Your time
+          </dt>
+          <dd className="mt-[6px] text-[18px] font-semibold tabular-nums text-night-50">{formatMoney(labour, 0)}</dd>
+          <dd className="mt-[2px] text-[12.5px] text-night-400">
+            {rate > 0 ? `${formatMinutes((labour / rate) * 60)} at ${formatMoney(rate)} an hour` : "Set an hourly rate to count it"}
+          </dd>
+        </div>
+        <div>
+          <dt className="flex items-center gap-[8px] text-[13px] text-night-300">
+            <span aria-hidden="true" className="h-[8px] w-[8px] rounded-[2px]" style={{ background: EXPENSE_COLOR }} />
+            Expenses
+          </dt>
+          <dd className="mt-[6px] text-[18px] font-semibold tabular-nums text-night-50">{formatMoney(spentOnExpenses, 0)}</dd>
+          <dd className="mt-[2px] text-[12.5px] text-night-400">{plural(expenseCount, "expense")}</dd>
+        </div>
+        <div>
+          <dt className="flex items-center gap-[8px] text-[13px] text-night-300">
+            <span aria-hidden="true" className="h-[8px] w-[8px] rounded-[2px] bg-white/[0.12]" />
+            {over ? "Over budget" : "Left"}
+          </dt>
+          <dd className="mt-[6px] text-[18px] font-semibold tabular-nums text-night-50">{formatMoney(Math.abs(left), 0)}</dd>
+          <dd className="mt-[2px] text-[12.5px] text-night-400">Of {formatMoney(limit, 0)}</dd>
+        </div>
+      </dl>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Chart */}
-            <div className="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm flex flex-col justify-center items-center">
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4 self-start">Budget Allocation</h3>
-              <div className="h-64 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={pieData}
-                      cx="50%" cy="50%"
-                      innerRadius={70}
-                      outerRadius={90}
-                      paddingAngle={5}
-                      dataKey="value"
-                    >
-                      {pieData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <RechartsTooltip formatter={(value) => fmt(value)} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
+      <Modal
+        open={confirmRemove}
+        onClose={() => setConfirmRemove(false)}
+        icon={Wallet}
+        size="sm"
+        title="Remove the budget?"
+        description="Your time and expenses stay recorded. You just won't see them against a limit."
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirmRemove(false)}>
+              Cancel
+            </Button>
+            <Button variant="danger" onClick={remove} disabled={updateProject.isPending}>
+              {updateProject.isPending && <Spinner />}
+              Remove budget
+            </Button>
+          </>
+        }
+      />
+    </Panel>
+  );
+}
 
-            {/* Breakdown */}
-            <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden flex flex-col">
-              <div className="p-6 border-b border-gray-200 dark:border-gray-700">
-                <h3 className="text-lg font-bold text-gray-900 dark:text-white">Cost Breakdown</h3>
-              </div>
-              <div className="flex-1 p-6 flex flex-col justify-center space-y-6">
-                <div>
-                  <div className="flex justify-between items-center mb-2">
-                    <span className="text-sm font-medium text-gray-500 dark:text-gray-400">Used Budget</span>
-                    <span className="text-sm font-bold text-gray-900 dark:text-white">{fmt(totalCost)}</span>
-                  </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2 dark:bg-gray-700">
-                    <div
-                      className={`h-2 rounded-full ${isOverBudget ? "bg-red-500" : "bg-primary-500"}`}
-                      style={{ width: `${Math.min(budgetUsedPct, 100)}%` }}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex justify-between items-center mb-2">
-                    <span className="text-sm font-medium text-gray-500 dark:text-gray-400">Remaining Budget</span>
-                    <span className="text-sm font-bold text-gray-900 dark:text-white">{fmt(remainingBudget)}</span>
-                  </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2 dark:bg-gray-700">
-                    <div
-                      className="bg-gray-400 h-2 rounded-full"
-                      style={{ width: `${Math.max(100 - budgetUsedPct, 0)}%` }}
-                    />
-                  </div>
-                </div>
-
-                {isOverBudget && (
-                  <div className="pt-4 mt-2 border-t border-gray-200 dark:border-gray-700">
-                    <div className="p-4 bg-red-50 border border-red-200 dark:bg-red-900/20 dark:border-red-800 rounded-lg">
-                      <p className="text-sm text-red-800 dark:text-red-300 font-medium">
-                        ⚠ Warning: Project is over budget or projected to exceed budget based on current spending velocity.
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Expenses List */}
-          <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
-            <div className="p-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white">Recent Expenses</h3>
-              <button 
-                onClick={() => setShowExpenseModal(true)}
-                className="flex items-center px-3 py-1.5 bg-primary-50 text-primary-600 hover:bg-primary-100 dark:bg-primary-900/20 dark:hover:bg-primary-900/40 rounded-lg text-sm font-medium transition-colors"
-              >
-                <Plus className="w-4 h-4 mr-1" /> Add Expense
-              </button>
-            </div>
-            
-            {expensesLoading ? (
-              <div className="p-8 text-center text-gray-500">Loading expenses...</div>
-            ) : expenses.length === 0 ? (
-              <div className="p-12 text-center">
-                <div className="w-16 h-16 bg-gray-50 dark:bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-4 border border-gray-200 dark:border-gray-700">
-                  <TrendingDown className="w-8 h-8 text-gray-400" />
-                </div>
-                <h4 className="text-gray-900 dark:text-white font-medium mb-1">No expenses yet</h4>
-                <p className="text-sm text-gray-500">Track your project costs by adding an expense.</p>
-              </div>
-            ) : (
-              <div className="divide-y divide-gray-100 dark:divide-gray-800">
-                {expenses.map((expense) => {
-                  const category = categories.find(c => c.id === expense.category);
-                  return (
-                    <div key={expense.id} className="p-4 sm:p-6 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors flex items-center justify-between group">
-                      <div className="flex items-center gap-4">
-                        <div 
-                          className="w-10 h-10 rounded-full flex items-center justify-center shrink-0" 
-                          style={{ backgroundColor: `${category?.color || '#3B82F6'}20`, color: category?.color || '#3B82F6' }}
-                        >
-                          <TrendingDown className="w-5 h-5" />
-                        </div>
-                        <div>
-                          <p className="text-sm font-semibold text-gray-900 dark:text-white">{expense.title}</p>
-                          <div className="flex flex-wrap items-center gap-2 mt-1">
-                            <span className="text-xs text-gray-500">{expense.date}</span>
-                            <span className="w-1 h-1 bg-gray-300 dark:bg-gray-600 rounded-full"></span>
-                            <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
-                              {category?.name || 'Uncategorized'}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-4">
-                        <span className="text-base font-bold text-gray-900 dark:text-white">
-                          -{fmt(expense.amount)}
-                        </span>
-                        <button
-                          onClick={() => deleteExpense.mutate(expense.id)}
-                          className="p-1.5 text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </>
-      )}
-
-      {/* Add Expense Modal (Inline for simplicity) */}
-      {showExpenseModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-gray-900 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
-            <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center">
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white">Add Expense</h3>
-              <button onClick={() => setShowExpenseModal(false)} className="text-gray-400 hover:text-gray-600">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="p-6 space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Title</label>
-                <input 
-                  type="text" 
-                  value={newExpense.title}
-                  onChange={e => setNewExpense({...newExpense, title: e.target.value})}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-                  placeholder="e.g. Server Hosting"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Amount</label>
-                  <input 
-                    type="number" 
-                    step="0.01"
-                    min="0"
-                    value={newExpense.amount}
-                    onChange={e => setNewExpense({...newExpense, amount: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-                    placeholder="0.00"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Date</label>
-                  <input 
-                    type="date" 
-                    value={newExpense.date}
-                    onChange={e => setNewExpense({...newExpense, date: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Category</label>
-                <select 
-                  value={newExpense.category}
-                  onChange={e => setNewExpense({...newExpense, category: e.target.value})}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-                >
-                  <option value="">Select a category</option>
-                  {categories.map(c => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
-                  ))}
-                </select>
-                {categories.length === 0 && (
-                  <p className="text-xs text-orange-500 mt-1">You need to create categories in Expenses first.</p>
-                )}
-              </div>
-              <button 
-                onClick={handleAddExpense}
-                disabled={!newExpense.title || !newExpense.amount || !newExpense.category || !newExpense.date || createExpense.isPending}
-                className="w-full py-2.5 bg-primary-600 text-white rounded-xl font-medium hover:bg-primary-700 disabled:opacity-50 mt-4"
-              >
-                {createExpense.isPending ? "Adding..." : "Add Expense"}
-              </button>
-            </div>
+function NoBudget({ project }) {
+  const [editing, setEditing] = useState(false);
+  return (
+    <Panel>
+      <div className="flex flex-col gap-[16px] sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-[14px]">
+          <span className="grid h-[40px] w-[40px] shrink-0 place-items-center rounded-full bg-white/[0.05]">
+            <Wallet className="h-[18px] w-[18px] text-night-300" aria-hidden="true" />
+          </span>
+          <div>
+            <p className="text-[15px] font-medium text-night-50">No budget yet</p>
+            <p className="mt-[3px] max-w-[440px] text-[13.5px] leading-[20px] text-night-400">
+              Set one to see your time and expenses add up against it.
+            </p>
           </div>
         </div>
-      )}
+        {editing ? (
+          <BudgetEditor project={project} onDone={() => setEditing(false)} />
+        ) : (
+          <Button variant="primary" onClick={() => setEditing(true)}>
+            <Plus className="h-[16px] w-[16px]" aria-hidden="true" />
+            Set a budget
+          </Button>
+        )}
       </div>
-    </div>
+    </Panel>
+  );
+}
+
+function AddExpenseModal({ open, onClose, project, categories }) {
+  const createExpense = useCreateExpense();
+  const blank = { title: "", amount: "", date: format(new Date(), "yyyy-MM-dd"), category: "" };
+  const [form, setForm] = useState(blank);
+  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  const valid = form.title.trim() && toNumber(form.amount) > 0 && form.date && form.category;
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!valid) return;
+    try {
+      await createExpense.mutateAsync({
+        title: form.title.trim(),
+        amount: toNumber(form.amount).toFixed(2),
+        date: form.date,
+        category: Number(form.category),
+        project: project.id,
+      });
+      toast.success("Expense added");
+      setForm(blank);
+      onClose();
+    } catch {
+      toast.error("Couldn't add the expense");
+    }
+  };
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      icon={Receipt}
+      title="Add an expense"
+      description={`Something you paid for on ${project.name}.`}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit" form="add-expense-form" disabled={!valid || createExpense.isPending}>
+            {createExpense.isPending && <Spinner />}
+            Add expense
+          </Button>
+        </>
+      }
+    >
+      <form id="add-expense-form" onSubmit={submit} className="space-y-[16px]">
+        <Field label="What it was" htmlFor="expense-title">
+          <input
+            id="expense-title"
+            autoFocus
+            value={form.title}
+            onChange={set("title")}
+            placeholder="e.g. Stock photos"
+            className={inputClass}
+          />
+        </Field>
+        <div className="grid grid-cols-2 gap-[10px]">
+          <Field label="Amount" htmlFor="expense-amount">
+            <MoneyInput id="expense-amount" value={form.amount} onChange={set("amount")} />
+          </Field>
+          <Field label="Date" htmlFor="expense-date">
+            <input id="expense-date" type="date" value={form.date} onChange={set("date")} className={inputClass} />
+          </Field>
+        </div>
+        <Field
+          label="Category"
+          htmlFor="expense-category"
+          hint={
+            categories.length === 0 ? (
+              <>
+                You have no categories yet.{" "}
+                <Link to="/expenses" className="text-accent hover:underline">
+                  Add one in Expenses
+                </Link>
+                .
+              </>
+            ) : null
+          }
+        >
+          <Select id="expense-category" value={form.category} onChange={set("category")} disabled={!categories.length}>
+            <option value="">Choose a category</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </form>
+    </Modal>
+  );
+}
+
+function ExpenseRow({ expense, categoryName }) {
+  const deleteExpense = useDeleteExpense();
+  const [confirming, setConfirming] = useState(false);
+
+  const remove = () => {
+    if (!confirming) return setConfirming(true);
+    deleteExpense.mutate(expense.id, {
+      onSuccess: () => toast.success("Expense deleted"),
+      onError: () => toast.error("Couldn't delete the expense"),
+    });
+  };
+
+  return (
+    <li className="group flex items-center gap-[12px] px-[20px] py-[12px] sm:px-[24px]">
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[14px] font-medium text-night-50">{expense.title}</p>
+        <p className="mt-[2px] text-[12.5px] text-night-400">
+          {[categoryName, format(new Date(expense.date), "d MMM yyyy")].filter(Boolean).join(" · ")}
+        </p>
+      </div>
+      <span className="shrink-0 text-[14px] font-medium tabular-nums text-night-50">{formatMoney(expense.amount)}</span>
+      <button
+        type="button"
+        onClick={remove}
+        onBlur={() => setConfirming(false)}
+        className={clsx(
+          "h-[28px] shrink-0 rounded-[8px] px-[8px] text-[12.5px] transition-[opacity,color,background-color] focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100",
+          confirming ? "bg-[#f87171]/10 text-[#fca5a5] opacity-100" : "text-night-400 opacity-0 hover:text-[#fca5a5]",
+          focusRing,
+        )}
+      >
+        {confirming ? "Delete?" : "Delete"}
+        <span className="sr-only"> {expense.title}</span>
+      </button>
+    </li>
+  );
+}
+
+export default function ProjectBudgetTab({ project }) {
+  const { budgetQuery, profitabilityQuery } = useProjectIntelligence(project.id);
+  const { data: expenses = [], isLoading: expensesLoading } = useExpenses(project.id);
+  const { data: categories = [] } = useExpenseCategories();
+  const [adding, setAdding] = useState(false);
+
+  const hasBudget = project.budget !== null && project.budget !== undefined && toNumber(project.budget) > 0;
+  const categoryName = (id) => categories.find((c) => c.id === id)?.name;
+
+  const byCategory = useMemo(() => {
+    const map = new Map();
+    expenses.forEach((e) => {
+      const name = categories.find((c) => c.id === e.category)?.name || "Other";
+      map.set(name, (map.get(name) || 0) + toNumber(e.amount));
+    });
+    return [...map.entries()].sort((a, b) => b[1] - a[1]);
+  }, [expenses, categories]);
+  const largest = byCategory[0]?.[1] || 1;
+
+  return (
+    <TabBody className="space-y-[16px]">
+      {hasBudget ? (
+        budgetQuery.isLoading || profitabilityQuery.isLoading ? (
+          <div className="h-[262px] rounded-[20px] bg-white/[0.04] motion-safe:animate-pulse" />
+        ) : (
+          <BudgetCard
+            project={project}
+            budget={budgetQuery.data || {}}
+            profitability={profitabilityQuery.data || {}}
+            expenseCount={expenses.length}
+          />
+        )
+      ) : (
+        <NoBudget project={project} />
+      )}
+
+      <div className="grid gap-[16px] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:items-start">
+        <section className="min-w-0 overflow-hidden rounded-[20px] border border-white/[0.06] bg-night-800">
+          <header className="flex items-center justify-between gap-[12px] px-[20px] py-[16px] sm:px-[24px]">
+            <div>
+              <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-night-50">Expenses</h2>
+              {expenses.length > 0 && (
+                <p className="mt-[2px] text-[13px] text-night-400">
+                  {formatMoney(expenses.reduce((a, e) => a + toNumber(e.amount), 0))} in all
+                </p>
+              )}
+            </div>
+            <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>
+              <Plus className="h-[14px] w-[14px]" aria-hidden="true" />
+              Add expense
+            </Button>
+          </header>
+          {expensesLoading ? (
+            <div className="space-y-[8px] px-[24px] pb-[24px]">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="h-[44px] rounded-[10px] bg-white/[0.04] motion-safe:animate-pulse" />
+              ))}
+            </div>
+          ) : expenses.length === 0 ? (
+            <EmptyState icon={Receipt} title="No expenses on this project" className="pb-[40px] pt-[20px]">
+              Software, travel, printing: anything you pay for to get the work done.
+            </EmptyState>
+          ) : (
+            <ul className="divide-y divide-white/[0.05] border-t border-white/[0.05]">
+              {expenses.map((expense) => (
+                <ExpenseRow key={expense.id} expense={expense} categoryName={categoryName(expense.category)} />
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {byCategory.length > 0 && (
+          <Panel title="By category">
+            <ul className="space-y-[14px]">
+              {byCategory.map(([name, amount]) => (
+                <li key={name}>
+                  <div className="flex items-baseline justify-between gap-[12px] text-[13px]">
+                    <span className="min-w-0 truncate text-night-300">{name}</span>
+                    <span className="shrink-0 tabular-nums text-night-50">{formatMoney(amount, 0)}</span>
+                  </div>
+                  <div className="mt-[6px] h-[6px] overflow-hidden rounded-full bg-white/[0.05]">
+                    <div className="h-full rounded-full" style={{ width: `${(amount / largest) * 100}%`, background: EXPENSE_COLOR }} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        )}
+      </div>
+
+      <AddExpenseModal open={adding} onClose={() => setAdding(false)} project={project} categories={categories} />
+    </TabBody>
   );
 }

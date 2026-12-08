@@ -1,6 +1,33 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { projectsApi } from "../api/projects.api";
 
+// A project's detail is cached under ["project", id]. These helpers change the
+// tasks inside every cached project at once (a query-key prefix match), so a
+// tick or an edit shows straight away, and put things back if the request fails.
+async function patchCachedProjects(queryClient, updateLists) {
+  await queryClient.cancelQueries({ queryKey: ["project"] });
+  const previous = queryClient.getQueriesData({ queryKey: ["project"] });
+  queryClient.setQueriesData({ queryKey: ["project"] }, (old) =>
+    old?.task_lists ? { ...old, task_lists: updateLists(old.task_lists) } : old,
+  );
+  return { previous };
+}
+
+function restoreCachedProjects(queryClient, context) {
+  context?.previous?.forEach(([key, data]) => queryClient.setQueryData(key, data));
+}
+
+const mapTasks = (lists, fn) => lists.map((list) => ({ ...list, tasks: (list.tasks || []).map(fn) }));
+
+// Everything that reads task counts or completion.
+function refreshTaskViews(queryClient) {
+  queryClient.invalidateQueries({ queryKey: ["tasks"] });
+  queryClient.invalidateQueries({ queryKey: ["project"] });
+  queryClient.invalidateQueries({ queryKey: ["projects"] });
+  queryClient.invalidateQueries({ queryKey: ["projectOverview"] });
+  queryClient.invalidateQueries({ queryKey: ["projectHealth"] });
+}
+
 export const useTaskLists = () => {
   const queryClient = useQueryClient();
 
@@ -9,27 +36,18 @@ export const useTaskLists = () => {
     queryFn: projectsApi.getTaskLists,
   });
 
-  const createTaskList = useMutation({
-    mutationFn: projectsApi.createTaskList,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["taskLists"] });
-      queryClient.invalidateQueries({ queryKey: ["project"] });
-    },
-  });
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["taskLists"] });
+    queryClient.invalidateQueries({ queryKey: ["project"] });
+  };
 
-  const updateTaskList = useMutation({
-    mutationFn: projectsApi.updateTaskList,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["taskLists"] });
-      queryClient.invalidateQueries({ queryKey: ["project"] });
-    },
-  });
-
+  const createTaskList = useMutation({ mutationFn: projectsApi.createTaskList, onSuccess: refresh });
+  const updateTaskList = useMutation({ mutationFn: projectsApi.updateTaskList, onSuccess: refresh });
   const deleteTaskList = useMutation({
     mutationFn: projectsApi.deleteTaskList,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["taskLists"] });
-      queryClient.invalidateQueries({ queryKey: ["project"] });
+      refresh();
+      refreshTaskViews(queryClient);
     },
   });
 
@@ -51,92 +69,51 @@ export const useTasks = () => {
 
   const createTask = useMutation({
     mutationFn: projectsApi.createTask,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tasks"] });
-      queryClient.invalidateQueries({ queryKey: ["project"] });
-      // Issue 1 fix: invalidate completion metrics after task changes
-      queryClient.invalidateQueries({ queryKey: ["projectOverview"] });
-      queryClient.invalidateQueries({ queryKey: ["projectHealth"] });
-    },
+    onSuccess: () => refreshTaskViews(queryClient),
   });
 
   const updateTask = useMutation({
     mutationFn: projectsApi.updateTask,
-    onMutate: async (updatedTaskData) => {
-      await queryClient.cancelQueries({ queryKey: ["project"] });
-      const previousProject = queryClient.getQueryData(["project"]);
-      
-      if (previousProject && previousProject.task_lists) {
-        queryClient.setQueryData(["project"], old => {
-          if (!old) return old;
-          const newTaskLists = old.task_lists.map(list => {
-            if (list.tasks.some(t => t.id === updatedTaskData.id)) {
-              return {
-                ...list,
-                tasks: list.tasks.map(t => 
-                  t.id === updatedTaskData.id ? { ...t, ...updatedTaskData } : t
-                )
-              };
-            }
-            return list;
-          });
-          return { ...old, task_lists: newTaskLists };
-        });
+    onMutate: (changes) => {
+      // Labels are sent as ids but shown as objects; swap them in from the labels cache.
+      let shown = changes;
+      if (Array.isArray(changes.labels)) {
+        const known = queryClient.getQueryData(["labels"]) || [];
+        shown = {
+          ...changes,
+          labels: changes.labels.map((l) => (typeof l === "object" ? l : known.find((k) => k.id === l))).filter(Boolean),
+        };
       }
-      return { previousProject };
+      return patchCachedProjects(queryClient, (lists) =>
+        mapTasks(lists, (t) => (t.id === changes.id ? { ...t, ...shown } : t)),
+      );
     },
-    onError: (err, variables, context) => {
-      if (context?.previousProject) {
-        queryClient.setQueryData(["project"], context.previousProject);
-      }
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["tasks"] });
-      queryClient.invalidateQueries({ queryKey: ["project"] });
-      // Issue 1 fix: invalidate completion metrics whenever a task is updated
-      queryClient.invalidateQueries({ queryKey: ["projectOverview"] });
-      queryClient.invalidateQueries({ queryKey: ["projectHealth"] });
-    },
+    onError: (err, variables, context) => restoreCachedProjects(queryClient, context),
+    onSettled: () => refreshTaskViews(queryClient),
+  });
+
+  // Saves a drag on the board: list and position changes for several tasks,
+  // sent together and refreshed once, so the board doesn't flicker between them.
+  const moveTasks = useMutation({
+    mutationFn: (changes) => Promise.all(changes.map((change) => projectsApi.updateTask(change))),
+    onSettled: () => refreshTaskViews(queryClient),
   });
 
   const deleteTask = useMutation({
     mutationFn: projectsApi.deleteTask,
-    onMutate: async (deletedTaskId) => {
-      await queryClient.cancelQueries({ queryKey: ["project"] });
-      const previousProject = queryClient.getQueryData(["project"]);
-      
-      if (previousProject && previousProject.task_lists) {
-        queryClient.setQueryData(["project"], old => {
-          if (!old) return old;
-          const newTaskLists = old.task_lists.map(list => {
-            return {
-              ...list,
-              tasks: list.tasks.filter(t => t.id !== deletedTaskId)
-            };
-          });
-          return { ...old, task_lists: newTaskLists };
-        });
-      }
-      return { previousProject };
-    },
-    onError: (err, variables, context) => {
-      if (context?.previousProject) {
-        queryClient.setQueryData(["project"], context.previousProject);
-      }
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["tasks"] });
-      queryClient.invalidateQueries({ queryKey: ["project"] });
-      // Issue 1 fix: invalidate completion metrics after task deletion
-      queryClient.invalidateQueries({ queryKey: ["projectOverview"] });
-      queryClient.invalidateQueries({ queryKey: ["projectHealth"] });
-    },
+    onMutate: (taskId) =>
+      patchCachedProjects(queryClient, (lists) =>
+        lists.map((list) => ({ ...list, tasks: (list.tasks || []).filter((t) => t.id !== taskId) })),
+      ),
+    onError: (err, variables, context) => restoreCachedProjects(queryClient, context),
+    onSettled: () => refreshTaskViews(queryClient),
   });
 
   return {
     tasksQuery,
     createTask,
     updateTask,
+    moveTasks,
     deleteTask,
   };
 };
@@ -146,100 +123,44 @@ export const useSubtasks = () => {
 
   const createSubtask = useMutation({
     mutationFn: projectsApi.createSubtask,
-    onMutate: async (newSubtaskData) => {
-      await queryClient.cancelQueries({ queryKey: ["project"] });
-      const previousProject = queryClient.getQueryData(["project"]);
-      
-      if (previousProject && previousProject.task_lists) {
-        queryClient.setQueryData(["project"], old => {
-          if (!old) return old;
-          const optimisticSubtask = { id: `temp-${Date.now()}`, ...newSubtaskData, completed: false };
-          const newTaskLists = old.task_lists.map(list => {
-             return {
-               ...list,
-               tasks: list.tasks.map(t => {
-                 if (t.id === newSubtaskData.task) {
-                   return {
-                     ...t,
-                     subtasks: [...(t.subtasks || []), optimisticSubtask]
-                   };
-                 }
-                 return t;
-               })
-             };
-          });
-          return { ...old, task_lists: newTaskLists };
-        });
-      }
-      return { previousProject };
-    },
-    onError: (err, variables, context) => {
-      if (context?.previousProject) {
-        queryClient.setQueryData(["project"], context.previousProject);
-      }
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["tasks"] });
-      queryClient.invalidateQueries({ queryKey: ["project"] });
-      // Issue 1 fix: subtask changes also affect completion metrics
-      queryClient.invalidateQueries({ queryKey: ["projectOverview"] });
-      queryClient.invalidateQueries({ queryKey: ["projectHealth"] });
-    },
+    onMutate: (data) =>
+      patchCachedProjects(queryClient, (lists) =>
+        mapTasks(lists, (t) =>
+          t.id === data.task
+            ? { ...t, subtasks: [...(t.subtasks || []), { id: `temp-${Date.now()}`, ...data, completed: false }] }
+            : t,
+        ),
+      ),
+    onError: (err, variables, context) => restoreCachedProjects(queryClient, context),
+    onSettled: () => refreshTaskViews(queryClient),
   });
 
   const updateSubtask = useMutation({
     mutationFn: projectsApi.updateSubtask,
-    onMutate: async (updatedSubtaskData) => {
-      await queryClient.cancelQueries({ queryKey: ["project"] });
-      const previousProject = queryClient.getQueryData(["project"]);
-      
-      if (previousProject && previousProject.task_lists) {
-        queryClient.setQueryData(["project"], old => {
-          if (!old) return old;
-          const newTaskLists = old.task_lists.map(list => {
-             return {
-               ...list,
-               tasks: list.tasks.map(t => {
-                 if (t.subtasks && t.subtasks.some(st => st.id === updatedSubtaskData.id)) {
-                   return {
-                     ...t,
-                     subtasks: t.subtasks.map(st => 
-                       st.id === updatedSubtaskData.id ? { ...st, ...updatedSubtaskData } : st
-                     )
-                   };
-                 }
-                 return t;
-               })
-             };
-          });
-          return { ...old, task_lists: newTaskLists };
-        });
-      }
-      return { previousProject };
-    },
-    onError: (err, variables, context) => {
-      if (context?.previousProject) {
-        queryClient.setQueryData(["project"], context.previousProject);
-      }
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["tasks"] });
-      queryClient.invalidateQueries({ queryKey: ["project"] });
-      // Issue 1 fix: subtask completion changes completion metrics
-      queryClient.invalidateQueries({ queryKey: ["projectOverview"] });
-      queryClient.invalidateQueries({ queryKey: ["projectHealth"] });
-    },
+    onMutate: (data) =>
+      patchCachedProjects(queryClient, (lists) =>
+        mapTasks(lists, (t) =>
+          t.subtasks?.some((st) => st.id === data.id)
+            ? { ...t, subtasks: t.subtasks.map((st) => (st.id === data.id ? { ...st, ...data } : st)) }
+            : t,
+        ),
+      ),
+    onError: (err, variables, context) => restoreCachedProjects(queryClient, context),
+    onSettled: () => refreshTaskViews(queryClient),
   });
 
   const deleteSubtask = useMutation({
     mutationFn: projectsApi.deleteSubtask,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tasks"] });
-      queryClient.invalidateQueries({ queryKey: ["project"] });
-      // Issue 1 fix
-      queryClient.invalidateQueries({ queryKey: ["projectOverview"] });
-      queryClient.invalidateQueries({ queryKey: ["projectHealth"] });
-    },
+    onMutate: (subtaskId) =>
+      patchCachedProjects(queryClient, (lists) =>
+        mapTasks(lists, (t) =>
+          t.subtasks?.some((st) => st.id === subtaskId)
+            ? { ...t, subtasks: t.subtasks.filter((st) => st.id !== subtaskId) }
+            : t,
+        ),
+      ),
+    onError: (err, variables, context) => restoreCachedProjects(queryClient, context),
+    onSettled: () => refreshTaskViews(queryClient),
   });
 
   return {

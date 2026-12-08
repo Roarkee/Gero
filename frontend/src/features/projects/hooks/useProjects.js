@@ -83,9 +83,28 @@ export const useProjectAttachments = (projectId) => {
     },
   });
 
+  // Shows the change straight away (e.g. sharing a file with the client),
+  // and puts it back if the request fails.
+  const updateAttachment = useMutation({
+    mutationFn: projectsApi.updateAttachment,
+    onMutate: async (changes) => {
+      const key = ["attachments", projectId];
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData(key);
+      const apply = (list) => list.map((a) => (a.id === changes.id ? { ...a, ...changes } : a));
+      queryClient.setQueryData(key, (old) =>
+        !old ? old : Array.isArray(old) ? apply(old) : { ...old, results: apply(old.results || []) },
+      );
+      return { previous };
+    },
+    onError: (err, changes, context) => queryClient.setQueryData(["attachments", projectId], context?.previous),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["attachments"] }),
+  });
+
   return {
     attachmentsQuery,
     createAttachment,
+    updateAttachment,
     deleteAttachment,
   };
 };

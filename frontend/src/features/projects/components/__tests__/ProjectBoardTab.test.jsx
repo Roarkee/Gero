@@ -9,13 +9,17 @@ import userEvent from "@testing-library/user-event";
 
 // ── Mocks ────────────────────────────────────────────────────────────────────
 
-vi.mock("../hooks/useTasks", () => ({
+vi.mock("../../hooks/useTasks", () => ({
   useTaskLists: () => ({
     createTaskList: { mutateAsync: vi.fn().mockResolvedValue({}), isPending: false },
   }),
   useTasks: () => ({
-    updateTask: { mutateAsync: vi.fn().mockResolvedValue({}) },
+    moveTasks: { mutateAsync: vi.fn().mockResolvedValue([]) },
   }),
+}));
+
+vi.mock("../TaskCard", () => ({
+  TaskCardPreview: () => null,
 }));
 
 vi.mock("../TaskDetailDrawer", () => ({
@@ -32,15 +36,18 @@ vi.mock("../TaskList", () => ({
 
 vi.mock("@dnd-kit/core", () => ({
   DndContext: ({ children }) => <div>{children}</div>,
+  DragOverlay: () => null,
   closestCorners: vi.fn(),
-  PointerSensor: class {},
+  KeyboardSensor: class {},
+  MouseSensor: class {},
+  TouchSensor: class {},
   useSensor: vi.fn(() => ({})),
   useSensors: vi.fn((...args) => args),
 }));
 
 vi.mock("@dnd-kit/sortable", () => ({
-  SortableContext: ({ children }) => <div>{children}</div>,
-  horizontalListSortingStrategy: vi.fn(),
+  arrayMove: vi.fn((items) => items),
+  sortableKeyboardCoordinates: vi.fn(),
 }));
 
 vi.mock("react-hot-toast", () => ({

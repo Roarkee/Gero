@@ -60,7 +60,7 @@ class DashboardAPIView(APIView):
         overdue_invoices_list = [{
             'id': inv.id,
             'invoice_number': inv.invoice_number,
-            'client_name': inv.client.name,
+            'client_name': inv.client.name if inv.client else inv.client_name,
             'amount_due': str(inv.total_amount - (inv.amount_paid or Decimal('0.00'))),
             'days_overdue': (today - inv.due_date).days if inv.due_date else 0
         } for inv in overdue_invoices_qs]
@@ -70,7 +70,7 @@ class DashboardAPIView(APIView):
         upcoming_deadlines_list = [{
             'id': proj.id,
             'project_name': proj.name,
-            'client_name': proj.client.name,
+            'client_name': proj.client.name if proj.client else None,
             'days_remaining': (proj.due_date.date() - today).days if proj.due_date else 0
         } for proj in upcoming_projects_qs]
 

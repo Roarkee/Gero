@@ -2,6 +2,7 @@ from rest_framework import viewsets, permissions, filters, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 
 
 from .models import Client, ClientActivity
@@ -18,6 +19,9 @@ from .selectors import (
     get_pipeline_intelligence,
     get_revenue_intelligence
 )
+
+# Activity types a person can log by hand.
+MANUAL_ACTIVITY_TYPES = ('call', 'email', 'meeting', 'note')
 
 
 class ClientViewSet(viewsets.ModelViewSet):
@@ -57,12 +61,21 @@ class ClientViewSet(viewsets.ModelViewSet):
         if request.method == 'POST':
             from .services import ActivityLoggingService
             activity_type = request.data.get('activity_type')
-            description = request.data.get('description')
+            description = (request.data.get('description') or '').strip()
             metadata = request.data.get('metadata', {})
-            
+
             if not activity_type or not description:
                 return Response({'error': 'activity_type and description are required'}, status=status.HTTP_400_BAD_REQUEST)
-                
+            # People log contact and notes; the other types are written by the system
+            # (status changes, invoices, projects), so they can't be posted by hand.
+            if activity_type not in MANUAL_ACTIVITY_TYPES:
+                return Response(
+                    {'activity_type': f"Choose one of: {', '.join(MANUAL_ACTIVITY_TYPES)}."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if not isinstance(metadata, dict):
+                metadata = {}
+
             activity = ActivityLoggingService.log_activity(
                 client=client,
                 user=request.user,
@@ -91,8 +104,10 @@ class ClientViewSet(viewsets.ModelViewSet):
         
         client = self.get_object()
         next_followup_at = request.data.get('next_followup_at')
-        followup_type = request.data.get('type', 'follow_up_scheduled')
-        note = request.data.get('note', '')
+        # How you plan to get in touch. Kept as a detail of the follow-up: logging
+        # it as a call or email would count as contact today.
+        channel = request.data.get('type')
+        note = (request.data.get('note') or '').strip()
 
         if not next_followup_at:
             return Response({'error': 'next_followup_at is required'}, status=status.HTTP_400_BAD_REQUEST)
@@ -102,39 +117,46 @@ class ClientViewSet(viewsets.ModelViewSet):
         if dt is None:
             return Response({"error": "Invalid datetime format"},
                 status=status.HTTP_400_BAD_REQUEST)
-        # Update client
-        client.next_followup_at = dt
-        client.save(update_fields=['next_followup_at'])
+        if timezone.is_naive(dt):
+            dt = timezone.make_aware(dt)
 
-        # Log Activity
+        # Saving recalculates health and attention (see signals), so keep those too.
+        client.next_followup_at = dt
+        client.save(update_fields=['next_followup_at', 'health_score', 'health_label', 'attention_required'])
+
+        metadata = {'followup_at': dt.isoformat()}
+        if channel in ('call', 'email', 'meeting'):
+            metadata['channel'] = channel
+        if note:
+            metadata['note'] = note
         ActivityLoggingService.log_activity(
             client=client,
             user=request.user,
-            activity_type=followup_type,
-            description=f"Scheduled follow-up for {next_followup_at}",
-            metadata={'note': note} if note else {}
+            activity_type='follow_up_scheduled',
+            description=f"Follow-up set for {timezone.localtime(dt):%d %b %Y, %H:%M}.",
+            metadata=metadata,
         )
 
-        return Response({'status': 'success', 'next_followup_at': next_followup_at})
+        return Response({'status': 'success', 'next_followup_at': dt.isoformat()})
 
     @action(detail=True, methods=['post'])
     def dismiss_attention(self, request, pk=None):
-        """Resolves attention items by updating last_contacted_at and clearing next_followup_at."""
-        from django.utils import timezone
-        
+        """Marks a client as handled: counts as contact today and clears the follow-up."""
         client = self.get_object()
         client.last_contacted_at = timezone.now()
         client.next_followup_at = None
-        client.attention_required = False
-        client.save(update_fields=['last_contacted_at', 'next_followup_at', 'attention_required'])
-        
-        # Log this explicitly so there is a record
+        client.save(update_fields=[
+            'last_contacted_at', 'next_followup_at', 'health_score', 'health_label', 'attention_required',
+        ])
+
+        # Logged as a note, not a meeting: no meeting happened.
         from .services import ActivityLoggingService
         ActivityLoggingService.log_activity(
             client=client,
             user=request.user,
-            activity_type='meeting',  # using meeting or call just to act as contact
-            description="Attention manually resolved by user."
+            activity_type='note',
+            description="Marked as handled.",
+            metadata={'handled': True},
         )
         
         return Response({'status': 'success', 'message': 'Attention resolved.'})

@@ -6,8 +6,8 @@ import { useClients, useCreateClient } from "../../api/queries/useClients";
 import { Button, Field, Modal, Select, Spinner, inputClass, textareaClass } from "@/components/app";
 
 // A project needs a client: the dashboard and invoices read the client's name.
-export default function CreateProjectModal({ isOpen, onClose }) {
-  const [formData, setFormData] = useState({ name: "", description: "", client: "" });
+export default function CreateProjectModal({ isOpen, onClose, defaultClientId = "" }) {
+  const [formData, setFormData] = useState({ name: "", description: "", client: defaultClientId });
   const [isCreatingClient, setIsCreatingClient] = useState(false);
   const [clientData, setClientData] = useState({ name: "", email: "", company_name: "" });
 
@@ -23,7 +23,7 @@ export default function CreateProjectModal({ isOpen, onClose }) {
     try {
       await createProject({ ...formData, name: formData.name.trim() });
       toast.success("Project created");
-      setFormData({ name: "", description: "", client: "" });
+      setFormData({ name: "", description: "", client: defaultClientId });
       onClose();
     } catch (error) {
       console.error(error);

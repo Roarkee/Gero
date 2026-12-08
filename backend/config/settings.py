@@ -218,6 +218,10 @@ CELERY_TIMEZONE = "UTC"
 
 from celery.schedules import crontab
 CELERY_BEAT_SCHEDULE = {
+    'mark_overdue_invoices': {
+        'task': 'invoices.tasks.mark_overdue_invoices',
+        'schedule': crontab(hour=23, minute=55),
+    },
     'notify_invoice_overdue':{
         'task': 'notifications.tasks.notify_invoice_overdue',
         'schedule': crontab(hour=0, minute=0), 

@@ -26,7 +26,6 @@ import ClientsDashboard from "./features/clients/pages/ClientsDashboard";
 import ClientsList from "./features/clients/pages/ClientsList";
 import PipelineBoard from "./features/clients/pages/PipelineBoard";
 import ClientDetail from "./features/clients/pages/ClientDetail";
-import AttentionCenter from "./features/clients/pages/AttentionCenter";
 import FollowUpQueue from "./features/clients/pages/FollowUpQueue";
 import InvoicesLayout from "./features/invoices/InvoicesLayout";
 import InvoicesDashboard from "./features/invoices/pages/InvoicesDashboard";
@@ -117,7 +116,7 @@ function App() {
               <Route index element={<ClientsDashboard />} />
               <Route path="list" element={<ClientsList />} />
               <Route path="board" element={<PipelineBoard />} />
-              <Route path="attention" element={<AttentionCenter />} />
+              <Route path="attention" element={<Navigate to="/clients/follow-ups" replace />} />
               <Route path="follow-ups" element={<FollowUpQueue />} />
               <Route path=":id" element={<ClientDetail />} />
             </Route>
@@ -175,22 +174,30 @@ function App() {
         position="top-right"
         toastOptions={{
           duration: 3000,
+          // The app's night surfaces and Geist type.
           style: {
-            background: "#363636",
-            color: "#fff",
+            background: "#14141f",
+            color: "#fcfcfc",
+            border: "1px solid rgba(255,255,255,0.08)",
+            borderRadius: "12px",
+            boxShadow: "0 16px 40px -12px rgba(0,0,0,0.7)",
+            fontFamily: '"Geist", ui-sans-serif, system-ui, sans-serif',
+            fontSize: "14px",
+            lineHeight: "20px",
+            padding: "10px 14px",
           },
           success: {
             duration: 3000,
             iconTheme: {
-              primary: "#10b981",
-              secondary: "#fff",
+              primary: "#34d399",
+              secondary: "#0a0a13",
             },
           },
           error: {
             duration: 4000,
             iconTheme: {
-              primary: "#ef4444",
-              secondary: "#fff",
+              primary: "#f87171",
+              secondary: "#0a0a13",
             },
           },
         }}

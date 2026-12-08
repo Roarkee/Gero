@@ -2,6 +2,14 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import apiClient from "../client";
 import { API_ENDPOINTS } from "../endpoints";
 
+// An expense changes a project's costs, so its budget, profit and health
+// figures are refetched along with the expense lists.
+function refreshAfterExpense(queryClient) {
+  ["expenses", "projectBudget", "projectProfitability", "projectOverview", "projectHealth", "dashboard"].forEach((key) =>
+    queryClient.invalidateQueries({ queryKey: [key] }),
+  );
+}
+
 // Get expenses
 export const useExpenses = (projectId = null) => {
   return useQuery({
@@ -27,9 +35,7 @@ export const useCreateExpense = () => {
       return response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["expenses"] });
-      queryClient.invalidateQueries({ queryKey: ["project-profitability"] });
-      queryClient.invalidateQueries({ queryKey: ["project-budget"] });
+      refreshAfterExpense(queryClient);
     },
   });
 };
@@ -43,9 +49,7 @@ export const useDeleteExpense = () => {
       await apiClient.delete(API_ENDPOINTS.EXPENSE_DETAIL(id));
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["expenses"] });
-      queryClient.invalidateQueries({ queryKey: ["project-profitability"] });
-      queryClient.invalidateQueries({ queryKey: ["project-budget"] });
+      refreshAfterExpense(queryClient);
     },
   });
 };

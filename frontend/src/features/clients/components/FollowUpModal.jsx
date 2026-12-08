@@ -1,139 +1,191 @@
-import React, { useState } from "react";
-import { useScheduleFollowUp } from "../hooks/useClients";
-import { X, Calendar, MessageSquare } from "lucide-react";
+import { useEffect, useState } from "react";
+import { addDays, format, set as setTime } from "date-fns";
+import { CalendarClock } from "lucide-react";
+import { clsx } from "clsx";
 import toast from "react-hot-toast";
 
-export function FollowUpModal({ isOpen, onClose, client }) {
+import { useScheduleFollowUp, useUpdateClient } from "../hooks/useClients";
+import { CHANNELS, followUpInfo } from "../clientLook";
+import { Button, Field, Modal, Segmented, Spinner, focusRing, inputClass } from "@/components/app";
+
+// Quick picks, in days from today. Follow-ups default to 10:00.
+export const SOON = [
+  { days: 1, label: "Tomorrow" },
+  { days: 3, label: "In 3 days" },
+  { days: 7, label: "In a week" },
+  { days: 14, label: "In 2 weeks" },
+  { days: 30, label: "In a month" },
+];
+
+export const daysFromNow = (days, hour = 10) =>
+  setTime(addDays(new Date(), days), { hours: hour, minutes: 0, seconds: 0, milliseconds: 0 });
+
+export default function FollowUpModal({ open, onClose, client }) {
+  const schedule = useScheduleFollowUp();
+  const updateClient = useUpdateClient();
   const [date, setDate] = useState("");
-  const [time, setTime] = useState("");
-  const [type, setType] = useState("follow_up_scheduled");
+  const [time, setTimeValue] = useState("10:00");
+  const [channel, setChannel] = useState("");
   const [note, setNote] = useState("");
+  const [error, setError] = useState("");
 
-  const scheduleMutation = useScheduleFollowUp();
+  const current = followUpInfo(client?.next_followup_at);
 
-  if (!isOpen || !client) return null;
+  useEffect(() => {
+    if (!open) return;
+    const start = current && !current.late ? current.date : daysFromNow(3);
+    setDate(format(start, "yyyy-MM-dd"));
+    setTimeValue(format(start, "HH:mm"));
+    setChannel("");
+    setNote("");
+    setError("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, client?.id]);
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!date || !time) {
-      toast.error("Please select both date and time");
-      return;
-    }
+  if (!client) return null;
 
-    // Combine date and time to ISO string
-    const next_followup_at = new Date(`${date}T${time}`).toISOString();
-
-    scheduleMutation.mutate(
-      {
-        id: client.id,
-        next_followup_at,
-        type,
-        note,
-      },
-      {
-        onSuccess: () => {
-          toast.success("Follow-up scheduled!");
-          onClose();
-          // Reset form
-          setDate("");
-          setTime("");
-          setType("follow_up_scheduled");
-          setNote("");
-        },
-        onError: () => {
-          toast.error("Failed to schedule follow-up");
-        },
-      }
-    );
+  const pick = (days) => {
+    const d = daysFromNow(days);
+    setDate(format(d, "yyyy-MM-dd"));
+    setTimeValue("10:00");
+    setError("");
   };
 
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!date) return setError("Pick a day.");
+    const when = new Date(`${date}T${time || "10:00"}`);
+    if (Number.isNaN(when.getTime())) return setError("That date doesn't look right.");
+    if (when < new Date()) return setError("That time has already passed.");
+    try {
+      await schedule.mutateAsync({
+        id: client.id,
+        next_followup_at: when.toISOString(),
+        type: channel || undefined,
+        note: note.trim(),
+      });
+      toast.success(`Follow-up set for ${format(when, "EEE d MMM")}`);
+      onClose();
+    } catch {
+      toast.error("Couldn't set the follow-up");
+    }
+  };
+
+  const clear = async () => {
+    try {
+      await updateClient.mutateAsync({ id: client.id, next_followup_at: null });
+      toast.success("Follow-up cleared");
+      onClose();
+    } catch {
+      toast.error("Couldn't clear the follow-up");
+    }
+  };
+
+  const selectedDay = date ? format(new Date(`${date}T00:00`), "yyyy-MM-dd") : null;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/50 backdrop-blur-sm">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden">
-        <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
-          <h2 className="text-lg font-semibold text-gray-900 flex items-center">
-            <Calendar className="w-5 h-5 mr-2 text-emerald-600" />
-            Schedule Follow-up
-          </h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
-            <X className="w-5 h-5" />
-          </button>
+    <Modal
+      open={open}
+      onClose={onClose}
+      icon={CalendarClock}
+      title={current ? "Change the follow-up" : "Set a follow-up"}
+      description={
+        current
+          ? `With ${client.name}. Now ${current.late ? `${current.label}` : `set for ${current.full}`}.`
+          : `When to get back to ${client.name}. It shows on your follow-ups until you log the contact.`
+      }
+      footer={
+        <>
+          {current && (
+            <Button variant="danger-ghost" onClick={clear} disabled={updateClient.isPending} className="mr-auto">
+              Clear it
+            </Button>
+          )}
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit" form="followup-form" disabled={schedule.isPending}>
+            {schedule.isPending && <Spinner />}
+            Save
+          </Button>
+        </>
+      }
+    >
+      <form id="followup-form" onSubmit={submit} className="space-y-[18px]">
+        <div className="flex flex-wrap gap-[6px]" role="group" aria-label="Quick picks">
+          {SOON.map((s) => {
+            const on = selectedDay === format(daysFromNow(s.days), "yyyy-MM-dd");
+            return (
+              <button
+                key={s.days}
+                type="button"
+                aria-pressed={on}
+                onClick={() => pick(s.days)}
+                className={clsx(
+                  "h-[32px] rounded-full px-[12px] text-[13px] font-medium transition-colors",
+                  on ? "bg-white/[0.12] text-night-50" : "bg-white/[0.04] text-night-300 hover:bg-white/[0.08] hover:text-night-50",
+                  focusRing,
+                )}
+              >
+                {s.label}
+              </button>
+            );
+          })}
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          <div className="bg-emerald-50 text-emerald-800 p-3 rounded-lg text-sm mb-4">
-            Scheduling for: <span className="font-bold">{client.name}</span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
-              <input
-                type="date"
-                required
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Time</label>
-              <input
-                type="time"
-                required
-                value={time}
-                onChange={(e) => setTime(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500 text-sm"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
-            <select
-              value={type}
-              onChange={(e) => setType(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500 text-sm"
-            >
-              <option value="follow_up_scheduled">General Follow-up</option>
-              <option value="email">Email</option>
-              <option value="call">Call</option>
-              <option value="meeting">Meeting</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
-              <MessageSquare className="w-4 h-4 mr-1 text-gray-400" />
-              Note / Agenda
-            </label>
-            <textarea
-              rows="3"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="What needs to be discussed?"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500 text-sm resize-none"
+        <div className="grid grid-cols-[1fr_120px] gap-[10px]">
+          <Field label="Day" htmlFor="followup-date">
+            <input
+              id="followup-date"
+              type="date"
+              value={date}
+              min={format(new Date(), "yyyy-MM-dd")}
+              onChange={(e) => {
+                setDate(e.target.value);
+                setError("");
+              }}
+              className={inputClass}
             />
-          </div>
+          </Field>
+          <Field label="Time" htmlFor="followup-time">
+            <input
+              id="followup-time"
+              type="time"
+              value={time}
+              onChange={(e) => {
+                setTimeValue(e.target.value);
+                setError("");
+              }}
+              className={inputClass}
+            />
+          </Field>
+        </div>
+        {error && (
+          <p role="alert" className="-mt-[8px] text-[12.5px] text-[#fca5a5]">
+            {error}
+          </p>
+        )}
 
-          <div className="pt-4 flex justify-end gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={scheduleMutation.isPending}
-              className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50 flex items-center"
-            >
-              {scheduleMutation.isPending ? "Scheduling..." : "Schedule"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <Field label="How">
+          <Segmented
+            label="How you'll get in touch"
+            value={channel}
+            onChange={setChannel}
+            options={[{ value: "", label: "Any way" }, ...CHANNELS]}
+          />
+        </Field>
+
+        <Field label="About" htmlFor="followup-note">
+          <input
+            id="followup-note"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            maxLength={300}
+            placeholder="Ask if they've read the proposal"
+            className={inputClass}
+          />
+        </Field>
+      </form>
+    </Modal>
   );
 }

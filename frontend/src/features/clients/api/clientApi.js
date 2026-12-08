@@ -1,64 +1,78 @@
 import apiClient from "../../../api/client";
 import { API_ENDPOINTS } from "../../../api/endpoints";
 
-export const fetchClients = async (params = {}) => {
-  const response = await apiClient.get(API_ENDPOINTS.CLIENTS, { params });
-  return response.data.results || response.data || [];
+// The clients endpoint is paginated (20 a page). Pages that group or count
+// clients need all of them, so follow `next` until the end.
+export const fetchClients = async () => {
+  const all = [];
+  let url = API_ENDPOINTS.CLIENTS;
+  while (url) {
+    const { data } = await apiClient.get(url);
+    if (Array.isArray(data)) return data;
+    all.push(...(data.results || []));
+    url = data.next;
+  }
+  return all;
 };
 
 export const fetchClientDetail = async (id) => {
-  const response = await apiClient.get(API_ENDPOINTS.CLIENT_DETAIL(id));
-  return response.data;
+  const { data } = await apiClient.get(API_ENDPOINTS.CLIENT_DETAIL(id));
+  return data;
 };
 
 export const createClient = async (clientData) => {
-  const response = await apiClient.post(API_ENDPOINTS.CLIENTS, clientData);
-  return response.data;
+  const { data } = await apiClient.post(API_ENDPOINTS.CLIENTS, clientData);
+  return data;
 };
 
 export const updateClient = async ({ id, ...clientData }) => {
-  const response = await apiClient.patch(API_ENDPOINTS.CLIENT_DETAIL(id), clientData);
-  return response.data;
+  const { data } = await apiClient.patch(API_ENDPOINTS.CLIENT_DETAIL(id), clientData);
+  return data;
 };
 
 export const deleteClient = async (id) => {
-  const response = await apiClient.delete(API_ENDPOINTS.CLIENT_DETAIL(id));
-  return response.data;
+  const { data } = await apiClient.delete(API_ENDPOINTS.CLIENT_DETAIL(id));
+  return data;
 };
 
 export const fetchDashboardIntelligence = async () => {
-  const response = await apiClient.get(API_ENDPOINTS.CLIENT_DASHBOARD_INTELLIGENCE);
-  return response.data;
+  const { data } = await apiClient.get(API_ENDPOINTS.CLIENT_DASHBOARD_INTELLIGENCE);
+  return data;
 };
 
 export const fetchClientIntelligence = async (id) => {
-  const response = await apiClient.get(API_ENDPOINTS.CLIENT_DETAIL_INTELLIGENCE(id));
-  return response.data;
+  const { data } = await apiClient.get(API_ENDPOINTS.CLIENT_DETAIL_INTELLIGENCE(id));
+  return data;
 };
 
+// One page of a client's history, newest first.
 export const fetchClientActivities = async ({ id, page = 1 }) => {
-  const response = await apiClient.get(API_ENDPOINTS.CLIENT_ACTIVITIES(id), {
-    params: { page },
-  });
-  return response.data.results || response.data || [];
+  const { data } = await apiClient.get(API_ENDPOINTS.CLIENT_ACTIVITIES(id), { params: { page } });
+  if (Array.isArray(data)) return { results: data, next: null };
+  return { results: data.results || [], next: data.next ? page + 1 : null };
 };
 
-export const createClientActivity = async ({ id, ...data }) => {
-  const response = await apiClient.post(API_ENDPOINTS.CLIENT_ACTIVITIES(id), data);
-  return response.data;
+export const createClientActivity = async ({ id, ...body }) => {
+  const { data } = await apiClient.post(API_ENDPOINTS.CLIENT_ACTIVITIES(id), body);
+  return data;
 };
 
-export const scheduleFollowUp = async ({ id, ...data }) => {
-  const response = await apiClient.post(`${API_ENDPOINTS.CLIENT_DETAIL(id)}schedule_followup/`, data);
-  return response.data;
+export const scheduleFollowUp = async ({ id, ...body }) => {
+  const { data } = await apiClient.post(`${API_ENDPOINTS.CLIENT_DETAIL(id)}schedule_followup/`, body);
+  return data;
 };
 
 export const inviteClient = async (id) => {
-  const response = await apiClient.post(API_ENDPOINTS.CLIENT_INVITE(id));
-  return response.data;
+  const { data } = await apiClient.post(API_ENDPOINTS.CLIENT_INVITE(id));
+  return data;
 };
 
 export const dismissAttention = async (id) => {
-  const response = await apiClient.post(API_ENDPOINTS.CLIENT_DISMISS_ATTENTION(id));
-  return response.data;
+  const { data } = await apiClient.post(API_ENDPOINTS.CLIENT_DISMISS_ATTENTION(id));
+  return data;
+};
+
+export const fetchClientInvoices = async (id) => {
+  const { data } = await apiClient.get(API_ENDPOINTS.INVOICES, { params: { client: id } });
+  return Array.isArray(data) ? data : data.results || [];
 };

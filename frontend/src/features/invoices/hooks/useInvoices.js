@@ -1,135 +1,107 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { invoicesApi } from "../api/invoices.api";
 
-export const useInvoices = (params = {}) => {
+// Every invoice query starts with "invoices", so one invalidation refreshes
+// the list, each invoice, payments and unbilled time.
+export const invoiceKeys = {
+  all: ["invoices"],
+  list: () => ["invoices", "list"],
+  detail: (id) => ["invoices", "detail", String(id)],
+  payments: () => ["invoices", "payments"],
+  unbilled: (id) => ["invoices", "unbilled", String(id)],
+};
+
+// Invoices feed the client pages (what they owe and have paid), the home
+// dashboard and project time (billed or not).
+function refresh(queryClient) {
+  queryClient.invalidateQueries({ queryKey: invoiceKeys.all });
+  queryClient.invalidateQueries({ queryKey: ["clients"] });
+  queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+}
+
+function refreshTime(queryClient) {
+  queryClient.invalidateQueries({ queryKey: ["project"] });
+  queryClient.invalidateQueries({ queryKey: ["projects"] });
+}
+
+// ── Queries ──────────────────────────────────────────────────────────────────
+
+export const useInvoices = () =>
+  useQuery({ queryKey: invoiceKeys.list(), queryFn: () => invoicesApi.getInvoices() });
+
+export const useInvoice = (id) =>
+  useQuery({ queryKey: invoiceKeys.detail(id), queryFn: () => invoicesApi.getInvoice(id), enabled: !!id });
+
+export const usePayments = () => useQuery({ queryKey: invoiceKeys.payments(), queryFn: invoicesApi.getPayments });
+
+export const useUnbilledTime = (id, enabled = true) =>
+  useQuery({
+    queryKey: invoiceKeys.unbilled(id),
+    queryFn: () => invoicesApi.getUnbilledTime(id),
+    enabled: !!id && enabled,
+    staleTime: 0,
+  });
+
+// ── Mutations ────────────────────────────────────────────────────────────────
+
+export const useCreateInvoice = () => {
   const queryClient = useQueryClient();
+  return useMutation({ mutationFn: invoicesApi.createInvoice, onSuccess: () => refresh(queryClient) });
+};
 
-  const invoicesQuery = useQuery({
-    queryKey: ["invoices", params],
-    queryFn: () => invoicesApi.getInvoices(params),
-  });
-
-  const createInvoice = useMutation({
-    mutationFn: invoicesApi.createInvoice,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["invoices"] });
-    },
-  });
-
-  const updateInvoice = useMutation({
+export const useUpdateInvoice = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
     mutationFn: invoicesApi.updateInvoice,
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["invoices"] });
-      // id from URL params is a string; data.id is an integer — coerce to match
-      queryClient.invalidateQueries({ queryKey: ["invoice", String(data.id)] });
+    onSuccess: (invoice) => {
+      queryClient.setQueryData(invoiceKeys.detail(invoice.id), invoice);
+      refresh(queryClient);
+      refreshTime(queryClient);
     },
   });
+};
 
-  const deleteInvoice = useMutation({
+export const useDeleteInvoice = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
     mutationFn: invoicesApi.deleteInvoice,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["invoices"] });
+    onSuccess: (_data, id) => {
+      queryClient.removeQueries({ queryKey: invoiceKeys.detail(id) });
+      refresh(queryClient);
+      refreshTime(queryClient);
     },
   });
-
-  return {
-    invoicesQuery,
-    createInvoice,
-    updateInvoice,
-    deleteInvoice,
-  };
 };
 
-export const useInvoice = (id) => {
+// send · markSent · sendReminder · cancelInvoice · duplicateInvoice
+export const useInvoiceAction = (action) => {
   const queryClient = useQueryClient();
-
-  const invoiceQuery = useQuery({
-    queryKey: ["invoice", id],
-    queryFn: () => invoicesApi.getInvoice(id),
-    enabled: !!id,
-  });
-
-  const generateFromTime = useMutation({
-    mutationFn: () => invoicesApi.generateFromTime(id),
+  return useMutation({
+    mutationFn: (id) => invoicesApi[action](id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["invoice", String(id)] });
-      queryClient.invalidateQueries({ queryKey: ["invoiceItems"] });
-      queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      refresh(queryClient);
+      if (action === "cancelInvoice") refreshTime(queryClient);
     },
   });
-
-  const sendInvoice = useMutation({
-    mutationFn: () => invoicesApi.sendInvoice(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["invoice", String(id)] });
-      queryClient.invalidateQueries({ queryKey: ["invoices"] });
-    },
-  });
-
-  const cancelInvoice = useMutation({
-    mutationFn: () => invoicesApi.cancelInvoice(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["invoice", String(id)] });
-      queryClient.invalidateQueries({ queryKey: ["invoices"] });
-    },
-  });
-
-  const duplicateInvoice = useMutation({
-    mutationFn: () => invoicesApi.duplicateInvoice(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["invoices"] });
-    },
-  });
-
-  const markViewed = useMutation({
-    mutationFn: () => invoicesApi.markViewed(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["invoice", String(id)] });
-      queryClient.invalidateQueries({ queryKey: ["invoices"] });
-    },
-  });
-
-  const resendInvoice = useMutation({
-    mutationFn: () => invoicesApi.resendInvoice(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["invoice", String(id)] });
-    },
-  });
-
-  return {
-    invoiceQuery,
-    generateFromTime,
-    sendInvoice,
-    cancelInvoice,
-    duplicateInvoice,
-    markViewed,
-    resendInvoice,
-  };
 };
 
-export const useInvoiceDashboard = () => {
-  const dashboardQuery = useQuery({
-    queryKey: ["invoiceDashboard"],
-    queryFn: invoicesApi.getDashboardStats,
-  });
-
-  return {
-    dashboardQuery,
-  };
-};
-
-export const useInvoicePayment = () => {
+export const useAddTime = () => {
   const queryClient = useQueryClient();
-
-  const createPayment = useMutation({
-    mutationFn: invoicesApi.createInvoicePayment,
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["invoice", String(variables.invoice)] });
-      queryClient.invalidateQueries({ queryKey: ["invoices"] });
+  return useMutation({
+    mutationFn: invoicesApi.addTime,
+    onSuccess: () => {
+      refresh(queryClient);
+      refreshTime(queryClient);
     },
   });
+};
 
-  return {
-    createPayment,
-  };
+export const useRecordPayment = () => {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn: invoicesApi.recordPayment, onSuccess: () => refresh(queryClient) });
+};
+
+export const useRemovePayment = () => {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn: invoicesApi.removePayment, onSuccess: () => refresh(queryClient) });
 };

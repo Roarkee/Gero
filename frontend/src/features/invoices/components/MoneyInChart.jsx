@@ -1,0 +1,100 @@
+import { useMemo } from "react";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { BarChart3 } from "lucide-react";
+import { format, startOfMonth, subMonths } from "date-fns";
+
+import { toDay } from "../invoiceLook";
+import { compactNumber, formatMoney, plural, toNumber } from "@/components/app";
+
+const AXIS_TICK = { fill: "#8a8a99", fontSize: 12, fontFamily: "Geist, Inter, sans-serif" };
+const BAR = "#6199f6";
+
+// Payments added up by the month they came in, oldest first, the current month last.
+export function moneyInByMonth(payments = [], count = 6) {
+  const now = new Date();
+  const months = Array.from({ length: count }, (_, i) => {
+    const start = startOfMonth(subMonths(now, count - 1 - i));
+    return { key: format(start, "yyyy-MM"), label: format(start, "MMM"), full: format(start, "MMMM yyyy"), amount: 0, count: 0 };
+  });
+  const byKey = Object.fromEntries(months.map((m) => [m.key, m]));
+  payments.forEach((p) => {
+    const d = toDay(p.payment_date);
+    const month = d && byKey[format(d, "yyyy-MM")];
+    if (month) {
+      month.amount += toNumber(p.amount);
+      month.count += 1;
+    }
+  });
+  return months;
+}
+
+function ChartTooltip({ active, payload }) {
+  if (!active || !payload?.length) return null;
+  const row = payload[0].payload;
+  return (
+    <div className="min-w-[150px] rounded-[12px] border border-white/10 bg-night-950/95 px-[12px] py-[10px] font-brand shadow-[0_16px_40px_-12px_rgba(0,0,0,0.8)] backdrop-blur">
+      <p className="text-[12px] text-night-400">{row.full}</p>
+      <p className="mt-[4px] text-[14px] font-semibold tabular-nums text-night-50">{formatMoney(row.amount)}</p>
+      <p className="text-[12px] text-night-400">{row.count ? plural(row.count, "payment") : "No payments"}</p>
+    </div>
+  );
+}
+
+export default function MoneyInChart({ payments, count = 6, height = 240 }) {
+  const data = useMemo(() => moneyInByMonth(payments, count), [payments, count]);
+  const hasData = data.some((m) => m.amount > 0);
+
+  return (
+    <>
+      <div className="relative min-w-0" style={{ height }}>
+        <div className="absolute inset-0" aria-hidden="true">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={data} barCategoryGap="28%" margin={{ top: 4, right: 0, bottom: 0, left: -8 }}>
+              <CartesianGrid vertical={false} stroke="rgba(255,255,255,0.06)" />
+              <XAxis dataKey="label" axisLine={false} tickLine={false} tick={AXIS_TICK} dy={8} interval={0} />
+              <YAxis
+                axisLine={false}
+                tickLine={false}
+                tick={AXIS_TICK}
+                tickFormatter={compactNumber}
+                width={44}
+                allowDecimals={false}
+                domain={hasData ? [0, "auto"] : [0, 1000]}
+              />
+              {hasData && <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(255,255,255,0.04)", radius: 8 }} />}
+              <Bar dataKey="amount" name="Money in" fill={BAR} maxBarSize={28} radius={[4, 4, 0, 0]} animationDuration={700} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        {!hasData && (
+          <div className="absolute inset-x-0 top-[34%] flex justify-center px-[16px]">
+            <p className="flex items-center gap-[8px] rounded-full border border-white/[0.08] bg-night-800/90 px-[14px] py-[8px] text-center text-[13px] text-night-300 backdrop-blur">
+              <BarChart3 className="h-[15px] w-[15px] shrink-0 text-night-400" aria-hidden="true" />
+              Payments you record show up here
+            </p>
+          </div>
+        )}
+      </div>
+
+      <table className="sr-only">
+        <caption>Money received each month</caption>
+        <thead>
+          <tr>
+            <th scope="col">Month</th>
+            <th scope="col">Received</th>
+            <th scope="col">Payments</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.map((m) => (
+            <tr key={m.key}>
+              <th scope="row">{m.full}</th>
+              <td>{formatMoney(m.amount)}</td>
+              <td>{m.count}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  );
+}

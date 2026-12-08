@@ -90,10 +90,27 @@ function ProjectTable({ projects }) {
             return (
               <tr key={project.id} className="group transition-colors hover:bg-white/[0.025]">
                 <td className="px-[20px] py-[14px]">
-                  <Link to={`/projects/${project.id}`} className={clsx("block rounded-[6px]", focusRing)}>
-                    <span className="block text-[14.5px] font-medium text-night-50 group-hover:underline">{project.name}</span>
-                    <span className="mt-[2px] block text-[12.5px] text-night-400">{project.client_name || "No client"}</span>
-                  </Link>
+                  <div className="flex items-start justify-between gap-[12px]">
+                    <Link to={`/projects/${project.id}`} className={clsx("block min-w-0 rounded-[6px]", focusRing)}>
+                      <span className="block text-[14.5px] font-medium text-night-50 group-hover:underline">{project.name}</span>
+                      <span className="mt-[2px] block text-[12.5px] text-night-400">
+                        {project.client_name || "No client"}
+                        {/* Narrow screens hide the Due column, so the date rides here. */}
+                        {info.due && (
+                          <span className="md:hidden">
+                            {" · "}
+                            <DueLabel info={info} />
+                          </span>
+                        )}
+                      </span>
+                    </Link>
+                    <div className="flex shrink-0 flex-col items-end gap-[6px] sm:hidden">
+                      <Pill tone={info.status.tone} dot>
+                        {info.status.label}
+                      </Pill>
+                      <span className="text-[12.5px] tabular-nums text-night-300">{info.progress}% done</span>
+                    </div>
+                  </div>
                 </td>
                 <td className="hidden px-[12px] py-[14px] sm:table-cell">
                   <Pill tone={info.status.tone} dot>

@@ -1,61 +1,68 @@
-import React from "react";
-import { Outlet, NavLink } from "react-router-dom";
-import { Users, LayoutDashboard, Trello, AlertTriangle, Calendar } from "lucide-react";
-import clsx from "clsx";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { CalendarClock, Columns3, LayoutDashboard, Users } from "lucide-react";
+import { clsx } from "clsx";
+
+import { useClients } from "./hooks/useClients";
+import { focusRing } from "@/components/app";
+
+const TABS = [
+  { label: "Overview", to: "/clients", end: true, icon: LayoutDashboard },
+  { label: "All clients", to: "/clients/list", icon: Users },
+  { label: "Pipeline", to: "/clients/board", icon: Columns3 },
+  { label: "Follow-ups", to: "/clients/follow-ups", icon: CalendarClock, badge: "attention" },
+];
 
 export default function ClientsLayout() {
-  const navItems = [
-    { name: "Dashboard", to: "/clients", end: true, icon: LayoutDashboard },
-    { name: "Clients List", to: "/clients/list", icon: Users },
-    { name: "Pipeline", to: "/clients/board", icon: Trello },
-    { name: "Attention Center", to: "/clients/attention", icon: AlertTriangle },
-    { name: "Follow-ups", to: "/clients/follow-ups", icon: Calendar },
-  ];
+  const { pathname } = useLocation();
+  const { data: clients } = useClients();
+  const path = pathname.replace(/\/$/, "") || "/";
+  // A client's own page has its own header; the section tabs are for the lists.
+  const onSection = TABS.some((t) => t.to === path);
+  const needYou = (clients || []).filter((c) => c.attention_required).length;
 
   return (
-    // h-full fills the overflow:hidden main. flex-col stacks nav + content.
-    <div className="h-full flex flex-col bg-gray-50/50">
-      {/* Nav bar — flex-shrink-0 so it never collapses */}
-      <div className="flex-shrink-0 bg-white border-b border-gray-200 z-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <nav className="flex space-x-8 overflow-x-auto" aria-label="Tabs">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <NavLink
-                  key={item.name}
-                  to={item.to}
-                  end={item.end}
-                  className={({ isActive }) =>
-                    clsx(
-                      "group inline-flex items-center py-4 px-1 border-b-2 font-medium text-sm whitespace-nowrap transition-colors",
-                      isActive
-                        ? "border-[#3498DB] text-[#3498DB]"
-                        : "border-transparent text-[#7F8C8D] hover:text-[#2C3E50] hover:border-gray-300"
-                    )
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      <Icon
-                        className={clsx(
-                          "mr-2 h-4 w-4",
-                          isActive ? "text-[#3498DB]" : "text-[#7F8C8D] group-hover:text-[#2C3E50]"
-                        )}
-                        aria-hidden="true"
-                      />
-                      {item.name}
-                    </>
-                  )}
-                </NavLink>
-              );
-            })}
+    <div className="flex h-full flex-col bg-night-900 font-brand">
+      {onSection && (
+        <div className="shrink-0 border-b border-white/[0.06]">
+          <nav
+            aria-label="Clients"
+            className="relative mx-auto flex w-full max-w-[1320px] gap-[2px] overflow-x-auto px-[12px] [scrollbar-width:none] sm:px-[20px] lg:px-[36px]"
+          >
+            {TABS.map(({ label, to, end, icon: Icon, badge }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                className={({ isActive }) =>
+                  clsx(
+                    "relative inline-flex h-[48px] shrink-0 items-center gap-[8px] rounded-t-[8px] px-[12px] text-[14px] font-medium transition-colors",
+                    isActive ? "text-night-50" : "text-night-400 hover:text-night-50",
+                    focusRing,
+                  )
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <Icon className={clsx("h-[16px] w-[16px]", isActive ? "text-accent" : "text-night-400")} aria-hidden="true" />
+                    {label}
+                    {badge === "attention" && needYou > 0 && (
+                      <span className="grid h-[19px] min-w-[19px] place-items-center rounded-full bg-[#fbb315]/[0.16] px-[5px] text-[11.5px] font-semibold tabular-nums text-[#fcd34d]">
+                        {needYou}
+                        <span className="sr-only"> need you</span>
+                      </span>
+                    )}
+                    {isActive && (
+                      <span aria-hidden="true" className="absolute inset-x-[10px] bottom-0 h-[2px] rounded-full bg-accent" />
+                    )}
+                  </>
+                )}
+              </NavLink>
+            ))}
           </nav>
         </div>
-      </div>
+      )}
 
-      {/* Content area — flex-1 min-h-0 so it takes remaining height and scrolls */}
-      <div className="flex-1 min-h-0 overflow-y-auto">
+      <div className="min-h-0 flex-1">
         <Outlet />
       </div>
     </div>
