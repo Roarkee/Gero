@@ -4,6 +4,8 @@ from rest_framework.decorators import action
 from rest_framework.generics import get_object_or_404
 from rest_framework.parsers import MultiPartParser, FormParser
 from django.utils import timezone
+from django.db.models import Count, IntegerField, OuterRef, Q, Subquery, Sum
+from django.db.models.functions import Coalesce
 from rest_framework.filters import SearchFilter, OrderingFilter
 
 from projects.models import Project, Task, TaskList, Label, SubTask, TimeEntry, ProjectActivity, Attachment, RecurringTask
@@ -42,7 +44,18 @@ class ProjectViewSet(viewsets.ModelViewSet):
                 'labels'
             ).select_related('client')
         elif self.action == 'list':
-            qs = qs.select_related('client')
+            # Progress and hours for the projects list, in one query.
+            logged = (
+                TimeEntry.objects.filter(project=OuterRef('pk'))
+                .values('project')
+                .annotate(total=Sum('duration_minutes'))
+                .values('total')
+            )
+            qs = qs.select_related('client').annotate(
+                task_total=Count('task_lists__tasks', distinct=True),
+                task_done=Count('task_lists__tasks', filter=Q(task_lists__tasks__completed=True), distinct=True),
+                logged_minutes=Coalesce(Subquery(logged, output_field=IntegerField()), 0),
+            )
         return qs
 
     def get_serializer_class(self):

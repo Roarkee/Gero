@@ -1,90 +1,98 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Plus, FileText, Receipt, RefreshCw, AlertCircle } from "lucide-react";
+import { MotionConfig } from "framer-motion";
+import { format } from "date-fns";
+import { CircleAlert, FileText, Plus, Receipt, RefreshCw } from "lucide-react";
+import { clsx } from "clsx";
 
 import { useDashboard } from "../hooks/useDashboard";
 import { useAuthStore } from "@/store/authStore";
-
-import KpiGrid from "../components/KpiGrid";
-import TodaysFocus from "../components/TodaysFocus";
-import NeedsAttention from "../components/NeedsAttention";
-import FinancialCharts from "../components/FinancialCharts";
-import ProjectHealthTable from "../components/ProjectHealthTable";
-import RecentActivityFeed from "../components/RecentActivityFeed";
+import { RevealGroup, RevealItem } from "@/components/brand";
 import CreateProjectModal from "@/features/projects/CreateProjectModal";
 
-const DashboardSkeleton = () => (
-  <div className="p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-pulse">
-    <div className="flex justify-between items-center mb-8">
-      <div className="space-y-2">
-        <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded-lg w-64"></div>
-        <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-48"></div>
-      </div>
-      <div className="flex gap-2">
-        <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded-lg w-28"></div>
-        <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded-lg w-28"></div>
-      </div>
-    </div>
-    <div className="h-36 bg-gray-200 dark:bg-gray-700 rounded-2xl w-full"></div>
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      {[...Array(8)].map((_, i) => (
-        <div key={i} className="h-28 bg-gray-200 dark:bg-gray-700 rounded-xl"></div>
-      ))}
-    </div>
-    <div className="h-56 bg-gray-200 dark:bg-gray-700 rounded-xl"></div>
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div className="lg:col-span-2 h-80 bg-gray-200 dark:bg-gray-700 rounded-xl"></div>
-      <div className="h-80 bg-gray-200 dark:bg-gray-700 rounded-xl"></div>
-    </div>
-  </div>
+import EarningsCard from "../components/EarningsCard";
+import OwedCard from "../components/OwedCard";
+import StatStrip from "../components/StatStrip";
+import ProjectsCard from "../components/ProjectsCard";
+import ComingUpCard from "../components/ComingUpCard";
+import CashflowChart from "../components/CashflowChart";
+import ActivityCard from "../components/ActivityCard";
+import InvoiceStatusCard from "../components/InvoiceStatusCard";
+import DashboardSkeleton from "../components/DashboardSkeleton";
+import { focusRing, plural, relativeDay } from "../components/ui";
+
+const ghostButton = clsx(
+  "inline-flex h-[40px] items-center justify-center gap-[7px] whitespace-nowrap rounded-full border border-white/[0.1] bg-white/[0.03] px-[12px] sm:px-[16px] text-[14px] font-medium text-night-50 transition-colors hover:border-white/25 hover:bg-white/[0.07]",
+  focusRing,
 );
+
+const primaryButton = clsx(
+  "inline-flex h-[40px] items-center justify-center gap-[7px] whitespace-nowrap rounded-full bg-night-50 px-[12px] sm:px-[18px] text-[14px] font-medium text-night-900 shadow-lg shadow-black/30 transition-colors hover:bg-accent",
+  focusRing,
+);
+
+function greeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
+
+// One or two plain sentences about what needs attention first.
+function summaryOf({ overdue_invoices = [], tasks_due_soon = [] }) {
+  const sentences = [];
+  if (overdue_invoices.length) {
+    sentences.push(`${plural(overdue_invoices.length, "invoice")} ${overdue_invoices.length === 1 ? "is" : "are"} overdue.`);
+  }
+  const next = tasks_due_soon[0];
+  if (next) {
+    sentences.push(`Next up: ${next.task_title}, due ${relativeDay(next.due_date)}.`);
+  }
+  return sentences.join(" ") || "Nothing needs your attention right now.";
+}
+
+function Page({ children }) {
+  return (
+    <div className="h-full overflow-y-auto bg-night-900 font-brand text-night-50 antialiased">
+      <div className="mx-auto w-full max-w-[1320px] px-[16px] pb-[64px] pt-[24px] sm:px-[24px] sm:pt-[32px] lg:px-[40px] lg:pt-[36px]">
+        {children}
+      </div>
+    </div>
+  );
+}
 
 export default function Dashboard() {
   const { data, isLoading, isError, error, refetch, isRefetching } = useDashboard();
   const { user } = useAuthStore();
   const [isCreateProjectOpen, setIsCreateProjectOpen] = useState(false);
 
-  // Time-aware greeting
-  const getGreeting = () => {
-    const hour = new Date().getHours();
-    if (hour < 12) return "Good morning";
-    if (hour < 17) return "Good afternoon";
-    return "Good evening";
-  };
-
   if (isLoading) {
     return (
-      <div className="h-full overflow-y-auto bg-gray-50/50 dark:bg-[#0B0F19]">
+      <Page>
         <DashboardSkeleton />
-      </div>
+      </Page>
     );
   }
 
   if (isError || !data) {
     return (
-      <div className="h-full flex items-center justify-center p-6 bg-gray-50/50 dark:bg-[#0B0F19]">
-        <div className="bg-white dark:bg-gray-800 border border-rose-200 dark:border-rose-900/50 rounded-2xl p-8 max-w-md text-center shadow-sm">
-          <div className="w-12 h-12 bg-rose-50 dark:bg-rose-950/40 rounded-xl flex items-center justify-center mx-auto mb-4 text-rose-500">
-            <AlertCircle className="w-6 h-6" />
-          </div>
-          <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-2">
-            Failed to Load Dashboard
-          </h2>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mb-6">
-            {error?.message || "There was an issue connecting to the server. Please verify your connection and try again."}
+      <Page>
+        <div className="mx-auto mt-[10vh] max-w-[440px] rounded-[20px] border border-white/[0.08] bg-night-800 p-[32px] text-center">
+          <span className="mx-auto grid h-[48px] w-[48px] place-items-center rounded-full bg-[#fbb315]/10">
+            <CircleAlert className="h-[22px] w-[22px] text-[#fbb315]" aria-hidden="true" />
+          </span>
+          <h1 className="mt-[16px] text-[20px] font-semibold tracking-[-0.02em]">Your dashboard didn't load</h1>
+          <p className="mt-[8px] text-[14px] leading-[21px] text-night-300">
+            {error?.message || "We couldn't reach Gero. Check your connection and try again."}
           </p>
-          <button
-            onClick={() => refetch()}
-            className="inline-flex items-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg transition-colors shadow-sm"
-          >
-            <RefreshCw className="w-3.5 h-3.5 mr-2" />
-            Retry Connection
+          <button type="button" onClick={() => refetch()} className={clsx(primaryButton, "mt-[24px]")}>
+            <RefreshCw className={clsx("h-[15px] w-[15px]", isRefetching && "animate-spin")} aria-hidden="true" />
+            Try again
           </button>
         </div>
-      </div>
+      </Page>
     );
   }
-  console.log(data)
 
   const {
     kpis = {},
@@ -97,89 +105,85 @@ export default function Dashboard() {
     project_health = [],
   } = data;
 
+  const name = user?.first_name || user?.email?.split("@")[0] || "there";
+
   return (
-    <div className="h-full overflow-y-auto bg-gray-50/50 dark:bg-[#0B0F19] p-4 sm:p-6 lg:p-8 font-sans">
-      <div className="max-w-7xl mx-auto space-y-6 pb-12">
-        
-        {/* Executive Header */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-2">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">
-              {getGreeting()}, {user?.first_name || user?.username || "Freelancer"}
-            </h1>
-            <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
-              Here's a comprehensive overview of your active operations and performance.
-            </p>
-          </div>
+    <Page>
+      <MotionConfig reducedMotion="user">
+        <RevealGroup immediate stagger={0.06} className="space-y-[16px] xl:space-y-[20px]">
+          <RevealItem as="header" className="flex flex-col gap-[20px] pb-[12px] md:flex-row md:items-end md:justify-between">
+            <div className="min-w-0">
+              <p className="font-brand-mono text-[12px] font-medium uppercase tracking-[0.08em] text-accent">
+                {format(new Date(), "EEEE d MMMM")}
+              </p>
+              <h1 className="mt-[10px] text-[30px] font-semibold leading-[1.1] tracking-[-0.035em] sm:text-[38px]">
+                {greeting()}, {name}
+              </h1>
+              <p className="mt-[10px] text-[15px] leading-[22px] text-night-300">{summaryOf(data)}</p>
+            </div>
 
-          {/* Quick Action Buttons */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              onClick={() => refetch()}
-              title="Refresh data"
-              disabled={isRefetching}
-              className="p-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-white transition-colors shadow-sm"
-            >
-              <RefreshCw className={`w-4 h-4 ${isRefetching ? 'animate-spin text-indigo-500' : ''}`} />
-            </button>
+            <div className="grid grid-cols-3 gap-[8px] sm:flex sm:flex-wrap sm:items-center">
+              <button
+                type="button"
+                onClick={() => refetch()}
+                disabled={isRefetching}
+                title="Refresh"
+                className={clsx(
+                  "hidden h-[40px] w-[40px] place-items-center rounded-full border border-white/[0.1] text-night-300 transition-colors hover:border-white/25 hover:text-night-50 sm:grid",
+                  focusRing,
+                )}
+              >
+                <RefreshCw className={clsx("h-[16px] w-[16px]", isRefetching && "animate-spin")} aria-hidden="true" />
+                <span className="sr-only">Refresh</span>
+              </button>
+              <button type="button" onClick={() => setIsCreateProjectOpen(true)} className={ghostButton}>
+                <Plus className="h-[16px] w-[16px] text-night-300" aria-hidden="true" />
+                <span className="sm:hidden">Project</span>
+                <span className="hidden sm:inline">New project</span>
+              </button>
+              <Link to="/invoices" className={ghostButton}>
+                <FileText className="h-[16px] w-[16px] text-night-300" aria-hidden="true" />
+                <span className="sm:hidden">Invoice</span>
+                <span className="hidden sm:inline">New invoice</span>
+              </Link>
+              <Link to="/expenses/new" className={primaryButton}>
+                <Receipt className="h-[16px] w-[16px]" aria-hidden="true" />
+                <span className="sm:hidden">Expense</span>
+                <span className="hidden sm:inline">Log expense</span>
+              </Link>
+            </div>
+          </RevealItem>
 
-            <button
-              onClick={() => setIsCreateProjectOpen(true)}
-              className="inline-flex items-center px-3.5 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs font-semibold text-gray-800 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-750 transition-colors shadow-sm"
-            >
-              <Plus className="w-3.5 h-3.5 mr-1.5 text-indigo-600 dark:text-indigo-400" />
-              New Project
-            </button>
+          <RevealItem className="grid gap-[16px] xl:grid-cols-12 xl:gap-[20px]">
+            <EarningsCard kpis={kpis} months={financial_summary.revenue_vs_expenses} className="xl:col-span-7" />
+            <OwedCard kpis={kpis} overdueInvoices={overdue_invoices} className="xl:col-span-5" />
+          </RevealItem>
 
-            <Link
-              to="/invoices"
-              className="inline-flex items-center px-3.5 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs font-semibold text-gray-800 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-750 transition-colors shadow-sm"
-            >
-              <FileText className="w-3.5 h-3.5 mr-1.5 text-blue-600 dark:text-blue-400" />
-              New Invoice
-            </Link>
+          <RevealItem>
+            <StatStrip kpis={kpis} />
+          </RevealItem>
 
-            <Link
-              to="/expenses/new"
-              className="inline-flex items-center px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold transition-colors shadow-sm shadow-indigo-100 dark:shadow-none"
-            >
-              <Receipt className="w-3.5 h-3.5 mr-1.5" />
-              Log Expense
-            </Link>
-          </div>
-        </div>
+          <RevealItem className="grid gap-[16px] xl:grid-cols-12 xl:gap-[20px]">
+            <CashflowChart months={financial_summary.revenue_vs_expenses} className="xl:col-span-7" />
+            <InvoiceStatusCard breakdown={financial_summary.outstanding_invoice_breakdown} className="xl:col-span-5" />
+          </RevealItem>
 
-        {/* 1. Today's Executive Focus */}
-        <TodaysFocus
-          overdueInvoices={overdue_invoices}
-          tasksDueSoon={tasks_due_soon}
-          kpis={kpis}
-          clientsWaiting={clients_waiting_on_response}
-        />
+          <RevealItem className="grid gap-[16px] xl:grid-cols-12 xl:gap-[20px]">
+            <ProjectsCard
+              projects={project_health}
+              deadlines={upcoming_deadlines}
+              onNewProject={() => setIsCreateProjectOpen(true)}
+              className="xl:col-span-7"
+            />
+            <ComingUpCard tasks={tasks_due_soon} waitingOn={clients_waiting_on_response} className="xl:col-span-5" />
+          </RevealItem>
 
-        {/* 2. All 8 KPI Cards (including Monthly Revenue, Monthly Expenses, Hours Tracked) */}
-        <KpiGrid kpis={kpis} />
+          <RevealItem>
+            <ActivityCard activities={recent_activity} wide />
+          </RevealItem>
+        </RevealGroup>
+      </MotionConfig>
 
-        {/* 3. Needs Attention Quadrant (Overdue Invoices, Tasks Due Soon, Project Deadlines, Clients Waiting) */}
-        <NeedsAttention
-          overdueInvoices={overdue_invoices}
-          upcomingDeadlines={upcoming_deadlines}
-          tasksDueSoon={tasks_due_soon}
-          clientsWaiting={clients_waiting_on_response}
-        />
-
-        {/* 4. Financial Charts (6-Month Revenue vs. Expenses + Invoice Status Breakdown) */}
-        <FinancialCharts financialSummary={financial_summary} />
-
-        {/* 5. Project Health & Resource Allocation (Progress %, Budget Used %, Logged Hours) */}
-        <ProjectHealthTable projectHealth={project_health} />
-
-        {/* 6. Recent Activity Feed */}
-        <RecentActivityFeed activities={recent_activity} />
-
-      </div>
-
-      {/* New Project Modal */}
       <CreateProjectModal
         isOpen={isCreateProjectOpen}
         onClose={() => {
@@ -187,6 +191,6 @@ export default function Dashboard() {
           refetch();
         }}
       />
-    </div>
+    </Page>
   );
 }

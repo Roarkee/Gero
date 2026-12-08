@@ -417,10 +417,19 @@ class PushProposalToPortalView(APIView):
 
 class FreelancerPortalMessageView(APIView):
     """
-    Freelancer posts a message into a project's portal thread.
+    Freelancer reads and posts messages in a project's portal thread.
+    GET  /api/portal/projects/<project_pk>/freelancer-message/
     POST /api/portal/projects/<project_pk>/freelancer-message/
     """
     permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, project_pk):
+        if getattr(request.user, 'role', 'freelancer') != 'freelancer':
+            return Response({'detail': 'Forbidden.'}, status=status.HTTP_403_FORBIDDEN)
+
+        project = get_object_or_404(Project, pk=project_pk, user=request.user)
+        messages = PortalMessage.objects.filter(project=project).select_related('sender').order_by('created_at')
+        return Response(PortalMessageSerializer(messages, many=True, context={'request': request}).data)
 
     def post(self, request, project_pk):
         if getattr(request.user, 'role', 'freelancer') != 'freelancer':

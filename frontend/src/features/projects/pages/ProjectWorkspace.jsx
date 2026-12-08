@@ -1,24 +1,28 @@
-import React, { useState } from "react";
-import { useParams, Link, useSearchParams } from "react-router-dom";
-import { useProject } from "../hooks/useProjects";
-import { useProjects } from "../hooks/useProjects";
+import { useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
+import { differenceInCalendarDays, format } from "date-fns";
 import {
-  LayoutDashboard,
-  Trello,
-  ListTodo,
-  Clock,
-  DollarSign,
   Activity,
-  BarChart2,
-  Paperclip,
   ArrowLeft,
+  CalendarDays,
+  Check,
   ChevronDown,
-  Trash2,
-  AlertTriangle,
+  Clock,
+  Columns3,
+  Gauge,
+  LayoutDashboard,
+  ListChecks,
   MessageSquare,
+  Paperclip,
+  Trash2,
+  TriangleAlert,
+  Wallet,
 } from "lucide-react";
+import { clsx } from "clsx";
 import toast from "react-hot-toast";
 
+import { useProject, useProjects } from "../hooks/useProjects";
 import ProjectOverviewTab from "../components/ProjectOverviewTab";
 import ProjectBoardTab from "../components/ProjectBoardTab";
 import ProjectTasksTab from "../components/ProjectTasksTab";
@@ -28,83 +32,170 @@ import ProjectBudgetTab from "../components/ProjectBudgetTab";
 import ProjectIntelligenceTab from "../components/ProjectIntelligenceTab";
 import ProjectActivityTab from "../components/ProjectActivityTab";
 import ProjectFilesTab from "../components/ProjectFilesTab";
-import { getStatusConfig, STATUS_OPTIONS } from "../utils/projectStatus";
+import { STATUS_OPTIONS, dueText, getStatusConfig, statusPatch } from "../utils/projectStatus";
+import { Button, ButtonLink, EmptyState, Modal, Spinner, focusRing, formatMoney, menuItemClass, menuPanelClass } from "@/components/app";
+
+const TABS = [
+  { id: "overview", label: "Overview", icon: LayoutDashboard, component: ProjectOverviewTab },
+  { id: "board", label: "Board", icon: Columns3, component: ProjectBoardTab },
+  { id: "tasks", label: "Tasks", icon: ListChecks, component: ProjectTasksTab },
+  { id: "time", label: "Time", icon: Clock, component: ProjectTimeTrackingTab },
+  { id: "budget", label: "Budget", icon: Wallet, component: ProjectBudgetTab },
+  { id: "messages", label: "Messages", icon: MessageSquare, component: ProjectMessagesTab },
+  { id: "files", label: "Files", icon: Paperclip, component: ProjectFilesTab },
+  { id: "intelligence", label: "Insights", icon: Gauge, component: ProjectIntelligenceTab },
+  { id: "activity", label: "Activity", icon: Activity, component: ProjectActivityTab },
+];
+
+const dotColors = { good: "#34d399", warning: "#fbb315", accent: "#6199f6", danger: "#f87171", neutral: "#8a8a99" };
+
+function StatusMenu({ project }) {
+  const { updateProject } = useProjects();
+  const [isUpdating, setIsUpdating] = useState(false);
+  const current = getStatusConfig(project);
+
+  const change = async (value) => {
+    if (value === project.status) return;
+    setIsUpdating(true);
+    try {
+      await updateProject.mutateAsync({ id: project.id, ...statusPatch(value) });
+      toast.success(`Marked ${getStatusConfig({ status: value }).label.toLowerCase()}`);
+    } catch {
+      toast.error("Couldn't change the status");
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  return (
+    <Menu as="div" className="relative">
+      <MenuButton
+        disabled={isUpdating}
+        className={clsx(
+          "inline-flex h-[30px] items-center gap-[7px] rounded-full border border-white/[0.1] bg-white/[0.03] pl-[10px] pr-[8px] text-[13px] font-medium text-night-50 transition-colors hover:border-white/25 disabled:opacity-60",
+          focusRing,
+        )}
+      >
+        {isUpdating ? (
+          <Spinner className="h-[10px] w-[10px]" />
+        ) : (
+          <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full" style={{ background: dotColors[current.tone] }} />
+        )}
+        {current.label}
+        <ChevronDown className="h-[14px] w-[14px] text-night-400" aria-hidden="true" />
+        <span className="sr-only">, change status</span>
+      </MenuButton>
+      <MenuItems anchor="bottom start" className={clsx(menuPanelClass, "mt-[6px]")}>
+        {STATUS_OPTIONS.map((option) => {
+          const look = getStatusConfig({ status: option.value });
+          const selected = project.status === option.value;
+          return (
+            <MenuItem key={option.value}>
+              <button onClick={() => change(option.value)} className={menuItemClass}>
+                <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full" style={{ background: dotColors[look.tone] }} />
+                <span className={clsx("flex-1", selected && "text-night-50")}>{option.label}</span>
+                {selected && <Check className="h-[14px] w-[14px] text-accent" aria-hidden="true" />}
+              </button>
+            </MenuItem>
+          );
+        })}
+      </MenuItems>
+    </Menu>
+  );
+}
+
+function Facts({ project }) {
+  const open = project.status === "active" || project.status === "inactive";
+  const days = project.due_date ? differenceInCalendarDays(new Date(project.due_date), new Date()) : null;
+  const late = open && days !== null && days < 0;
+
+  let billing = null;
+  if (project.billing_type === "fixed" && project.fixed_price) billing = `Fixed price ${formatMoney(project.fixed_price, 0)}`;
+  else if (project.billing_type === "hourly" && project.hourly_rate) billing = `${formatMoney(project.hourly_rate, 0)} an hour`;
+  else if (project.billing_type === "retainer") billing = "Retainer";
+
+  return (
+    <div className="mt-[14px] flex flex-wrap items-center gap-x-[18px] gap-y-[8px] text-[13px] text-night-300">
+      <StatusMenu project={project} />
+      {project.due_date && (
+        <span className="inline-flex items-center gap-[6px]">
+          {late ? (
+            <TriangleAlert className="h-[14px] w-[14px] text-[#fbb315]" aria-hidden="true" />
+          ) : (
+            <CalendarDays className="h-[14px] w-[14px] text-night-400" aria-hidden="true" />
+          )}
+          <span className={clsx(late && "text-night-50")}>
+            {open && days !== null ? `${dueText(days)} · ` : "Due "}
+            {format(new Date(project.due_date), "d MMM yyyy")}
+          </span>
+        </span>
+      )}
+      {billing && (
+        <span className="inline-flex items-center gap-[6px]">
+          <Wallet className="h-[14px] w-[14px] text-night-400" aria-hidden="true" />
+          {billing}
+        </span>
+      )}
+    </div>
+  );
+}
 
 export default function ProjectWorkspace() {
   const { projectId } = useParams();
+  const navigate = useNavigate();
   const { projectQuery } = useProject(projectId);
   const { data: project, isLoading } = projectQuery;
-  const { updateProject } = useProjects();
+  const { deleteProject } = useProjects();
 
-  const [searchParams] = useSearchParams();
-  const [activeTab, setActiveTab] = useState(searchParams.get("tab") || "overview");
-
-  React.useEffect(() => {
-    const tabParam = searchParams.get("tab");
-    if (tabParam) setActiveTab(tabParam);
-  }, [searchParams]);
-  const [isStatusOpen, setIsStatusOpen] = useState(false);
-  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = TABS.some((t) => t.id === searchParams.get("tab")) ? searchParams.get("tab") : "overview";
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  
-  const { deleteProject } = useProjects();
+
+  const openTab = (id) => setSearchParams(id === "overview" ? {} : { tab: id }, { replace: true });
 
   if (isLoading) {
     return (
-      <div className="flex h-full items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
+      <div className="h-full bg-night-900 px-[16px] pt-[24px] sm:px-[24px] lg:px-[40px]">
+        <div className="motion-safe:animate-pulse space-y-[12px]">
+          <div className="h-[12px] w-[80px] rounded-full bg-white/[0.06]" />
+          <div className="h-[12px] w-[120px] rounded-full bg-white/[0.05]" />
+          <div className="h-[32px] w-[360px] max-w-full rounded-[10px] bg-white/[0.06]" />
+          <div className="h-[28px] w-[280px] max-w-full rounded-full bg-white/[0.04]" />
+        </div>
       </div>
     );
   }
 
   if (!project) {
-    return <div className="p-6 text-center text-gray-500">Project not found</div>;
+    return (
+      <div className="grid h-full place-items-center bg-night-900 font-brand">
+        <EmptyState
+          icon={TriangleAlert}
+          title="Project not found"
+          action={
+            <ButtonLink to="/projects" variant="secondary">
+              <ArrowLeft className="h-[16px] w-[16px]" aria-hidden="true" />
+              Back to projects
+            </ButtonLink>
+          }
+        >
+          It may have been deleted, or the link is wrong.
+        </EmptyState>
+      </div>
+    );
   }
 
-  const tabs = [
-    { id: "overview", label: "Overview", icon: LayoutDashboard, component: ProjectOverviewTab },
-    { id: "board", label: "Board", icon: Trello, component: ProjectBoardTab },
-    { id: "tasks", label: "Tasks", icon: ListTodo, component: ProjectTasksTab },
-    { id: "messages", label: "Messages", icon: MessageSquare, component: ProjectMessagesTab },
-    { id: "time", label: "Time Tracking", icon: Clock, component: ProjectTimeTrackingTab },
-    { id: "budget", label: "Budget", icon: DollarSign, component: ProjectBudgetTab },
-    { id: "intelligence", label: "Intelligence", icon: BarChart2, component: ProjectIntelligenceTab },
-    { id: "activity", label: "Activity", icon: Activity, component: ProjectActivityTab },
-    { id: "files", label: "Files", icon: Paperclip, component: ProjectFilesTab },
-  ];
-
-  const ActiveComponent = tabs.find((t) => t.id === activeTab)?.component || ProjectOverviewTab;
-
-  // Issue 2 fix: allow status changes via dropdown
-  const handleStatusChange = async (newStatus) => {
-    if (newStatus === project.status) {
-      setIsStatusOpen(false);
-      return;
-    }
-    setIsUpdatingStatus(true);
-    try {
-      await updateProject.mutateAsync({ id: project.id, status: newStatus });
-      toast.success(`Status updated to ${newStatus}`);
-    } catch (err) {
-      toast.error("Failed to update status");
-    } finally {
-      setIsUpdatingStatus(false);
-      setIsStatusOpen(false);
-    }
-  };
-
-  // Issue 6 fix: use real status config
-  const statusConfig = getStatusConfig(project);
+  const ActiveComponent = TABS.find((t) => t.id === activeTab)?.component || ProjectOverviewTab;
 
   const handleDeleteProject = async () => {
     setIsDeleting(true);
     try {
       await deleteProject.mutateAsync(project.id);
-      toast.success("Project deleted successfully");
-      // React Query will handle cache invalidation and navigation via useProjects hook (or we can navigate manually if needed)
+      toast.success("Project deleted");
+      navigate("/projects", { replace: true });
     } catch (err) {
-      toast.error(err?.response?.data?.detail || "Failed to delete project. Ensure no invoices are attached.");
+      toast.error(err?.response?.data?.detail || "Couldn't delete the project");
       setShowDeleteConfirm(false);
     } finally {
       setIsDeleting(false);
@@ -112,149 +203,93 @@ export default function ProjectWorkspace() {
   };
 
   return (
-    <div className="h-full flex flex-col bg-gray-50 dark:bg-gray-900 overflow-hidden">
-      {/* Header */}
-      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
-        <div className="px-6 pt-6">
-          <div className="flex items-center mb-4">
-            <Link to="/projects" className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 mr-4">
-              <ArrowLeft className="w-5 h-5" />
-            </Link>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+    <div className="flex h-full flex-col overflow-hidden bg-night-900 font-brand text-night-50 antialiased">
+      <header className="shrink-0 border-b border-white/[0.06] px-[16px] pt-[18px] sm:px-[24px] lg:px-[40px] lg:pt-[22px]">
+        <Link
+          to="/projects"
+          className={clsx(
+            "inline-flex items-center gap-[6px] rounded-[6px] text-[13px] font-medium text-night-400 transition-colors hover:text-night-50",
+            focusRing,
+          )}
+        >
+          <ArrowLeft className="h-[14px] w-[14px]" aria-hidden="true" />
+          Projects
+        </Link>
+
+        <div className="mt-[12px] flex items-start justify-between gap-[16px]">
+          <div className="min-w-0">
+            {project.client_name && <p className="text-[13.5px] text-night-400">{project.client_name}</p>}
+            <h1 className="mt-[2px] text-[24px] font-semibold leading-[1.15] tracking-[-0.03em] sm:text-[30px]">
               {project.name}
             </h1>
+            <Facts project={project} />
+          </div>
+          <Button
+            variant="danger-ghost"
+            size="icon"
+            onClick={() => setShowDeleteConfirm(true)}
+            title="Delete project"
+          >
+            <Trash2 className="h-[17px] w-[17px]" aria-hidden="true" />
+            <span className="sr-only">Delete project</span>
+          </Button>
+        </div>
 
-            {/* Issue 2 fix: clickable status dropdown */}
-            <div className="relative ml-4">
+        <nav aria-label="Project sections" className="-mx-[4px] mt-[18px] flex gap-[2px] overflow-x-auto px-[4px]">
+          {TABS.map((tab) => {
+            const Icon = tab.icon;
+            const selected = activeTab === tab.id;
+            return (
               <button
-                onClick={() => setIsStatusOpen((o) => !o)}
-                disabled={isUpdatingStatus}
-                className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer hover:opacity-80 disabled:opacity-50 ${statusConfig.badgeClass}`}
-              >
-                {isUpdatingStatus ? (
-                  <span className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin mr-1.5" />
-                ) : (
-                  <span className={`w-1.5 h-1.5 rounded-full mr-1.5 ${statusConfig.dotColor}`} />
+                key={tab.id}
+                onClick={() => openTab(tab.id)}
+                aria-current={selected ? "page" : undefined}
+                className={clsx(
+                  "relative inline-flex h-[44px] shrink-0 items-center gap-[8px] rounded-t-[8px] px-[12px] text-[14px] font-medium transition-colors",
+                  selected ? "text-night-50" : "text-night-400 hover:text-night-50",
+                  focusRing,
                 )}
-                {statusConfig.label}
-                <ChevronDown className="w-3 h-3 ml-1.5" />
-              </button>
-
-              {isStatusOpen && (
-                <>
-                  {/* Backdrop */}
-                  <div className="fixed inset-0 z-10" onClick={() => setIsStatusOpen(false)} />
-                  <div className="absolute left-0 top-full mt-1 w-40 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg z-20 py-1 overflow-hidden">
-                    {STATUS_OPTIONS.map((opt) => {
-                      const cfg = getStatusConfig({ status: opt.value });
-                      return (
-                        <button
-                          key={opt.value}
-                          onClick={() => handleStatusChange(opt.value)}
-                          className={`w-full flex items-center px-3 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors ${
-                            project.status === opt.value ? "font-semibold" : ""
-                          }`}
-                        >
-                          <span className={`w-2 h-2 rounded-full mr-2 ${cfg.dotColor}`} />
-                          {opt.label}
-                          {project.status === opt.value && (
-                            <span className="ml-auto text-primary-500 text-xs">✓</span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </>
-              )}
-            </div>
-            
-            {/* Delete Project Button */}
-            <div className="ml-auto">
-              <button
-                onClick={() => setShowDeleteConfirm(true)}
-                className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition-colors"
-                title="Delete Project"
               >
-                <Trash2 className="w-5 h-5" />
+                <Icon className={clsx("h-[16px] w-[16px]", selected ? "text-accent" : "text-night-400")} aria-hidden="true" />
+                {tab.label}
+                {selected && <span aria-hidden="true" className="absolute inset-x-[10px] bottom-0 h-[2px] rounded-full bg-accent" />}
               </button>
-            </div>
-          </div>
-          
-          {/* Tabs Navigation */}
-          <div className="flex space-x-6 overflow-x-auto">
-            {tabs.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center pb-4 px-1 border-b-2 text-sm font-medium whitespace-nowrap transition-colors ${
-                    isActive
-                      ? "border-primary-600 text-primary-600"
-                      : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300 dark:hover:border-gray-600"
-                  }`}
-                >
-                  <Icon className={`w-4 h-4 mr-2 ${isActive ? "text-primary-600" : "text-gray-400"}`} />
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+            );
+          })}
+        </nav>
+      </header>
+
+      <div className="min-h-0 min-w-0 flex-1 overflow-hidden">
+        <ActiveComponent project={project} onOpenTab={openTab} />
       </div>
 
-      {/* Tab Content */}
-      <div className="flex-1 min-h-0 min-w-0 overflow-hidden">
-        <ActiveComponent project={project} />
-      </div>
-
-      {/* Delete Confirmation Modal */}
-      {showDeleteConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 backdrop-blur-sm px-4">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
-            <div className="p-6">
-              <div className="flex items-center gap-4 mb-4 text-red-600 dark:text-red-500">
-                <div className="p-3 bg-red-100 dark:bg-red-900/30 rounded-full">
-                  <AlertTriangle className="w-6 h-6" />
-                </div>
-                <h3 className="text-lg font-bold">Delete Project?</h3>
-              </div>
-              <div className="text-sm text-gray-600 dark:text-gray-300 space-y-3">
-                <p>This will permanently delete:</p>
-                <ul className="list-disc pl-5 space-y-1">
-                  <li>Project details and settings</li>
-                  <li>Tasks, task lists, and subtasks</li>
-                  <li>Project files and attachments</li>
-                  <li>Project-specific activity history</li>
-                </ul>
-                <p className="font-semibold mt-4 text-red-600 dark:text-red-400">
-                  This action cannot be undone.
-                </p>
-                <p className="text-xs text-gray-500 mt-2">
-                  Note: Projects with finalized invoices cannot be deleted. Expense records will be detached but retained in your financial history.
-                </p>
-              </div>
-            </div>
-            <div className="bg-gray-50 dark:bg-gray-900 px-6 py-4 flex justify-end gap-3 border-t border-gray-100 dark:border-gray-700">
-              <button
-                onClick={() => setShowDeleteConfirm(false)}
-                disabled={isDeleting}
-                className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-xl transition-colors disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleDeleteProject}
-                disabled={isDeleting}
-                className="px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50"
-              >
-                {isDeleting ? "Deleting..." : "Delete Project"}
-              </button>
-            </div>
-          </div>
+      <Modal
+        open={showDeleteConfirm}
+        onClose={() => !isDeleting && setShowDeleteConfirm(false)}
+        icon={Trash2}
+        tone="danger"
+        size="sm"
+        title="Delete this project?"
+        description={`${project.name} will be removed for good.`}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setShowDeleteConfirm(false)} disabled={isDeleting}>
+              Cancel
+            </Button>
+            <Button variant="danger" onClick={handleDeleteProject} disabled={isDeleting}>
+              {isDeleting && <Spinner />}
+              Delete project
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-[12px] text-[13.5px] leading-[20px] text-night-300">
+          <p>This deletes its tasks and subtasks, files and activity history. It can't be undone.</p>
+          <p className="text-night-400">
+            Invoices and expenses stay in your records, just no longer linked to this project.
+          </p>
         </div>
-      )}
+      </Modal>
     </div>
   );
 }

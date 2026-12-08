@@ -1,183 +1,320 @@
-import React, { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { Briefcase, Columns3, LayoutGrid, List as ListIcon, Plus, Search } from "lucide-react";
+import { clsx } from "clsx";
+
 import { useProjects } from "../hooks/useProjects";
-import { Plus, LayoutGrid, List as ListIcon, Search } from "lucide-react";
 import CreateProjectModal from "../CreateProjectModal";
-import { getStatusConfig } from "../utils/projectStatus";
+import ProjectsBoard from "../components/ProjectsBoard";
+import { DueLabel, describeProject as describe } from "../components/projectSummary";
+import { STATUS_ORDER } from "../utils/projectStatus";
+import { Button, EmptyState, Meter, Page, PageHeader, Pill, focusRing, inputClass, plural } from "@/components/app";
+
+const VIEWS = [
+  { id: "grid", label: "Cards", icon: LayoutGrid },
+  { id: "list", label: "List", icon: ListIcon },
+  { id: "board", label: "Board", icon: Columns3 },
+];
+const VIEW_KEY = "gero.projectsView";
+
+const FILTERS = [
+  { id: "all", label: "All" },
+  { id: "active", label: "Active" },
+  { id: "inactive", label: "On hold" },
+  { id: "completed", label: "Completed" },
+  { id: "cancelled", label: "Cancelled" },
+];
+
+function ProjectCard({ project }) {
+  const info = describe(project);
+  return (
+    <Link
+      to={`/projects/${project.id}`}
+      className={clsx(
+        "group flex min-h-[236px] flex-col rounded-[20px] border border-white/[0.06] bg-night-800 p-[20px] transition-colors hover:border-white/[0.14] hover:bg-[#12121e]",
+        focusRing,
+      )}
+    >
+      <div className="flex items-center justify-between gap-[12px]">
+        <p className="min-w-0 truncate text-[13px] text-night-400">{project.client_name || "No client"}</p>
+        <Pill tone={info.status.tone} dot>
+          {info.status.label}
+        </Pill>
+      </div>
+      <h3 className="mt-[8px] line-clamp-2 text-[17px] font-semibold leading-[23px] tracking-[-0.015em] text-night-50">
+        {project.name}
+      </h3>
+      {project.description && (
+        <p className="mt-[6px] line-clamp-2 text-[13.5px] leading-[20px] text-night-400">{project.description}</p>
+      )}
+
+      <div className="mt-auto pt-[20px]">
+        <div className="flex items-baseline justify-between gap-[12px] text-[12.5px]">
+          <span className="text-night-300">
+            {info.total > 0 ? `${info.done} of ${plural(info.total, "task")} done` : "No tasks yet"}
+          </span>
+          <span className="font-medium tabular-nums text-night-50">{info.progress}%</span>
+        </div>
+        <Meter
+          value={info.progress}
+          tone={project.status === "completed" ? "good" : "accent"}
+          label={`${project.name} progress`}
+          className="mt-[8px]"
+        />
+        <p className="mt-[14px] flex flex-wrap items-center gap-x-[14px] gap-y-[4px] text-[12.5px] text-night-400">
+          <DueLabel info={info} />
+          <span>{info.hours.toLocaleString("en-GB")} h logged</span>
+          {info.billing && <span>{info.billing}</span>}
+        </p>
+      </div>
+    </Link>
+  );
+}
+
+function ProjectTable({ projects }) {
+  return (
+    <div className="overflow-hidden rounded-[20px] border border-white/[0.06] bg-night-800">
+      <table className="w-full text-left">
+        <thead>
+          <tr className="border-b border-white/[0.06] text-[12px] text-night-400">
+            <th scope="col" className="px-[20px] py-[12px] font-medium">Project</th>
+            <th scope="col" className="hidden px-[12px] py-[12px] font-medium sm:table-cell">Status</th>
+            <th scope="col" className="hidden w-[200px] px-[12px] py-[12px] font-medium lg:table-cell">Progress</th>
+            <th scope="col" className="hidden px-[12px] py-[12px] text-right font-medium md:table-cell">Hours</th>
+            <th scope="col" className="hidden px-[20px] py-[12px] font-medium md:table-cell">Due</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-white/[0.05]">
+          {projects.map((project) => {
+            const info = describe(project);
+            return (
+              <tr key={project.id} className="group transition-colors hover:bg-white/[0.025]">
+                <td className="px-[20px] py-[14px]">
+                  <Link to={`/projects/${project.id}`} className={clsx("block rounded-[6px]", focusRing)}>
+                    <span className="block text-[14.5px] font-medium text-night-50 group-hover:underline">{project.name}</span>
+                    <span className="mt-[2px] block text-[12.5px] text-night-400">{project.client_name || "No client"}</span>
+                  </Link>
+                </td>
+                <td className="hidden px-[12px] py-[14px] sm:table-cell">
+                  <Pill tone={info.status.tone} dot>
+                    {info.status.label}
+                  </Pill>
+                </td>
+                <td className="hidden px-[12px] py-[14px] lg:table-cell">
+                  <div className="flex items-center gap-[10px]">
+                    <Meter
+                      value={info.progress}
+                      tone={project.status === "completed" ? "good" : "accent"}
+                      label={`${project.name} progress`}
+                      className="flex-1"
+                    />
+                    <span className="w-[36px] text-right text-[12.5px] tabular-nums text-night-300">{info.progress}%</span>
+                  </div>
+                </td>
+                <td className="hidden px-[12px] py-[14px] text-right text-[13px] tabular-nums text-night-300 md:table-cell">
+                  {info.hours.toLocaleString("en-GB")} h
+                </td>
+                <td className="hidden px-[20px] py-[14px] text-[13px] text-night-400 md:table-cell">
+                  <DueLabel info={info} />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function CardSkeleton() {
+  return <div className="h-[236px] rounded-[20px] bg-white/[0.04] motion-safe:animate-pulse" />;
+}
 
 export default function ProjectsDashboard() {
   const { projectsQuery } = useProjects();
   const { data: rawProjects, isLoading } = projectsQuery;
-  const projects = rawProjects?.results || rawProjects || [];
+  const projects = useMemo(() => rawProjects?.results || rawProjects || [], [rawProjects]);
 
-  const [view, setView] = useState("grid");
+  const [view, setView] = useState(() => {
+    const saved = typeof window !== "undefined" ? window.localStorage.getItem(VIEW_KEY) : null;
+    return VIEWS.some((v) => v.id === saved) ? saved : "grid";
+  });
+  useEffect(() => {
+    window.localStorage.setItem(VIEW_KEY, view);
+  }, [view]);
   const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all");
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const filteredProjects = projects.filter((p) =>
-    p.name.toLowerCase().includes(search.toLowerCase())
+  const counts = useMemo(() => {
+    const c = { all: projects.length };
+    projects.forEach((p) => {
+      c[p.status] = (c[p.status] || 0) + 1;
+    });
+    return c;
+  }, [projects]);
+
+  // Search applies to every view. The board shows each status as a column,
+  // so the status filter only applies to cards and list.
+  const searched = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return projects
+      .filter(
+        (p) =>
+          !q ||
+          p.name.toLowerCase().includes(q) ||
+          (p.client_name || "").toLowerCase().includes(q) ||
+          (p.description || "").toLowerCase().includes(q),
+      )
+      .sort((a, b) => {
+        const byStatus = (STATUS_ORDER[a.status] ?? 9) - (STATUS_ORDER[b.status] ?? 9);
+        if (byStatus !== 0) return byStatus;
+        const ad = a.due_date ? new Date(a.due_date).getTime() : Infinity;
+        const bd = b.due_date ? new Date(b.due_date).getTime() : Infinity;
+        return a.status === "completed" ? bd - ad : ad - bd;
+      });
+  }, [projects, search]);
+
+  const visible = useMemo(
+    () => (view === "board" || filter === "all" ? searched : searched.filter((p) => p.status === filter)),
+    [searched, filter, view],
   );
 
-  return (
-    <div className="h-full overflow-y-auto">
-      <div className="p-6 max-w-7xl mx-auto">
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-            Projects
-          </h1>
-          <p className="text-gray-500 dark:text-gray-400 mt-1">
-            Manage your client projects and track progress.
-          </p>
-        </div>
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="flex items-center px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
-        >
-          <Plus className="w-5 h-5 mr-2" />
-          New Project
-        </button>
-      </div>
+  const filters = FILTERS.filter((f) => f.id === "all" || f.id === "active" || counts[f.id]);
+  const summary = [
+    counts.active ? `${counts.active} active` : null,
+    counts.inactive ? `${counts.inactive} on hold` : null,
+    counts.completed ? `${counts.completed} completed` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
-      <div className="flex items-center justify-between mb-6">
-        <div className="relative w-96">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+  return (
+    <Page>
+      <PageHeader
+        title="Projects"
+        description={isLoading ? "Loading your projects…" : summary || "The work you're doing for clients."}
+        actions={
+          <Button variant="primary" onClick={() => setIsModalOpen(true)}>
+            <Plus className="h-[16px] w-[16px]" aria-hidden="true" />
+            New project
+          </Button>
+        }
+      />
+
+      <div className="mt-[28px] flex flex-wrap items-center gap-[12px]">
+        <div className="relative order-1 min-w-0 flex-1 sm:w-[300px] sm:flex-none">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-[12px] top-1/2 h-[16px] w-[16px] -translate-y-1/2 text-night-400"
+          />
           <input
-            type="text"
-            placeholder="Search projects..."
+            type="search"
+            aria-label="Search projects"
+            placeholder="Search projects or clients"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 focus:ring-2 focus:ring-primary-500"
+            className={clsx(inputClass, "pl-[36px]")}
           />
         </div>
-        
-        <div className="flex items-center space-x-2 bg-gray-100 dark:bg-gray-800 p-1 rounded-lg">
-          <button
-            onClick={() => setView("grid")}
-            className={`p-2 rounded-md transition-colors ${
-              view === "grid"
-                ? "bg-white dark:bg-gray-700 shadow-sm text-primary-600"
-                : "text-gray-500 hover:text-gray-900 dark:hover:text-gray-300"
-            }`}
+
+        {view !== "board" && (
+          <div
+            role="group"
+            aria-label="Show projects by status"
+            className="order-3 -mx-[2px] flex min-w-0 basis-full gap-[4px] overflow-x-auto px-[2px] sm:order-2 sm:flex-1"
           >
-            <LayoutGrid className="w-5 h-5" />
-          </button>
-          <button
-            onClick={() => setView("list")}
-            className={`p-2 rounded-md transition-colors ${
-              view === "list"
-                ? "bg-white dark:bg-gray-700 shadow-sm text-primary-600"
-                : "text-gray-500 hover:text-gray-900 dark:hover:text-gray-300"
-            }`}
-          >
-            <ListIcon className="w-5 h-5" />
-          </button>
+            {filters.map((f) => {
+              const selected = filter === f.id;
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setFilter(f.id)}
+                  className={clsx(
+                    "inline-flex h-[36px] shrink-0 items-center gap-[7px] rounded-full px-[14px] text-[13.5px] font-medium transition-colors",
+                    selected ? "bg-white/[0.09] text-night-50" : "text-night-300 hover:bg-white/[0.04] hover:text-night-50",
+                    focusRing,
+                  )}
+                >
+                  {f.label}
+                  <span className={clsx("text-[12px] tabular-nums", selected ? "text-night-300" : "text-night-400")}>
+                    {counts[f.id] || 0}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <div
+          role="group"
+          aria-label="View"
+          className="order-2 ml-auto flex shrink-0 items-center gap-[2px] rounded-[12px] border border-white/[0.08] p-[3px] sm:order-3"
+        >
+          {VIEWS.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setView(id)}
+              aria-pressed={view === id}
+              title={label}
+              className={clsx(
+                "grid h-[30px] w-[34px] place-items-center rounded-[9px] transition-colors",
+                view === id ? "bg-white/[0.09] text-night-50" : "text-night-400 hover:text-night-50",
+                focusRing,
+              )}
+            >
+              <Icon className="h-[16px] w-[16px]" aria-hidden="true" />
+              <span className="sr-only">{label}</span>
+            </button>
+          ))}
         </div>
       </div>
 
-      {isLoading ? (
-        <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
-        </div>
-      ) : filteredProjects.length === 0 ? (
-        <div className="text-center py-20 text-gray-400">
-          <p className="text-lg font-medium mb-2">No projects found</p>
-          <p className="text-sm">Create your first project to get started.</p>
-        </div>
-      ) : (
-        <>
-          {view === "grid" ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredProjects.map((project) => {
-                // Issue 6 fix: derive status config from real project data
-                const statusConfig = getStatusConfig(project);
-                return (
-                  <Link
-                    key={project.id}
-                    to={`/projects/${project.id}`}
-                    className="block bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-700 hover:border-primary-500 dark:hover:border-primary-500 transition-colors shadow-sm hover:shadow-md"
-                  >
-                    <div className="flex justify-between items-start mb-4">
-                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white line-clamp-1">
-                        {project.name}
-                      </h3>
-                      {/* Top badge: shows backend status value */}
-                      <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize flex-shrink-0 ml-2 ${statusConfig.badgeClass}`}>
-                        {statusConfig.label}
-                      </span>
-                    </div>
-                    <p className="text-gray-500 dark:text-gray-400 text-sm line-clamp-2 mb-4">
-                      {project.description || "No description provided."}
-                    </p>
-                    <div className="flex items-center justify-between text-sm text-gray-500 dark:text-gray-400">
-                      {/* Issue 6 fix: footer indicator derived from status, not hardcoded */}
-                      <div className="flex items-center">
-                        <span className={`w-2 h-2 rounded-full mr-2 ${statusConfig.dotColor}`}></span>
-                        {statusConfig.label}
-                      </div>
-                      {project.due_date && (
-                        <span className="text-xs">
-                          Due {new Date(project.due_date).toLocaleDateString()}
-                        </span>
-                      )}
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
-              <table className="w-full text-left">
-                <thead className="bg-gray-50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700">
-                  <tr>
-                    <th className="px-6 py-4 font-medium text-gray-500 dark:text-gray-400">Project Name</th>
-                    <th className="px-6 py-4 font-medium text-gray-500 dark:text-gray-400">Status</th>
-                    <th className="px-6 py-4 font-medium text-gray-500 dark:text-gray-400">Client</th>
-                    <th className="px-6 py-4 font-medium text-gray-500 dark:text-gray-400 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                  {filteredProjects.map((project) => {
-                    const statusConfig = getStatusConfig(project);
-                    return (
-                      <tr key={project.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
-                        <td className="px-6 py-4">
-                          <Link to={`/projects/${project.id}`} className="font-medium text-gray-900 dark:text-white hover:text-primary-600">
-                            {project.name}
-                          </Link>
-                        </td>
-                        <td className="px-6 py-4">
-                          {/* Issue 6 fix: use real status config in list view too */}
-                          <span className={`flex items-center gap-1.5 w-fit px-2.5 py-1 rounded-full text-xs font-medium ${statusConfig.badgeClass}`}>
-                            <span className={`w-1.5 h-1.5 rounded-full ${statusConfig.dotColor}`} />
-                            {statusConfig.label}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400">
-                          {project.client_name ?? "—"}
-                        </td>
-                        <td className="px-6 py-4 text-right">
-                          <Link to={`/projects/${project.id}`} className="text-primary-600 hover:text-primary-700 font-medium">
-                            Open
-                          </Link>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </>
-      )}
-
-      {isModalOpen && (
-        <CreateProjectModal
-          isOpen={isModalOpen}
-          onClose={() => setIsModalOpen(false)}
-        />
-      )}
+      <div className="mt-[20px]">
+        {isLoading ? (
+          <div className="grid gap-[16px] md:grid-cols-2 xl:grid-cols-3">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <CardSkeleton key={i} />
+            ))}
+          </div>
+        ) : projects.length === 0 ? (
+          <div className="rounded-[20px] border border-dashed border-white/[0.1]">
+            <EmptyState
+              icon={Briefcase}
+              title="No projects yet"
+              action={
+                <Button variant="primary" onClick={() => setIsModalOpen(true)}>
+                  <Plus className="h-[16px] w-[16px]" aria-hidden="true" />
+                  Start your first project
+                </Button>
+              }
+            >
+              A project holds the tasks, time, files and messages for one piece of client work.
+            </EmptyState>
+          </div>
+        ) : visible.length === 0 ? (
+          <div className="rounded-[20px] border border-dashed border-white/[0.1]">
+            <EmptyState icon={Search} title="Nothing matches">
+              Try another name, or show all projects.
+            </EmptyState>
+          </div>
+        ) : view === "board" ? (
+          <ProjectsBoard projects={searched} />
+        ) : view === "grid" ? (
+          <div className="grid gap-[16px] md:grid-cols-2 xl:grid-cols-3">
+            {visible.map((project) => (
+              <ProjectCard key={project.id} project={project} />
+            ))}
+          </div>
+        ) : (
+          <ProjectTable projects={visible} />
+        )}
       </div>
-    </div>
+
+      {isModalOpen && <CreateProjectModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />}
+    </Page>
   );
 }

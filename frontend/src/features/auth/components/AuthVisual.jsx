@@ -5,8 +5,8 @@ import { clsx } from "clsx";
 import { AnimatePresence, motion } from "framer-motion";
 import { Clock, Receipt, Send } from "lucide-react";
 import {
+  AppNotification,
   Logo,
-  PaymentReceivedCard,
   RevealGroup,
   RevealItem,
   easeOut,
@@ -88,12 +88,12 @@ const TODAY = [
 function SigninPicture() {
   return (
     <div className="relative w-full max-w-[380px]">
-      <div className="relative z-10 -mb-8 flex justify-end">
-        <div className="rotate-[4deg]">
-          <Pop delay={0.55}>
-            <PaymentReceivedCard />
-          </Pop>
-        </div>
+      <div className="relative z-10 -mb-6 flex justify-end">
+        <Pop delay={0.55}>
+          <AppNotification title="Payment received">
+            Received GH₵ 6,000.00 from Harbour Coffee for invoice #INV-0042.
+          </AppNotification>
+        </Pop>
       </div>
 
       <Pop delay={0.2} className={glassCard}>
@@ -145,12 +145,12 @@ const SETUP_STEPS = ["Create your account", "Add your first client", "Start a pr
 function SignupPicture() {
   return (
     <div className="relative w-full max-w-[380px]">
-      <div className="relative z-10 -mb-8 flex justify-end">
-        <div className="rotate-[4deg]">
-          <Pop delay={0.6}>
-            <PaymentReceivedCard amount="GH₵ 12,000.00" from="Your first client" />
-          </Pop>
-        </div>
+      <div className="relative z-10 -mb-6 flex justify-end">
+        <Pop delay={0.6}>
+          <AppNotification title="Payment received">
+            Received GH₵ 12,000.00 from your first client for invoice #INV-0001.
+          </AppNotification>
+        </Pop>
       </div>
 
       <Pop delay={0.2} className={glassCard}>

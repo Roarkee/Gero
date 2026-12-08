@@ -1,318 +1,302 @@
-// Feature grid where each tile shows the feature instead of describing it.
+// Feature grid. Every tile is a lit stage that shows the feature: Blender
+// renders of real Gero screens and printouts (public/images/features), or a
+// close-up of the app's own UI. Copy and numbers match what Gero really does.
 import { clsx } from "clsx";
-import { Check, CreditCard, Landmark, Pause, Plus, Smartphone, Sparkles } from "lucide-react";
-import { RevealGroup, RevealItem } from "../../../components/brand";
+import { Sparkles, Square } from "lucide-react";
+import { AppNotification, RevealGroup, RevealItem } from "../../../components/brand";
 
 export default function FeatureBento() {
   return (
     <RevealGroup className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
       <Tile
+        tone="blue"
+        wide
         className="md:col-span-2"
         title="Pipeline"
-        caption="Every lead and what it's worth."
-        label="A pipeline board with deals in lead, proposal, contract and won columns"
+        caption="Every lead and proposal, and what each one is worth."
+        label="A tablet showing Gero's pipeline board: six open deals worth 66,000 cedis across lead, proposal, contract and won, with one deal being dragged to proposal"
+        aside={
+          <div>
+            <p className="text-[40px] font-semibold leading-none tracking-[-0.045em] text-white tabular-nums">GH₵ 66,000</p>
+            <p className="mt-2 text-[14px] text-white/70">in play across 6 open deals</p>
+          </div>
+        }
       >
-        <PipelineBoard />
+        {/* Positions are against the whole tile; the tablet's middle is 41.6% across the render. */}
+        <Shot
+          {...RENDERS.pipeline}
+          className="left-[1%] top-[150px] w-[125%] sm:left-[4%] sm:w-[96%] md:left-[38%] md:top-[70px] md:w-[76%] lg:left-[40%] lg:top-[84px] lg:w-[72%]"
+        />
       </Tile>
-      <Tile title="Time tracking" caption="One click to start billing." label="A running timer and a week of logged hours">
+
+      <Tile
+        tone="night"
+        title="Time tracking"
+        caption="Start a timer on any task. Every billable hour is counted."
+        label="A running timer on the booking page task for Harbour Coffee, and this week's 31.5 tracked hours"
+      >
         <TimeTracker />
       </Tile>
+
       <Tile
+        tone="night"
         title="AI proposals"
-        caption="From client brief to priced proposal."
-        label="A client's message turned into an AI-drafted proposal with a price"
+        caption="From a client's brief to a priced proposal and contract."
+        label="A printed proposal for Harbour Coffee's website with online table booking: 64 hours over 8 weeks for 12,000 cedis"
       >
-        <AiDraft />
+        <Shot {...RENDERS.proposal} className="left-1/2 top-[140px] w-[112%] -translate-x-1/2 sm:w-[100%] md:w-[112%]" />
+        <div className="absolute bottom-6 left-1/2 z-10 -translate-x-1/2">
+          <span className="flex items-center gap-2 whitespace-nowrap rounded-full bg-night-950/75 px-3.5 py-2 text-[12.5px] font-medium text-night-50 shadow-lg ring-1 ring-inset ring-white/10 backdrop-blur-md">
+            <Sparkles className="h-3.5 w-3.5 text-accent" /> Drafted in six AI steps
+          </span>
+        </div>
       </Tile>
-      <Tile title="Get paid" caption="Mobile money, card or bank." label="A paid invoice and the three ways to pay">
-        <PaidInvoice />
-      </Tile>
-      <Tile title="Insights" caption="Revenue and cash flow at a glance." label="A revenue chart trending upward">
-        <RevenueChart />
-      </Tile>
+
       <Tile
+        tone="blue"
+        title="Get paid"
+        caption="Clients pay your invoice link by mobile money, card or bank."
+        label="A phone showing an invoice for 12,000 cedis that the client can pay in full or in part, by mobile money, card or bank"
+      >
+        {/* The phone's middle is 33% across the render; the rest is its shadow. */}
+        <Shot {...RENDERS.pay} className="left-1/2 top-[150px] w-[340px] -translate-x-[33%] sm:w-[360px]" />
+      </Tile>
+
+      <Tile
+        tone="night"
+        title="Insights"
+        caption="Revenue, your top clients and what's still owed."
+        label="Revenue of 48,250 cedis this quarter, up 18%, with monthly bars from July to December, a 94% collection rate and Harbour Coffee as the top client"
+      >
+        <Insights />
+      </Tile>
+
+      <Tile
+        tone="blue"
+        wide
         className="md:col-span-2"
         title="Client portal"
-        caption="Clients follow progress and pay invoices themselves."
-        label="A client's portal showing project progress, milestones and invoices"
+        caption="Clients follow the work, approve proposals, share files and see their invoices."
+        label="A laptop showing Harbour Coffee's client portal: the website project at 62% with 18 of 29 tasks done, a paid deposit, a sent invoice and the latest message from the freelancer"
+        aside={
+          <ul className="flex max-w-[16rem] flex-wrap gap-2">
+            {["Progress", "Proposals", "Files", "Messages", "Invoices"].map((item) => (
+              <li
+                key={item}
+                className="rounded-full bg-white/10 px-3 py-1.5 text-[13px] font-medium text-white ring-1 ring-inset ring-white/15 backdrop-blur-md"
+              >
+                {item}
+              </li>
+            ))}
+          </ul>
+        }
       >
-        <ClientPortal />
+        {/* The laptop spans 19% to 82% of the render's width; the rest is shadow. */}
+        <Shot
+          {...RENDERS.portal}
+          className="left-[-30%] top-[150px] w-[150%] sm:left-[-14%] sm:w-[120%] md:left-[14%] md:top-[60px] md:w-[100%] lg:left-[16%] lg:top-[50px] lg:w-[102%]"
+        />
       </Tile>
+
       <Tile
+        tone="night"
+        glow="amber"
         className="md:col-span-2 lg:col-span-1"
         title="Expenses and budgets"
-        caption="Know where the money goes."
-        label="Budget bars for software, equipment and travel"
+        caption="Keep costs with their receipts. Gero warns you before a budget runs out."
+        label="A co-working receipt for 450 cedis next to a phone showing it logged against the Harbour Coffee project, with the workspace budget 86% used"
       >
-        <Budgets />
+        <Shot {...RENDERS.expense} className="left-1/2 top-[136px] w-[100%] -translate-x-1/2 md:top-[112px] md:w-[52%] lg:top-[128px] lg:w-[104%]" />
+        <div className="absolute bottom-6 left-1/2 z-10 -translate-x-1/2">
+          <AppNotification title="Budget nearing its limit" time="2m ago">
+            Your Workspace budget is 86% used. You have 140.00 remaining.
+          </AppNotification>
+        </div>
       </Tile>
     </RevealGroup>
   );
 }
 
-function Tile({ title, caption, label, className, children }) {
+// Renders and their pixel sizes (all have transparent backgrounds and soft shadows).
+const RENDERS = {
+  pipeline: { src: "/images/features/pipeline-tablet.webp", width: 1635, height: 1263 },
+  proposal: { src: "/images/features/proposal-paper.webp", width: 1364, height: 1186 },
+  pay: { src: "/images/pay-phone.webp", width: 1029, height: 1658 },
+  portal: { src: "/images/features/portal-laptop.webp", width: 2082, height: 1243 },
+  expense: { src: "/images/features/expense-flatlay.webp", width: 1277, height: 1202 },
+};
+
+const TONES = {
+  // Deep brand blue with a soft light, for the renders of devices.
+  blue: "border-white/10 bg-[radial-gradient(60%_55%_at_72%_38%,rgba(170,200,255,0.42)_0%,rgba(170,200,255,0)_70%),linear-gradient(160deg,#3463e6_0%,#2243c2_42%,#142b88_74%,#0b1550_100%)]",
+  night: "border-night-600/60 bg-night-800",
+};
+const GLOWS = {
+  blue: "bg-[radial-gradient(75%_55%_at_50%_38%,rgba(97,153,246,0.24)_0%,rgba(97,153,246,0)_70%)]",
+  amber: "bg-[radial-gradient(75%_55%_at_50%_40%,rgba(251,191,36,0.16)_0%,rgba(251,191,36,0)_70%)]",
+};
+
+function Tile({ tone, glow = "blue", wide, title, caption, label, aside, className, children }) {
+  const blue = tone === "blue";
   return (
     <RevealItem
       as="article"
-      whileHover={{ y: -4 }}
       className={clsx(
-        "flex flex-col overflow-hidden rounded-[28px] border border-night-600/60 bg-night-800/60 p-6 transition-colors duration-300 hover:border-night-500 sm:p-8",
+        "group relative isolate min-h-[500px] overflow-hidden rounded-[28px] border sm:min-h-[540px]",
+        wide && "md:min-h-[500px] lg:min-h-[540px]",
+        TONES[tone],
         className,
       )}
     >
-      <h3 className="text-[19px] font-semibold tracking-[-0.02em] text-night-50">{title}</h3>
-      <p className="mt-1.5 text-[14px] text-night-400">{caption}</p>
-      <div role="img" aria-label={label} className="mt-8 flex flex-1 flex-col justify-center">
+      {/* Light and a faint grid behind the picture. */}
+      <div aria-hidden="true" className={clsx("absolute inset-0 -z-10", !blue && GLOWS[glow])} />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 -z-10 bg-[linear-gradient(rgba(255,255,255,0.06)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.06)_1px,transparent_1px)] bg-[size:44px_44px] [mask-image:radial-gradient(60%_55%_at_50%_45%,black,transparent)]"
+      />
+
+      <div className={clsx("relative z-10 p-7 sm:p-8", wide ? "md:max-w-[19rem] lg:max-w-[20rem]" : "max-w-[24rem]")}>
+        <h3 className="text-[21px] font-semibold tracking-[-0.025em] text-white">{title}</h3>
+        <p className={clsx("mt-2 text-[15px] leading-[1.55]", blue ? "text-white/75" : "text-night-300")}>{caption}</p>
+      </div>
+      {/* The picture is placed against the whole tile, under the text. */}
+      <div role="img" aria-label={label} className="absolute inset-0">
         {children}
       </div>
+      {aside && <div className="absolute bottom-8 left-8 z-10 hidden md:block">{aside}</div>}
     </RevealItem>
   );
 }
 
-const PIPELINE = [
-  { name: "Lead", deals: [{ client: "Harbour Coffee", value: "8,500" }, { client: "Bloom Bakery", value: "3,200" }] },
-  { name: "Proposal", deals: [{ client: "Lumen Studio", value: "12,000", moving: true }] },
-  { name: "Contract", deals: [{ client: "Northpoint Clinic", value: "24,700" }] },
-  { name: "Won", deals: [{ client: "Kola Logistics", value: "5,400", won: true }] },
-];
-
-function PipelineBoard() {
+// A render placed inside its tile; it lifts a little when the tile is hovered.
+function Shot({ src, width, height, className }) {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      {PIPELINE.map((column) => (
-        <div key={column.name} className="rounded-2xl bg-night-900/60 p-2.5">
-          <div className="flex items-center justify-between px-1.5 pb-2.5 pt-1 text-[11px] text-night-400">
-            <span className="font-brand-mono uppercase tracking-[0.08em]">{column.name}</span>
-            <span>{column.deals.length}</span>
-          </div>
-          <div className="space-y-2">
-            {column.deals.map((deal) => (
-              <div
-                key={deal.client}
-                className={clsx(
-                  "rounded-xl border bg-night-700 p-3 transition-transform",
-                  deal.moving ? "-rotate-3 border-accent/60 shadow-xl shadow-accent/20" : "border-night-600",
-                )}
-              >
-                <p className="truncate text-[12px] font-medium text-night-50">{deal.client}</p>
-                <p className="mt-1 flex items-center gap-1.5 font-brand-mono text-[11px] tabular-nums text-night-300">
-                  {deal.won && <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />}
-                  GH₵ {deal.value}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
+    <div className={clsx("pointer-events-none absolute", className)}>
+      <img
+        src={src}
+        width={width}
+        height={height}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        draggable={false}
+        className="h-auto w-full select-none transition-transform duration-700 ease-out group-hover:-translate-y-2 motion-reduce:transition-none"
+      />
     </div>
   );
 }
 
+// The timer as it looks in Gero while it runs, over a week of tracked hours.
+// 31.5 h at the project's GH₵ 187.50 an hour is GH₵ 5,906.25.
 const WEEK = [
-  { day: "M", hours: 55 },
-  { day: "T", hours: 80 },
-  { day: "W", hours: 45 },
-  { day: "T", hours: 92 },
-  { day: "F", hours: 70, today: true },
-  { day: "S", hours: 18 },
-  { day: "S", hours: 6 },
+  { day: "Mon", hours: 6.5 },
+  { day: "Tue", hours: 7.5 },
+  { day: "Wed", hours: 5 },
+  { day: "Thu", hours: 8 },
+  { day: "Fri", hours: 4.5, today: true },
 ];
 
 function TimeTracker() {
   return (
-    <div>
-      <div className="flex items-center gap-4">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent text-night-900 shadow-lg shadow-accent/30">
-          <Pause className="h-5 w-5" fill="currentColor" />
-        </span>
-        <div>
-          <p className="font-brand-mono text-[30px] font-semibold tabular-nums leading-none tracking-tight text-night-50">02:14:52</p>
-          <p className="mt-1.5 text-[13px] text-night-400">Website redesign</p>
-        </div>
-      </div>
-      <div className="mt-8 flex h-24 items-end gap-2">
-        {WEEK.map((d, i) => (
-          <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-2">
-            <div
-              className={clsx("w-full rounded-md", d.today ? "bg-accent" : "bg-night-600")}
-              style={{ height: `${d.hours}%` }}
-            />
-            <span className={clsx("text-[10px]", d.today ? "text-accent" : "text-night-400")}>{d.day}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function AiDraft() {
-  return (
-    <div className="space-y-3">
-      <div className="max-w-[88%] rounded-2xl rounded-bl-md bg-night-700 px-4 py-3 text-[13px] leading-[1.5] text-night-300">
-        "We need a new website with online booking before March."
-      </div>
-      <div className="ml-auto w-[92%] rounded-2xl border border-accent/30 bg-accent/[0.08] p-4">
-        <p className="flex items-center gap-1.5 font-brand-mono text-[10px] uppercase tracking-[0.08em] text-accent">
-          <Sparkles className="h-3.5 w-3.5" /> Drafted by AI
-        </p>
-        <p className="mt-2 text-[14px] font-medium text-night-50">Proposal · Lumen Studio</p>
-        <div className="mt-3 space-y-1.5">
-          <div className="h-1.5 w-full rounded bg-night-600" />
-          <div className="h-1.5 w-4/5 rounded bg-night-600" />
-        </div>
-        <div className="mt-4 flex items-center justify-between text-[12px]">
-          <span className="text-night-400">64 hours</span>
-          <span className="font-brand-mono font-medium tabular-nums text-night-50">GH₵ 12,000</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const METHOD_CHIPS = [
-  { icon: Smartphone, label: "Mobile money" },
-  { icon: CreditCard, label: "Card" },
-  { icon: Landmark, label: "Bank" },
-];
-
-function PaidInvoice() {
-  return (
-    <div>
-      <div className="relative rounded-2xl bg-white p-5 text-slate-900 shadow-xl shadow-black/30">
-        <span className="absolute right-4 top-4 -rotate-[8deg] rounded-md border-2 border-emerald-500 px-2 py-0.5 font-brand-mono text-[12px] font-bold tracking-[0.12em] text-emerald-600">
-          PAID
-        </span>
-        <p className="font-brand-mono text-[10px] uppercase tracking-[0.08em] text-slate-400">INV-0042</p>
-        <p className="mt-1 text-[14px] font-semibold">Harbour Coffee</p>
-        <p className="mt-4 text-[26px] font-semibold tabular-nums tracking-[-0.02em]">GH₵ 6,000.00</p>
-      </div>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {METHOD_CHIPS.map(({ icon: Icon, label }) => (
-          <span key={label} className="flex items-center gap-1.5 rounded-full border border-night-600 px-3 py-1.5 text-[12px] text-night-300">
-            <Icon className="h-3.5 w-3.5" /> {label}
+    <div className="absolute inset-x-5 bottom-5 top-[150px] flex flex-col justify-end gap-3 sm:inset-x-8 sm:bottom-8">
+      <div className="rounded-[22px] border border-white/10 bg-night-900/80 p-5 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.7)] backdrop-blur">
+        <div className="flex items-center gap-2 text-[12px] font-medium">
+          <span className="flex items-center gap-1.5 rounded-full bg-emerald-400/10 px-2.5 py-1 text-emerald-400">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Running
           </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-const CHART_LINE = "M0,86 C30,82 45,62 75,66 C105,70 120,42 150,46 C180,50 195,32 225,28 C255,24 270,14 300,8";
-
-function RevenueChart() {
-  return (
-    <div>
-      <div className="flex items-end justify-between gap-3">
-        <p className="text-[28px] font-semibold tabular-nums leading-none tracking-[-0.03em] text-night-50">GH₵ 48,250</p>
-        <span className="rounded-full bg-emerald-400/10 px-2.5 py-1 text-[12px] font-medium text-emerald-400">+18%</span>
-      </div>
-      <p className="mt-2 text-[12px] text-night-400">Revenue this quarter</p>
-      <svg viewBox="0 0 300 110" preserveAspectRatio="none" className="mt-5 h-28 w-full">
-        <defs>
-          <linearGradient id="gero-revenue-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#6199f6" stopOpacity="0.35" />
-            <stop offset="1" stopColor="#6199f6" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <path d={`${CHART_LINE} L300,110 L0,110 Z`} fill="url(#gero-revenue-fill)" />
-        <path d={CHART_LINE} fill="none" stroke="#6199f6" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
-      </svg>
-    </div>
-  );
-}
-
-const MILESTONES = [
-  { name: "Design", state: "done" },
-  { name: "Build", state: "active" },
-  { name: "Launch", state: "todo" },
-];
-
-function ClientPortal() {
-  return (
-    <div className="rounded-2xl border border-night-600 bg-night-900/60 p-5 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-[12px] text-night-400">Lumen Studio · Client portal</p>
-          <p className="mt-1 text-[17px] font-semibold tracking-[-0.01em] text-night-50">Website redesign</p>
+          <span className="rounded-full bg-white/[0.06] px-2.5 py-1 text-night-300">Billable</span>
         </div>
-        <span className="flex items-center gap-1.5 rounded-full bg-night-50 px-3.5 py-2 text-[12px] font-semibold text-night-900">
-          <Plus className="h-3.5 w-3.5" /> New request
-        </span>
-      </div>
-
-      <div className="mt-5">
-        <div className="flex justify-between text-[12px]">
-          <span className="text-night-300">Progress</span>
-          <span className="font-brand-mono tabular-nums text-night-50">72%</span>
-        </div>
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-night-700">
-          <div className="h-full w-[72%] rounded-full bg-gradient-to-r from-accent to-[#8fb6ff]" />
+        <p className="mt-4 text-[16px] font-semibold tracking-[-0.01em] text-white">Booking page</p>
+        <p className="mt-0.5 truncate text-[13px] text-night-400">Harbour Coffee · Website with online table booking</p>
+        <div className="mt-4 flex items-end justify-between gap-3">
+          <p className="font-brand-mono text-[40px] font-medium leading-none tracking-[-0.04em] text-white tabular-nums">02:14:52</p>
+          <span className="flex h-11 items-center gap-2 rounded-full bg-white px-4 text-[13px] font-semibold text-night-900">
+            <Square className="h-3 w-3" fill="currentColor" /> Stop
+          </span>
         </div>
       </div>
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-2">
-        <div className="space-y-2">
-          {MILESTONES.map((m) => (
-            <div key={m.name} className="flex items-center gap-3 rounded-xl bg-night-800 px-3.5 py-2.5 text-[13px]">
-              <span
-                className={clsx(
-                  "flex h-5 w-5 items-center justify-center rounded-full",
-                  m.state === "done" && "bg-accent text-night-900",
-                  m.state === "active" && "border-2 border-accent",
-                  m.state === "todo" && "border-2 border-night-600",
-                )}
-              >
-                {m.state === "done" && <Check className="h-3 w-3" strokeWidth={3} />}
-              </span>
-              <span className={m.state === "todo" ? "text-night-400" : "text-night-50"}>{m.name}</span>
-              {m.state === "active" && <span className="ml-auto text-[11px] text-accent">In progress</span>}
+      <div className="rounded-[22px] border border-white/[0.07] bg-night-900/60 p-5">
+        <div className="flex items-baseline justify-between text-[13px]">
+          <span className="text-night-300">
+            This week <span className="font-semibold text-white">31.5 h</span>
+          </span>
+          <span className="font-brand-mono text-[12px] text-night-400">GH₵ 5,906.25</span>
+        </div>
+        <div className="mt-4 flex h-[72px] items-end gap-2.5">
+          {WEEK.map((d) => (
+            <div key={d.day} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
+              <div
+                className={clsx("w-full max-w-[30px] rounded-[8px]", d.today ? "bg-accent" : "bg-white/[0.12]")}
+                style={{ height: `${(d.hours / 8) * 100}%` }}
+              />
+              <span className={clsx("text-[11px]", d.today ? "text-accent" : "text-night-400")}>{d.day}</span>
             </div>
           ))}
         </div>
-        <div className="space-y-2">
-          <div className="flex items-center justify-between rounded-xl bg-night-800 px-3.5 py-2.5 text-[13px]">
-            <span className="font-brand-mono text-[12px] text-night-300">INV-0042</span>
-            <span className="rounded-full bg-emerald-400/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-400">Paid</span>
-          </div>
-          <div className="flex items-center justify-between rounded-xl bg-night-800 px-3.5 py-2.5 text-[13px]">
-            <span className="font-brand-mono text-[12px] text-night-300">INV-0043</span>
-            <span className="rounded-full bg-night-50 px-3 py-0.5 text-[11px] font-semibold text-night-900">Pay now</span>
-          </div>
-          <div className="flex items-center justify-between rounded-xl bg-night-800 px-3.5 py-2.5 text-[13px]">
-            <span className="text-night-300">Shared files</span>
-            <span className="font-brand-mono text-[12px] text-night-400">14</span>
-          </div>
-        </div>
       </div>
     </div>
   );
 }
 
-const BUDGETS = [
-  { name: "Software", used: 62 },
-  { name: "Equipment", used: 38 },
-  { name: "Travel", used: 91, warn: true },
+// Monthly revenue as Gero's insights report it. Oct + Nov + Dec = 48,250,
+// 18% up on Jul + Aug + Sep (40,890).
+const MONTHS = [
+  { m: "Jul", v: 12300 },
+  { m: "Aug", v: 13690 },
+  { m: "Sep", v: 14900 },
+  { m: "Oct", v: 14100 },
+  { m: "Nov", v: 15750 },
+  { m: "Dec", v: 18400 },
 ];
+const PEAK = 18400;
 
-function Budgets() {
+function Insights() {
   return (
-    <div>
-      <p className="text-[28px] font-semibold tabular-nums leading-none tracking-[-0.03em] text-night-50">
-        GH₵ 3,420 <span className="text-[15px] font-normal text-night-400">of 5,000</span>
-      </p>
-      <p className="mt-2 text-[12px] text-night-400">Spent this month</p>
-      <div className="mt-6 space-y-4">
-        {BUDGETS.map((b) => (
-          <div key={b.name}>
-            <div className="flex justify-between text-[12px]">
-              <span className="text-night-300">{b.name}</span>
-              <span className={clsx("font-brand-mono tabular-nums", b.warn ? "text-amber-400" : "text-night-400")}>{b.used}%</span>
-            </div>
-            <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-night-700">
-              <div className={clsx("h-full rounded-full", b.warn ? "bg-amber-400" : "bg-accent")} style={{ width: `${b.used}%` }} />
-            </div>
+    <div className="absolute inset-x-5 bottom-5 top-[150px] flex flex-col justify-end gap-3 sm:inset-x-8 sm:bottom-8">
+      <div className="rounded-[22px] border border-white/10 bg-night-900/80 p-5 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.7)] backdrop-blur">
+        <p className="text-[13px] text-night-400">Revenue this quarter</p>
+        <div className="mt-1.5 flex items-center gap-3">
+          <p className="text-[32px] font-semibold leading-none tracking-[-0.04em] text-white tabular-nums">GH₵ 48,250</p>
+          <span className="rounded-full bg-emerald-400/10 px-2 py-0.5 text-[12px] font-medium text-emerald-400">+18%</span>
+        </div>
+        <div className="relative mt-5 flex h-[120px] items-end gap-2.5">
+          {MONTHS.map((d, i) => {
+            const last = i === MONTHS.length - 1;
+            return (
+              <div key={d.m} className="relative flex h-full flex-1 flex-col items-center justify-end gap-1.5">
+                {last && (
+                  <span className="absolute -top-1 whitespace-nowrap rounded-md bg-white px-1.5 py-0.5 font-brand-mono text-[10.5px] font-medium text-night-900">
+                    18.4k
+                  </span>
+                )}
+                <div
+                  className={clsx(
+                    "w-full max-w-[34px] rounded-[8px]",
+                    last ? "bg-gradient-to-t from-[#2f55d8] to-accent" : i >= 3 ? "bg-white/[0.16]" : "bg-white/[0.08]",
+                  )}
+                  style={{ height: `${(d.v / PEAK) * 78}%` }}
+                />
+                <span className={clsx("text-[11px]", last ? "text-white" : "text-night-400")}>{d.m}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div className="rounded-[20px] border border-white/[0.07] bg-night-900/60 p-4">
+          <p className="text-[12px] text-night-400">Collection rate</p>
+          <p className="mt-1 text-[20px] font-semibold tracking-[-0.02em] text-white tabular-nums">94%</p>
+          <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-white/[0.08]">
+            <div className="h-full w-[94%] rounded-full bg-emerald-400" />
           </div>
-        ))}
+        </div>
+        <div className="rounded-[20px] border border-white/[0.07] bg-night-900/60 p-4">
+          <p className="text-[12px] text-night-400">Top client</p>
+          <p className="mt-1 truncate text-[15px] font-semibold text-white">Harbour Coffee</p>
+          <p className="mt-1 text-[12px] text-night-400">31% of revenue</p>
+        </div>
       </div>
     </div>
   );

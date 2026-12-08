@@ -1,10 +1,28 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { clsx } from "clsx";
-import { ArrowRight, Menu, Smartphone, Sparkles, X } from "lucide-react";
+import {
+  ArrowRight,
+  Briefcase,
+  Brush,
+  Camera,
+  Clapperboard,
+  Code,
+  CreditCard,
+  Feather,
+  Landmark,
+  Languages,
+  Megaphone,
+  Menu,
+  PenTool,
+  Ruler,
+  Smartphone,
+  X,
+} from "lucide-react";
 import { useAuthStore } from "../../store/authStore";
 import { motion } from "framer-motion";
 import {
+  AppNotification,
   Eyebrow,
   Logo,
   PageTransition,
@@ -12,8 +30,9 @@ import {
   Reveal,
   RevealGroup,
   RevealItem,
-  ctaPanel,
   focusRing,
+  stageGrid,
+  stagePanel,
   useBrandPage,
 } from "../../components/brand";
 import HeroVisual from "./components/HeroVisual";
@@ -25,9 +44,30 @@ const NAV_LINKS = [
   { label: "How it works", href: "#how-it-works" },
 ];
 
+const PAY_METHODS = [
+  { icon: Smartphone, label: "Mobile money" },
+  { icon: CreditCard, label: "Card" },
+  { icon: Landmark, label: "Bank" },
+];
+
 const STATS = [
-  { icon: Smartphone, value: "3", label: "ways your clients can pay" },
-  { icon: Sparkles, value: "6", label: "AI steps from brief to contract" },
+  { value: "3", label: "ways your clients can pay you" },
+  { value: "6", label: "AI steps from a client's brief to a contract" },
+  { value: "1", label: "workspace for clients, projects, time and invoices" },
+];
+
+// Who it's for, shown as a slow scrolling band under the hero.
+const ROLES = [
+  { icon: PenTool, label: "Designers" },
+  { icon: Code, label: "Developers" },
+  { icon: Feather, label: "Writers" },
+  { icon: Camera, label: "Photographers" },
+  { icon: Clapperboard, label: "Video editors" },
+  { icon: Briefcase, label: "Consultants" },
+  { icon: Megaphone, label: "Marketers" },
+  { icon: Brush, label: "Illustrators" },
+  { icon: Ruler, label: "Architects" },
+  { icon: Languages, label: "Translators" },
 ];
 
 // Full width with side padding, capped at 1440px on large screens.
@@ -47,52 +87,96 @@ export default function LandingPage() {
       <SiteHeader isAuthenticated={isAuthenticated} />
 
       <main className="relative">
-        {/* Hero */}
-        <section className={clsx(container, "grid grid-cols-1 items-center gap-14 pb-8 pt-10 md:pt-16 lg:grid-cols-2 lg:gap-20")}>
-          <RevealGroup immediate delay={0.1} stagger={0.1} className="lg:order-2">
-            <h1 className="text-[44px] font-semibold leading-[1.02] tracking-[-0.045em] sm:text-[56px] lg:text-[60px] xl:text-[68px]">
-              <RevealItem as="span" className="block text-night-50">
-                Run your freelance business.
-              </RevealItem>
-              <RevealItem as="span" className="block text-night-400">
-                Get paid without the chase.
-              </RevealItem>
-            </h1>
-            <RevealItem as="p" className="mt-6 max-w-md text-[17px] leading-[1.6] text-night-400 md:text-[18px]">
-              Clients, projects, time and invoices in one workspace.
-            </RevealItem>
+        {/* Hero: one lit stage with the pitch on the left and the phones on the right. */}
+        <section className={clsx(container, "pt-4 sm:pt-6")}>
+          <div className={clsx("relative overflow-hidden rounded-[32px] sm:rounded-[44px]", stagePanel)}>
+            <div aria-hidden="true" className={clsx("pointer-events-none absolute inset-0", stageGrid)} />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-[#0b1550]/70 to-transparent"
+            />
 
-            <RevealItem className="mt-9 flex flex-wrap gap-3">
-              {isAuthenticated ? (
-                <PillLink to="/dashboard">
-                  Go to dashboard <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </PillLink>
-              ) : (
-                <>
-                  <PillLink to="/register">
-                    Start free <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </PillLink>
-                  <PillLink to="/login" variant="outline">
-                    Sign in
-                  </PillLink>
-                </>
-              )}
-            </RevealItem>
+            <div className="relative grid lg:min-h-[700px] lg:grid-cols-[1.08fr_1fr] xl:min-h-[740px]">
+              <RevealGroup
+                immediate
+                delay={0.1}
+                stagger={0.1}
+                className="relative z-10 flex flex-col justify-center px-6 pt-14 sm:px-12 sm:pt-20 lg:py-20 lg:pl-16 lg:pr-4 xl:pl-20"
+              >
+                <RevealItem>
+                  <span className="inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-white/10 py-1.5 pl-1.5 pr-4 text-[13px] font-medium text-white/90 backdrop-blur-md">
+                    <span className="rounded-full bg-white px-2.5 py-0.5 text-[12px] font-semibold text-[#1d3bb3]">AI</span>
+                    Turn a client's brief into a priced proposal
+                  </span>
+                </RevealItem>
+                <h1 className="mt-7 text-[44px] font-semibold leading-[1.02] tracking-[-0.05em] text-white sm:text-[58px] lg:text-[48px] xl:text-[64px]">
+                  <RevealItem as="span" className="block">
+                    Run your freelance business.
+                  </RevealItem>
+                  <RevealItem as="span" className="block text-white/60">
+                    Get paid without the chase.
+                  </RevealItem>
+                </h1>
+                <RevealItem as="p" className="mt-6 max-w-md text-[17px] leading-[1.6] text-white/80 md:text-[18px]">
+                  Clients, projects, time and invoices in one workspace, built for the way freelancers work.
+                </RevealItem>
 
-            <RevealItem as="ul" className="mt-14 flex max-w-md divide-x divide-night-600">
-              {STATS.map(({ icon: Icon, value, label }) => (
-                <li key={label} className="flex-1 px-6 first:pl-0 last:pr-0">
-                  <Icon className="h-5 w-5 text-accent" aria-hidden="true" />
-                  <p className="mt-3 text-[44px] font-semibold leading-none tracking-[-0.04em] text-night-50">{value}</p>
-                  <p className="mt-2 text-[13px] leading-[1.4] text-night-400">{label}</p>
-                </li>
-              ))}
-            </RevealItem>
+                <RevealItem className="mt-9 flex flex-wrap gap-3">
+                  {isAuthenticated ? (
+                    <PillLink to="/dashboard" variant="inverse">
+                      Go to dashboard <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </PillLink>
+                  ) : (
+                    <PillLink to="/register" variant="inverse">
+                      Start free <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </PillLink>
+                  )}
+                  <PillLink href="#how-it-works" variant="glass">
+                    See how it works
+                  </PillLink>
+                </RevealItem>
+
+                <RevealItem className="mt-10 flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <span className="text-[13px] text-white/70">Your clients pay by</span>
+                  <ul className="flex flex-wrap gap-2">
+                    {PAY_METHODS.map(({ icon: Icon, label }) => (
+                      <li
+                        key={label}
+                        className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[13px] font-medium text-white backdrop-blur-md"
+                      >
+                        <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                        {label}
+                      </li>
+                    ))}
+                  </ul>
+                </RevealItem>
+              </RevealGroup>
+
+              <Reveal immediate delay={0.05} y={0} className="relative h-[440px] sm:h-[600px] lg:h-auto">
+                <HeroVisual />
+              </Reveal>
+            </div>
+          </div>
+
+          <RevealGroup
+            as="ul"
+            className="mt-4 grid grid-cols-1 gap-px overflow-hidden rounded-[28px] border border-night-600/50 bg-night-600/50 sm:grid-cols-3"
+          >
+            {STATS.map(({ value, label }) => (
+              <RevealItem as="li" key={label} y={12} className="flex items-center gap-5 bg-night-900 px-7 py-6 sm:px-8 sm:py-7">
+                <span className="text-[48px] font-semibold leading-none tracking-[-0.05em] text-night-50">{value}</span>
+                <span className="max-w-[190px] text-[14px] leading-[1.45] text-night-400">{label}</span>
+              </RevealItem>
+            ))}
           </RevealGroup>
+        </section>
 
-          <Reveal immediate delay={0.05} y={40} className="lg:order-1">
-            <HeroVisual />
-          </Reveal>
+        {/* Who it's for */}
+        <section aria-labelledby="roles-heading" className="pt-20 md:pt-24">
+          <p id="roles-heading" className="px-5 text-center text-[14px] text-night-400">
+            Made for people who work for themselves
+          </p>
+          <RolesBand />
         </section>
 
         {/* Features */}
@@ -121,50 +205,157 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Closing call to action */}
+        {/* Closing call to action: a lit stage with the notifications Gero sends. */}
         <section className={clsx(container, "py-24 md:py-32")}>
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 24 }}
-            whileInView={{ opacity: 1, scale: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.3 }}
-            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-            className={clsx("relative overflow-hidden rounded-[40px] px-6 py-20 text-center sm:px-12 md:py-28", ctaPanel)}
-          >
-            <div aria-hidden="true" className="absolute -left-24 -bottom-24 h-80 w-80 rounded-full bg-[#0b1650]/60" />
-            <div aria-hidden="true" className="absolute -right-16 -top-20 h-72 w-72 rounded-full bg-white/10 blur-2xl" />
-
-            <h2 className="relative mx-auto max-w-3xl text-balance text-[40px] font-semibold leading-[1.02] tracking-[-0.045em] text-white md:text-[64px]">
-              Start running your business on Gero.
-            </h2>
-            <div className="relative mt-10">
-              <PillLink to={isAuthenticated ? "/dashboard" : "/register"} variant="inverse" size="lg">
-                {isAuthenticated ? "Go to dashboard" : "Create your free account"}
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </PillLink>
+          <Reveal className={clsx("relative overflow-hidden rounded-[32px] sm:rounded-[44px]", stagePanel)}>
+            <div aria-hidden="true" className={clsx("pointer-events-none absolute inset-0", stageGrid)} />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#0b1550]/70 to-transparent" />
+            <div className="relative grid grid-cols-[minmax(0,1fr)] items-center gap-14 px-6 py-16 sm:px-12 md:py-20 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-10 lg:px-16 lg:py-24">
+              <div>
+                <h2 className="max-w-xl text-balance text-[40px] font-semibold leading-[1.02] tracking-[-0.045em] text-white md:text-[60px]">
+                  Start running your business on Gero.
+                </h2>
+                <p className="mt-6 max-w-md text-[17px] leading-[1.6] text-white/75">
+                  Bring your next client in, and let Gero keep track of the work and the money.
+                </p>
+                <div className="mt-10 flex flex-wrap items-center gap-3">
+                  <PillLink to={isAuthenticated ? "/dashboard" : "/register"} variant="inverse" size="lg">
+                    {isAuthenticated ? "Go to dashboard" : "Create your free account"}
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </PillLink>
+                  {!isAuthenticated && (
+                    <PillLink to="/login" variant="glass" size="lg">
+                      Sign in
+                    </PillLink>
+                  )}
+                </div>
+              </div>
+              <NotificationStack />
             </div>
-          </motion.div>
+          </Reveal>
         </section>
       </main>
 
-      <footer className="relative border-t border-night-600/40">
-        <div className={clsx(container, "flex flex-col gap-8 py-12 md:flex-row md:items-center md:justify-between")}>
-          <div className="flex items-center gap-5">
+      <footer className="relative border-t border-night-600/40 bg-night-950">
+        <div className={clsx(container, "grid gap-12 py-16 md:grid-cols-[1.4fr_1fr_1fr] md:py-20")}>
+          <div>
             <Logo />
-            <span className="text-[14px] text-night-400">© {new Date().getFullYear()} Gero</span>
+            <p className="mt-5 max-w-xs text-[15px] leading-[1.6] text-night-400">
+              Clients, projects, time and invoices for people who work for themselves.
+            </p>
           </div>
-          <nav aria-label="Footer" className="flex flex-wrap gap-x-8 gap-y-3 text-[14px] text-night-400">
-            {NAV_LINKS.map((link) => (
-              <a key={link.href} href={link.href} className={clsx("rounded hover:text-night-50", focusRing)}>
-                {link.label}
-              </a>
-            ))}
-            <Link to="/login" className={clsx("rounded hover:text-night-50", focusRing)}>
-              Sign in
-            </Link>
+          <nav aria-labelledby="footer-product">
+            <p id="footer-product" className="font-brand-mono text-[12px] uppercase tracking-[0.12em] text-night-400">
+              Product
+            </p>
+            <ul className="mt-5 space-y-3 text-[15px]">
+              {NAV_LINKS.map((link) => (
+                <li key={link.href}>
+                  <a href={link.href} className={clsx("rounded text-night-300 transition-colors hover:text-white", focusRing)}>
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
           </nav>
+          <nav aria-labelledby="footer-account">
+            <p id="footer-account" className="font-brand-mono text-[12px] uppercase tracking-[0.12em] text-night-400">
+              Account
+            </p>
+            <ul className="mt-5 space-y-3 text-[15px]">
+              {isAuthenticated ? (
+                <li>
+                  <Link to="/dashboard" className={clsx("rounded text-night-300 transition-colors hover:text-white", focusRing)}>
+                    Go to dashboard
+                  </Link>
+                </li>
+              ) : (
+                <>
+                  <li>
+                    <Link to="/register" className={clsx("rounded text-night-300 transition-colors hover:text-white", focusRing)}>
+                      Create an account
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/login" className={clsx("rounded text-night-300 transition-colors hover:text-white", focusRing)}>
+                      Sign in
+                    </Link>
+                  </li>
+                </>
+              )}
+            </ul>
+          </nav>
+        </div>
+        <div className="border-t border-night-600/40">
+          <div className={clsx(container, "flex flex-col gap-2 py-6 text-[13px] text-night-400 sm:flex-row sm:items-center sm:justify-between")}>
+            <span>© {new Date().getFullYear()} Gero</span>
+            <span>Made for freelancers</span>
+          </div>
         </div>
       </footer>
     </PageTransition>
+  );
+}
+
+// Notifications as Gero sends them (wording from backend/notifications),
+// arriving one after another the first time the section comes into view.
+const CTA_NOTES = [
+  { title: "Payment received", time: "now", text: "Received GH₵ 4,200.00 from Harbour Coffee for invoice #INV-0043 (Paid in full)." },
+  { title: "Follow-up due for Bloom Bakery", time: "1h ago", text: "You have a scheduled follow-up for client Bloom Bakery that is now overdue." },
+  { title: "Budget nearing its limit", time: "Yesterday", text: "Your Workspace budget is 86% used. You have 140.00 remaining." },
+];
+
+function NotificationStack() {
+  return (
+    <motion.ul
+      initial="hidden"
+      whileInView="shown"
+      viewport={{ once: true, amount: 0.4 }}
+      transition={{ staggerChildren: 0.18, delayChildren: 0.2 }}
+      aria-label="Notifications from Gero"
+      className="mx-auto flex w-full max-w-[420px] flex-col gap-3 lg:mr-2 xl:mr-8"
+    >
+      {CTA_NOTES.map((note, i) => (
+        <motion.li
+          key={note.title}
+          variants={{ hidden: { opacity: 0, y: 18, scale: 0.96 }, shown: { opacity: 1, y: 0, scale: 1 } }}
+          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+        >
+          {/* Offsets on an inner div: framer-motion owns the item's transform and opacity. */}
+          <div className={clsx(i === 1 && "sm:translate-x-6", i === 2 && "opacity-90 sm:-translate-x-3")}>
+            <AppNotification title={note.title} time={note.time} size="lg" className="mx-auto">
+              {note.text}
+            </AppNotification>
+          </div>
+        </motion.li>
+      ))}
+    </motion.ul>
+  );
+}
+
+// Freelance roles scrolling past. The list is drawn twice so the loop is
+// seamless; the copy is hidden from screen readers. Stops for reduced motion.
+function RolesBand() {
+  const row = (hidden) => (
+    <ul aria-hidden={hidden || undefined} className="flex shrink-0 items-center gap-3 pr-3">
+      {ROLES.map(({ icon: Icon, label }) => (
+        <li
+          key={label}
+          className="flex items-center gap-2.5 whitespace-nowrap rounded-full border border-night-600/70 bg-night-800/60 px-5 py-3 text-[15px] font-medium text-night-300"
+        >
+          <Icon className="h-4 w-4 text-accent" aria-hidden="true" />
+          {label}
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <div className="mt-6 overflow-hidden [mask-image:linear-gradient(90deg,transparent,black_12%,black_88%,transparent)]">
+      <div className="flex w-max motion-safe:animate-marquee motion-reduce:w-full motion-reduce:flex-wrap motion-reduce:justify-center">
+        {row(false)}
+        <div className="motion-reduce:hidden">{row(true)}</div>
+      </div>
+    </div>
   );
 }
 

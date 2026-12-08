@@ -1,28 +1,32 @@
-import React from "react";
 import { Popover, PopoverButton, PopoverPanel, Transition } from "@headlessui/react";
-import { Bell, CheckCircle2, Clock, AlertTriangle, Check, CheckCheck } from "lucide-react";
+import { Bell, Check, CheckCheck, CircleCheck, Clock, TriangleAlert } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { Link } from "react-router-dom";
+import { clsx } from "clsx";
 import { useNotifications } from "../../api/queries/useNotifications";
 
-const getNotificationIcon = (type) => {
+// The bell in the app's top bar and the panel it opens. Dark, sized in px
+// (the app's root font is 13px).
+
+const focusRing =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-night-900";
+
+function NotificationIcon({ type }) {
   switch (type) {
     case "invoice_overdue":
     case "task_overdue":
     case "follow_up_overdue":
-      return <Clock className="w-5 h-5 text-red-500" />;
+      return <Clock className="h-[16px] w-[16px] text-[#fbb315]" aria-hidden="true" />;
     case "budget_exceeded":
     case "budget_warning":
-      return <AlertTriangle className="w-5 h-5 text-amber-500" />;
+      return <TriangleAlert className="h-[16px] w-[16px] text-[#fbb315]" aria-hidden="true" />;
     case "payment_received":
     case "invoice_paid":
-      return <CheckCircle2 className="w-5 h-5 text-emerald-500" />;
-    case "invoice_viewed":
-      return <Bell className="w-5 h-5 text-blue-500" />;
+      return <CircleCheck className="h-[16px] w-[16px] text-[#34d399]" aria-hidden="true" />;
     default:
-      return <Bell className="w-5 h-5 text-indigo-500" />;
+      return <Bell className="h-[16px] w-[16px] text-accent" aria-hidden="true" />;
   }
-};
+}
 
 export default function NotificationDropdown({ align = "left" }) {
   const { notificationsQuery, unreadCountQuery, markReadMutation, markAllReadMutation } = useNotifications();
@@ -42,16 +46,27 @@ export default function NotificationDropdown({ align = "left" }) {
     markAllReadMutation.mutate();
   };
 
-  const positionClass = align === "right"
-    ? "right-0 origin-top-right"
-    : "left-0 origin-top-left";
+  const positionClass = align === "right" ? "right-0 origin-top-right" : "left-0 origin-top-left";
 
   return (
-    <Popover className="relative">
-      <PopoverButton className="relative p-2 text-gray-500 hover:text-gray-900 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-white dark:hover:bg-gray-800 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500">
-        <Bell className="w-5 h-5" />
+    <Popover className="relative font-brand">
+      <PopoverButton
+        className={clsx(
+          "relative grid h-[40px] w-[40px] place-items-center rounded-full text-night-300 transition-colors hover:bg-white/[0.06] hover:text-night-50 data-[open]:bg-white/[0.08] data-[open]:text-night-50",
+          focusRing,
+        )}
+      >
+        <Bell className="h-[19px] w-[19px]" aria-hidden="true" />
+        <span className="sr-only">
+          Notifications{unreadCount > 0 ? `, ${unreadCount} unread` : ""}
+        </span>
         {unreadCount > 0 && (
-          <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-red-500 rounded-full ring-2 ring-white dark:ring-gray-900 animate-pulse" />
+          <span
+            aria-hidden="true"
+            className="absolute right-[5px] top-[5px] grid h-[17px] min-w-[17px] place-items-center rounded-full bg-accent px-[4px] text-[10.5px] font-semibold leading-none text-night-950 ring-2 ring-night-900"
+          >
+            {unreadCount > 9 ? "9+" : unreadCount}
+          </span>
         )}
       </PopoverButton>
 
@@ -63,68 +78,89 @@ export default function NotificationDropdown({ align = "left" }) {
         leaveFrom="opacity-100 translate-y-0"
         leaveTo="opacity-0 translate-y-1"
       >
-        <PopoverPanel className={`absolute ${positionClass} z-50 mt-2 w-[calc(100vw-2rem)] max-w-sm sm:w-96 rounded-2xl bg-white dark:bg-gray-900 shadow-2xl ring-1 ring-black/10 dark:ring-white/10 focus:outline-none overflow-hidden flex flex-col max-h-[32rem]`}>
-          <div className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-800">
-            <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Notifications</h3>
+        <PopoverPanel
+          className={clsx(
+            "absolute z-50 mt-[10px] flex max-h-[520px] w-[min(400px,calc(100vw-24px))] flex-col overflow-hidden rounded-[18px] border border-white/[0.08] bg-night-800 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)] focus:outline-none",
+            positionClass,
+          )}
+        >
+          <div className="flex items-center justify-between border-b border-white/[0.06] px-[18px] py-[14px]">
+            <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-night-50">Notifications</h3>
             {unreadCount > 0 && (
               <button
                 onClick={handleMarkAllAsRead}
                 disabled={markAllReadMutation.isPending}
-                className="text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 flex items-center gap-1 transition-colors"
+                className={clsx(
+                  "flex items-center gap-[6px] rounded-[6px] text-[13px] font-medium text-night-300 transition-colors hover:text-night-50 disabled:opacity-50",
+                  focusRing,
+                )}
               >
-                <CheckCheck className="w-3 h-3" />
+                <CheckCheck className="h-[14px] w-[14px]" aria-hidden="true" />
                 Mark all as read
               </button>
             )}
           </div>
 
-          <div className="overflow-y-auto flex-1 p-2 space-y-1">
+          <div className="flex-1 space-y-[2px] overflow-y-auto p-[8px]">
             {notificationsQuery.isLoading ? (
-              <div className="p-4 text-center text-sm text-gray-500">Loading...</div>
+              <p className="p-[20px] text-center text-[14px] text-night-400">Loading…</p>
             ) : notifications.length === 0 ? (
-              <div className="p-8 text-center flex flex-col items-center">
-                <div className="w-12 h-12 bg-gray-50 dark:bg-gray-800 rounded-full flex items-center justify-center mb-3">
-                  <Bell className="w-6 h-6 text-gray-400" />
-                </div>
-                <p className="text-sm font-medium text-gray-900 dark:text-white mb-1">All caught up!</p>
-                <p className="text-xs text-gray-500">No new notifications.</p>
+              <div className="flex flex-col items-center px-[24px] py-[36px] text-center">
+                <span className="mb-[12px] grid h-[44px] w-[44px] place-items-center rounded-full bg-white/[0.05]">
+                  <Bell className="h-[20px] w-[20px] text-night-400" aria-hidden="true" />
+                </span>
+                <p className="text-[14px] font-medium text-night-50">You're all caught up</p>
+                <p className="mt-[4px] text-[13px] text-night-400">New payments and reminders will show up here.</p>
               </div>
             ) : (
               notifications.map((notification) => (
                 <div
                   key={notification.id}
-                  className={`relative flex gap-4 p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors group ${
-                    !notification.is_read ? 'bg-indigo-50/50 dark:bg-indigo-900/10' : ''
-                  }`}
+                  className={clsx(
+                    "group relative flex gap-[12px] rounded-[12px] p-[12px] transition-colors hover:bg-white/[0.04]",
+                    !notification.is_read && "bg-white/[0.025]",
+                  )}
                 >
                   {notification.action_url ? (
-                    <Link to={notification.action_url} className="absolute inset-0 z-0 rounded-xl" />
+                    <Link
+                      to={notification.action_url}
+                      className={clsx("absolute inset-0 z-0 rounded-[12px]", focusRing)}
+                      aria-label={notification.title}
+                    />
                   ) : null}
-                  
-                  <div className="shrink-0 mt-1 z-10 pointer-events-none">
-                    {getNotificationIcon(notification.type)}
-                  </div>
-                  
-                  <div className="flex-1 min-w-0 z-10 pointer-events-none">
-                    <p className={`text-sm ${!notification.is_read ? 'font-semibold text-gray-900 dark:text-white' : 'font-medium text-gray-700 dark:text-gray-300'}`}>
+
+                  <span className="pointer-events-none z-10 mt-[1px] grid h-[32px] w-[32px] shrink-0 place-items-center rounded-full bg-white/[0.05]">
+                    <NotificationIcon type={notification.type} />
+                  </span>
+
+                  <div className="pointer-events-none z-10 min-w-0 flex-1">
+                    <p
+                      className={clsx(
+                        "text-[14px] leading-[19px]",
+                        notification.is_read ? "font-medium text-night-300" : "font-semibold text-night-50",
+                      )}
+                    >
                       {notification.title}
                     </p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 line-clamp-2">
-                      {notification.message}
-                    </p>
-                    <p className="text-[11px] text-gray-400 mt-1.5 font-medium">
+                    <p className="mt-[3px] line-clamp-2 text-[13px] leading-[18px] text-night-300">{notification.message}</p>
+                    <p className="mt-[6px] text-[12px] text-night-400">
                       {formatDistanceToNow(new Date(notification.created_at), { addSuffix: true })}
                     </p>
                   </div>
 
                   {!notification.is_read && (
-                    <div className="shrink-0 flex items-start z-10 relative">
+                    <div className="relative z-10 flex shrink-0 flex-col items-end gap-[8px]">
+                      <span className="mt-[6px] h-[7px] w-[7px] rounded-full bg-accent" aria-hidden="true" />
                       <button
                         onClick={(e) => handleMarkAsRead(notification.id, e)}
-                        className="p-1.5 text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 rounded-lg transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100"
+                        className={clsx(
+                          "grid h-[28px] w-[28px] place-items-center rounded-[8px] text-night-400 opacity-0 transition hover:bg-white/[0.06] hover:text-night-50 focus:opacity-100 group-hover:opacity-100",
+                          focusRing,
+                        )}
                         title="Mark as read"
                       >
-                        <Check className="w-4 h-4" />
+                        <Check className="h-[15px] w-[15px]" aria-hidden="true" />
+                        <span className="sr-only">Mark as read</span>
                       </button>
                     </div>
                   )}
@@ -132,10 +168,16 @@ export default function NotificationDropdown({ align = "left" }) {
               ))
             )}
           </div>
-          
-          <div className="p-3 border-t border-gray-100 dark:border-gray-800 text-center bg-gray-50 dark:bg-gray-900/50">
-            <Link to="/notifications" className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline transition-colors flex items-center justify-center gap-1">
-              View All Notifications &rarr;
+
+          <div className="border-t border-white/[0.06] p-[8px]">
+            <Link
+              to="/notifications"
+              className={clsx(
+                "flex h-[38px] items-center justify-center rounded-[10px] text-[13px] font-medium text-night-300 transition-colors hover:bg-white/[0.04] hover:text-night-50",
+                focusRing,
+              )}
+            >
+              See all notifications
             </Link>
           </div>
         </PopoverPanel>

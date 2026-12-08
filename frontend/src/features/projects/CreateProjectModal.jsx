@@ -1,214 +1,168 @@
 import { useState } from "react";
-import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
+import { Briefcase, Plus } from "lucide-react";
+import toast from "react-hot-toast";
 import { useCreateProject } from "../../api/queries/useProjects";
 import { useClients, useCreateClient } from "../../api/queries/useClients";
-import { Button, Input } from "../../components/ui";
-import { Plus, X } from "lucide-react";
-import toast from "react-hot-toast";
+import { Button, Field, Modal, Select, Spinner, inputClass, textareaClass } from "@/components/app";
 
+// A project needs a client: the dashboard and invoices read the client's name.
 export default function CreateProjectModal({ isOpen, onClose }) {
-  const [formData, setFormData] = useState({
-    name: "",
-    description: "",
-    client: "",
-  });
-
+  const [formData, setFormData] = useState({ name: "", description: "", client: "" });
   const [isCreatingClient, setIsCreatingClient] = useState(false);
-  const [clientData, setClientData] = useState({
-    name: "",
-    email: "",
-    company_name: "",
-  });
+  const [clientData, setClientData] = useState({ name: "", email: "", company_name: "" });
 
   const { mutateAsync: createProject, isPending } = useCreateProject();
   const { data: clients, isLoading: loadingClients } = useClients();
-  const { mutateAsync: createClient, isPending: creatingClient } =
-    useCreateClient();
+  const { mutateAsync: createClient, isPending: creatingClient } = useCreateClient();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.name) return toast.error("Project name is required");
+    if (!formData.name.trim()) return toast.error("Give the project a name");
+    if (!formData.client) return toast.error("Choose a client");
 
     try {
-      const payload = { ...formData };
-      if (!payload.client) {
-        payload.client = null;
-      }
-      
-      await createProject(payload);
-      toast.success("Project created successfully!");
+      await createProject({ ...formData, name: formData.name.trim() });
+      toast.success("Project created");
       setFormData({ name: "", description: "", client: "" });
       onClose();
     } catch (error) {
       console.error(error);
-      toast.error("Failed to create project");
+      toast.error("Couldn't create the project");
     }
   };
 
   const handleCreateClient = async () => {
-    if (!clientData.name) return toast.error("Client name is required");
-    if (!clientData.email) return toast.error("Client email is required");
+    if (!clientData.name.trim()) return toast.error("Client name is required");
+    if (!clientData.email.trim()) return toast.error("Client email is required");
 
     try {
       const newClient = await createClient(clientData);
-      toast.success("Client created!");
+      toast.success("Client added");
       setFormData({ ...formData, client: newClient.id });
       setIsCreatingClient(false);
       setClientData({ name: "", email: "", company_name: "" });
-    } catch (error) {
-      toast.error("Failed to create client");
+    } catch {
+      toast.error("Couldn't add the client");
     }
   };
 
   return (
-    <Dialog open={isOpen} onClose={onClose} className="relative z-50">
-      <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" aria-hidden="true" />
+    <Modal
+      open={isOpen}
+      onClose={onClose}
+      icon={Briefcase}
+      title="New project"
+      description="Add the work, then plan its tasks on the board."
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            variant="primary"
+            type="submit"
+            form="create-project-form"
+            disabled={isPending || !formData.client || !formData.name.trim() || isCreatingClient}
+          >
+            {isPending && <Spinner />}
+            Create project
+          </Button>
+        </>
+      }
+    >
+      <form id="create-project-form" onSubmit={handleSubmit} className="space-y-[18px]">
+        <Field label="Project name" htmlFor="project-name">
+          <input
+            id="project-name"
+            autoFocus
+            className={inputClass}
+            value={formData.name}
+            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            placeholder="e.g. Website redesign"
+          />
+        </Field>
 
-      <div className="fixed inset-0 overflow-y-auto">
-        <div className="flex min-h-full items-center justify-center p-4 text-center">
-          <DialogPanel className="w-full max-w-md overflow-hidden rounded-2xl bg-white dark:bg-gray-800 p-6 text-left align-middle shadow-2xl border border-gray-100 dark:border-gray-700">
-            <div className="flex items-center justify-between mb-6">
-              <DialogTitle
-                as="h3"
-                className="text-xl font-bold leading-6 text-gray-900 dark:text-white"
-              >
-                Create New Project
-              </DialogTitle>
+        <div className="rounded-[14px] border border-white/[0.07] bg-white/[0.02] p-[14px]">
+          <div className="mb-[8px] flex items-center justify-between">
+            <label htmlFor="project-client" className="text-[13px] font-medium text-night-300">
+              Client
+            </label>
+            {!isCreatingClient && (
               <button
-                onClick={onClose}
-                className="text-gray-400 hover:text-gray-500"
+                type="button"
+                onClick={() => setIsCreatingClient(true)}
+                className="inline-flex items-center gap-[4px] rounded-[6px] text-[13px] font-medium text-accent hover:underline"
               >
-                <X className="w-5 h-5" />
+                <Plus className="h-[13px] w-[13px]" aria-hidden="true" />
+                New client
               </button>
-            </div>
+            )}
+          </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5">
-              <Input
-                label="Project Name"
-                value={formData.name}
-                onChange={(e) =>
-                  setFormData({ ...formData, name: e.target.value })
-                }
-                placeholder="e.g. Website Redesign"
+          {isCreatingClient ? (
+            <div className="space-y-[10px]">
+              <input
+                aria-label="Client name"
+                placeholder="Client name"
+                className={inputClass}
+                value={clientData.name}
+                onChange={(e) => setClientData({ ...clientData, name: e.target.value })}
               />
-
-              <div className="bg-gray-50 dark:bg-gray-700/50 p-4 rounded-xl border border-gray-100 dark:border-gray-700">
-                <div className="flex items-center justify-between mb-2">
-                  <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200">
-                    Client
-                  </label>
-                  {!isCreatingClient && (
-                    <button
-                      type="button"
-                      onClick={() => setIsCreatingClient(true)}
-                      className="text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 flex items-center gap-1"
-                    >
-                      <Plus className="w-3 h-3" />
-                      New Client
-                    </button>
-                  )}
-                </div>
-
-                {isCreatingClient ? (
-                  <div className="space-y-3">
-                    <Input
-                      placeholder="Client Name"
-                      value={clientData.name}
-                      onChange={(e) =>
-                        setClientData({ ...clientData, name: e.target.value })
-                      }
-                      className="bg-white"
-                    />
-                    <Input
-                      placeholder="Email"
-                      type="email"
-                      value={clientData.email}
-                      onChange={(e) =>
-                        setClientData({ ...clientData, email: e.target.value })
-                      }
-                      className="bg-white"
-                    />
-                    <div className="flex gap-2 justify-end pt-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setIsCreatingClient(false)}
-                        className="text-xs"
-                      >
-                        Cancel
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={handleCreateClient}
-                        isLoading={creatingClient}
-                        className="text-xs"
-                      >
-                        Save Client
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="relative">
-                    <select
-                      className="w-full px-3 py-2.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all appearance-none"
-                      value={formData.client}
-                      onChange={(e) =>
-                        setFormData({ ...formData, client: e.target.value })
-                      }
-                      disabled={loadingClients}
-                    >
-                      <option value="">None / Personal Project</option>
-                      {clients?.map((client) => (
-                        <option key={client.id} value={client.id}>
-                          {client.company_name
-                            ? `${client.name} (${client.company_name})`
-                            : client.name}
-                        </option>
-                      ))}
-                    </select>
-                    <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                      <svg className="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                      </svg>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                  Description{" "}
-                  <span className="text-gray-400 font-normal">(Optional)</span>
-                </label>
-                <textarea
-                  className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all shadow-sm"
-                  rows={3}
-                  value={formData.description}
-                  onChange={(e) =>
-                    setFormData({ ...formData, description: e.target.value })
-                  }
-                  placeholder="Brief description..."
-                />
-              </div>
-
-              <div className="mt-8 flex justify-end gap-3 pt-4 border-t border-gray-100 dark:border-gray-700">
-                <Button variant="ghost" onClick={onClose} type="button">
+              <input
+                aria-label="Client email"
+                placeholder="Email"
+                type="email"
+                className={inputClass}
+                value={clientData.email}
+                onChange={(e) => setClientData({ ...clientData, email: e.target.value })}
+              />
+              <input
+                aria-label="Company"
+                placeholder="Company (optional)"
+                className={inputClass}
+                value={clientData.company_name}
+                onChange={(e) => setClientData({ ...clientData, company_name: e.target.value })}
+              />
+              <div className="flex justify-end gap-[8px] pt-[2px]">
+                <Button size="sm" variant="ghost" onClick={() => setIsCreatingClient(false)}>
                   Cancel
                 </Button>
-                <Button
-                  variant="primary"
-                  type="submit"
-                  isLoading={isPending}
-                  disabled={!formData.client || isCreatingClient}
-                >
-                  Create Project
+                <Button size="sm" variant="primary" onClick={handleCreateClient} disabled={creatingClient}>
+                  {creatingClient && <Spinner />}
+                  Save client
                 </Button>
               </div>
-            </form>
-          </DialogPanel>
+            </div>
+          ) : (
+            <Select
+              id="project-client"
+              value={formData.client}
+              onChange={(e) => setFormData({ ...formData, client: e.target.value })}
+              disabled={loadingClients}
+            >
+              <option value="">{loadingClients ? "Loading clients…" : "Choose a client"}</option>
+              {clients?.map((client) => (
+                <option key={client.id} value={client.id}>
+                  {client.company_name && client.company_name !== client.name
+                    ? `${client.name} (${client.company_name})`
+                    : client.name}
+                </option>
+              ))}
+            </Select>
+          )}
         </div>
-      </div>
-    </Dialog>
+
+        <Field label="Description" hint="Optional. What you're making, for whom, and by when." htmlFor="project-description">
+          <textarea
+            id="project-description"
+            rows={3}
+            className={textareaClass}
+            value={formData.description}
+            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+            placeholder="A short summary of the work"
+          />
+        </Field>
+      </form>
+    </Modal>
   );
 }

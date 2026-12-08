@@ -7,6 +7,13 @@ datetime_formats = ['%Y-%m-%d %H:%M', '%Y-%m-%dT%H:%M:%S', '%Y-%m-%d']
 
 
 class ProjectSerializer(serializers.ModelSerializer,OwnerValidationMixin):
+    # Read-only extras for the projects list. The counts come from annotations
+    # on the list queryset and are left out of responses that don't have them.
+    client_name = serializers.CharField(source='client.name', read_only=True, default=None)
+    task_total = serializers.IntegerField(read_only=True)
+    task_done = serializers.IntegerField(read_only=True)
+    logged_minutes = serializers.IntegerField(read_only=True)
+
     class Meta:
         model = Project
         fields = '__all__'
@@ -135,6 +142,7 @@ class ProjectDetailSerializer(serializers.ModelSerializer):
     #     task = Task.objects.filter(task_list__project=obj).order_by('-position')
     #     return TaskSerializer(task, many=True).data
     labels = LabelSerializer(many=True, read_only=True)
+    client_name = serializers.CharField(source='client.name', read_only=True, default=None)
 
     class Meta:
         model = Project
