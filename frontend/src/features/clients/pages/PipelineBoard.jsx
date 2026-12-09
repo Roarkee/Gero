@@ -239,9 +239,9 @@ function GroupTable({ group, clients, onMove }) {
                       )}
                       style={{
                         backgroundImage: `radial-gradient(circle at 13px 50%, ${stageOf(client.status).color} 3.5px, transparent 4px)`,
-                      // The forms plugin sizes and places a select's background for its own arrow.
-                      backgroundPosition: "0 0",
-                      backgroundSize: "100% 100%",
+                        // The forms plugin sizes and places a select's background for its own arrow.
+                        backgroundPosition: "0 0",
+                        backgroundSize: "100% 100%",
                       }}
                     >
                       <optgroup label={group.label}>
