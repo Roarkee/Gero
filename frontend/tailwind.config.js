@@ -5,22 +5,33 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Dark brand surfaces for the landing, sign-in and public pages.
+        // The night palette and the colours below are theme variables (see
+        // index.css). Dark values are the default everywhere; inside the signed-in
+        // app, html.theme-light swaps in the light ones. Brand pages stay dark.
         // 400 is the faintest text colour that still reads at 4.5:1 on 700–950.
         night: {
-          50: "#fcfcfc", // primary text
-          300: "#a3a3b3", // secondary text
-          400: "#8a8a99", // muted text
-          500: "#4f4f80", // strong borders, glow
-          600: "#2a2a32", // hairlines
-          700: "#181826", // raised cards
-          800: "#0f0f1a", // panels
-          900: "#0a0a13", // page background
-          950: "#040407", // header, footer, deep bands
+          50: "rgb(var(--night-50) / <alpha-value>)", // primary text
+          300: "rgb(var(--night-300) / <alpha-value>)", // secondary text
+          400: "rgb(var(--night-400) / <alpha-value>)", // muted text
+          500: "rgb(var(--night-500) / <alpha-value>)", // strong borders, glow
+          600: "rgb(var(--night-600) / <alpha-value>)", // hairlines
+          700: "rgb(var(--night-700) / <alpha-value>)", // raised cards
+          800: "rgb(var(--night-800) / <alpha-value>)", // panels
+          900: "rgb(var(--night-900) / <alpha-value>)", // page background, inputs
+          950: "rgb(var(--night-950) / <alpha-value>)", // header, footer, deep bands, the app frame
         },
+        // Hairlines and tints: white over dark, ink over light.
+        fg: "rgb(var(--fg) / calc(<alpha-value> * var(--fg-boost)))",
         accent: {
-          DEFAULT: "#6199f6",
+          DEFAULT: "rgb(var(--accent) / <alpha-value>)",
+          soft: "rgb(var(--accent-soft) / <alpha-value>)", // text on an accent tint
         },
+        // Status colours. DEFAULT for dots, bars and icons; soft for text.
+        good: { DEFAULT: "rgb(var(--good) / <alpha-value>)", soft: "rgb(var(--good-soft) / <alpha-value>)" },
+        warning: { DEFAULT: "rgb(var(--warning) / <alpha-value>)", soft: "rgb(var(--warning-soft) / <alpha-value>)" },
+        danger: { DEFAULT: "rgb(var(--danger) / <alpha-value>)", soft: "rgb(var(--danger-soft) / <alpha-value>)" },
+        // The raised work surface inside the app frame (night-950).
+        canvas: "rgb(var(--canvas) / <alpha-value>)",
         primary: {
           50: "#eef2ff",
           100: "#e0e7ff",

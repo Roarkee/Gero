@@ -5,17 +5,17 @@ import { Panel, PanelLink, compactNumber, formatMoney, toNumber } from "./ui";
 // Two series on the dark card, checked for colour-blind separation and 3:1
 // contrast against night-800: accent blue for money in, orange for money out.
 const SERIES = [
-  { key: "revenue", label: "Earned", color: "#6199f6" },
+  { key: "revenue", label: "Earned", color: "rgb(var(--accent))" },
   { key: "expenses", label: "Spent", color: "#e76624" },
 ];
 
-const AXIS_TICK = { fill: "#8a8a99", fontSize: 12, fontFamily: "Geist, Inter, sans-serif" };
+const AXIS_TICK = { fill: "rgb(var(--night-400))", fontSize: 12, fontFamily: "Geist, Inter, sans-serif" };
 
 function ChartTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
   const row = payload[0].payload;
   return (
-    <div className="min-w-[170px] rounded-[12px] border border-white/10 bg-night-950/95 px-[12px] py-[10px] font-brand shadow-[0_16px_40px_-12px_rgba(0,0,0,0.8)] backdrop-blur">
+    <div className="theme-dark min-w-[170px] rounded-[12px] border border-fg/10 bg-night-950/95 px-[12px] py-[10px] font-brand shadow-[0_16px_40px_-12px_rgba(0,0,0,0.8)] backdrop-blur">
       <p className="text-[12px] text-night-400">
         {label} {row.year}
       </p>
@@ -67,7 +67,7 @@ export default function CashflowChart({ months = [], className }) {
         <div className="absolute inset-0" aria-hidden="true">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} barGap={2} barCategoryGap="30%" margin={{ top: 4, right: 0, bottom: 0, left: -8 }}>
-              <CartesianGrid vertical={false} stroke="rgba(255,255,255,0.06)" />
+              <CartesianGrid vertical={false} stroke="rgb(var(--fg) / 0.06)" />
               <XAxis dataKey="month_name" axisLine={false} tickLine={false} tick={AXIS_TICK} dy={8} />
               <YAxis
                 axisLine={false}
@@ -78,7 +78,7 @@ export default function CashflowChart({ months = [], className }) {
                 allowDecimals={false}
                 domain={hasData ? [0, "auto"] : [0, 1000]}
               />
-              {hasData && <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(255,255,255,0.04)", radius: 8 }} />}
+              {hasData && <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgb(var(--fg) / 0.04)", radius: 8 }} />}
               {SERIES.map((series) => (
                 <Bar
                   key={series.key}
@@ -95,7 +95,7 @@ export default function CashflowChart({ months = [], className }) {
         </div>
         {!hasData && (
           <div className="absolute inset-x-0 top-[34%] flex justify-center px-[16px]">
-            <p className="flex items-center gap-[8px] rounded-full border border-white/[0.08] bg-night-800/90 px-[14px] py-[8px] text-center text-[13px] text-night-300 backdrop-blur">
+            <p className="flex items-center gap-[8px] rounded-full border border-fg/[0.08] bg-night-800/90 px-[14px] py-[8px] text-center text-[13px] text-night-300 backdrop-blur">
               <BarChart3 className="h-[15px] w-[15px] shrink-0 text-night-400" aria-hidden="true" />
               No payments or expenses in the last 6 months yet
             </p>

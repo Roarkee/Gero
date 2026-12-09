@@ -1,246 +1,341 @@
-import React, { useState, useMemo } from "react";
-import { Link } from "react-router-dom";
-import { format } from "date-fns";
-import { Plus, Search, RefreshCw, Edit, Trash2, ExternalLink, ChevronUp, ChevronDown } from "lucide-react";
-import { useExpenses } from "../hooks/useExpenses";
-import { useExpenseCategories } from "../hooks/useExpenseCategories";
-import DeleteConfirmModal from "../components/DeleteConfirmModal";
-import toast from "react-hot-toast";
+import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { Plus, ReceiptText, Repeat, Search, TriangleAlert } from "lucide-react";
+import { format, subMonths } from "date-fns";
+import { clsx } from "clsx";
 
-const formatCurrency = (v) =>
-  new Intl.NumberFormat("en-GH", { style: "currency", currency: 'GHS' }).format(v ?? 0);
+import { useCategories, useExpenses } from "../hooks/useExpenses";
+import { CategoryDot, dayText, sumOf, toDay } from "../expenseLook";
+import ExpenseModal from "../components/ExpenseModal";
+import { ReceiptMark } from "../components/parts";
+import {
+  Button,
+  EmptyState,
+  Page,
+  PageHeader,
+  Select,
+  focusRing,
+  formatMoney,
+  inputClass,
+  plural,
+  toNumber,
+} from "@/components/app";
+
+const now = () => new Date();
+const PERIODS = [
+  { id: "all", label: "All time", test: () => true },
+  { id: "month", label: "This month", test: (e) => e.date?.startsWith(format(now(), "yyyy-MM")) },
+  { id: "last", label: "Last month", test: (e) => e.date?.startsWith(format(subMonths(now(), 1), "yyyy-MM")) },
+  { id: "year", label: "This year", test: (e) => e.date?.startsWith(format(now(), "yyyy")) },
+];
+
+const time = (v) => toDay(v)?.getTime() || 0;
+const SORTS = {
+  newest: { label: "Newest first", fn: (a, b) => time(b.date) - time(a.date) || b.id - a.id },
+  oldest: { label: "Oldest first", fn: (a, b) => time(a.date) - time(b.date) || a.id - b.id },
+  amount: { label: "Largest amount", fn: (a, b) => toNumber(b.amount) - toNumber(a.amount) },
+};
+
+function ExpenseTable({ expenses, onOpen }) {
+  return (
+    <div className="overflow-hidden rounded-[20px] border border-fg/[0.06] bg-night-800">
+      <table className="w-full table-fixed text-left">
+        <thead>
+          <tr className="border-b border-fg/[0.06] text-[12px] text-night-400">
+            <th scope="col" className="px-[16px] py-[12px] font-medium sm:px-[20px]">
+              Expense
+            </th>
+            <th scope="col" className="hidden w-[180px] px-[12px] py-[12px] font-medium sm:table-cell">
+              Category
+            </th>
+            <th scope="col" className="hidden w-[200px] px-[12px] py-[12px] font-medium lg:table-cell">
+              Project
+            </th>
+            <th scope="col" className="hidden w-[110px] px-[12px] py-[12px] font-medium md:table-cell">
+              Date
+            </th>
+            <th scope="col" className="w-[112px] px-[16px] py-[12px] text-right font-medium sm:w-[140px] sm:px-[20px]">
+              Amount
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-fg/[0.05]">
+          {expenses.map((e) => (
+            <tr key={e.id} className="group transition-colors hover:bg-fg/[0.025]">
+              <td className="px-[16px] py-[12px] sm:px-[20px]">
+                <button
+                  type="button"
+                  onClick={() => onOpen(e)}
+                  className={clsx("flex w-full min-w-0 items-center gap-[8px] rounded-[6px] text-left", focusRing)}
+                >
+                  <span className="truncate text-[14.5px] font-medium text-night-50 group-hover:underline">{e.title}</span>
+                  {e.is_recurring && (
+                    <Repeat role="img" className="h-[13px] w-[13px] shrink-0 text-night-400" aria-label="Regular cost" />
+                  )}
+                  <ReceiptMark expense={e} />
+                </button>
+                {/* Phones hide the other columns, so the date and category ride here. */}
+                <span className="mt-[3px] flex min-w-0 items-center gap-[6px] text-[12.5px] text-night-400 md:hidden">
+                  <span className="shrink-0">{dayText(e.date)}</span>
+                  <span className="flex min-w-0 items-center gap-[6px] sm:hidden">
+                    · <CategoryDot color={e.category_color} className="h-[6px] w-[6px]" />
+                    <span className="truncate">{e.category_name}</span>
+                  </span>
+                </span>
+              </td>
+              <td className="hidden px-[12px] py-[12px] sm:table-cell">
+                <span className="flex min-w-0 items-center gap-[8px] text-[13px] text-night-300">
+                  <CategoryDot color={e.category_color} />
+                  <span className="truncate">{e.category_name}</span>
+                </span>
+              </td>
+              <td className="hidden truncate px-[12px] py-[12px] text-[13px] text-night-300 lg:table-cell">
+                {e.project_name || <span className="text-night-400">—</span>}
+              </td>
+              <td className="hidden px-[12px] py-[12px] text-[13px] text-night-300 md:table-cell">{dayText(e.date)}</td>
+              <td className="px-[16px] py-[12px] text-right align-top text-[14px] tabular-nums text-night-50 sm:px-[20px] sm:align-middle">
+                {formatMoney(e.amount, 0)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 export default function ExpensesList() {
+  const { data: expenses = [], isLoading, isError, refetch } = useExpenses();
+  const { data: categories = [] } = useCategories();
+  const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("");
-  const [sortField, setSortField] = useState("date");
-  const [sortDir, setSortDir] = useState("desc");
-  const [deleteTarget, setDeleteTarget] = useState(null);
-  const [page, setPage] = useState(1);
+  const [sort, setSort] = useState("newest");
 
-  const { expenses, count, isLoading, expensesQuery, deleteExpense } = useExpenses({
-    page,
-    page_size: 20,
-    ...(categoryFilter ? { category: categoryFilter } : {}),
-  });
-  const { categories } = useExpenseCategories();
+  // Filters live in the address, so a link can open the list already filtered.
+  const setParam = (key, value) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (value === null || value === "" || value === undefined) next.delete(key);
+        else next.set(key, value);
+        return next;
+      },
+      { replace: true },
+    );
 
-  // Client-side search + sort on top of paginated results
-  const filtered = useMemo(() => {
-    let list = expenses;
-    if (search.trim()) {
-      const term = search.toLowerCase();
-      list = list.filter(
+  const period = PERIODS.some((p) => p.id === params.get("show")) ? params.get("show") : "all";
+  const category = params.get("category") || "";
+  const project = params.get("project") || "";
+  const openId = params.get("expense");
+  const logging = params.get("log") === "1";
+  const editing = openId ? expenses.find((e) => String(e.id) === openId) : null;
+
+  const projects = useMemo(() => {
+    const seen = new Map();
+    expenses.forEach((e) => e.project && seen.set(String(e.project), e.project_name || "Project"));
+    return [...seen.entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  }, [expenses]);
+
+  // Counts for each period, within the other filters.
+  const scoped = useMemo(
+    () =>
+      expenses.filter((e) => {
+        if (category && String(e.category) !== category) return false;
+        if (project === "none" && e.project) return false;
+        if (project && project !== "none" && String(e.project) !== project) return false;
+        return true;
+      }),
+    [expenses, category, project],
+  );
+  const counts = useMemo(() => Object.fromEntries(PERIODS.map((p) => [p.id, scoped.filter(p.test).length])), [scoped]);
+
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const test = PERIODS.find((p) => p.id === period).test;
+    return scoped
+      .filter(
         (e) =>
-          e.title?.toLowerCase().includes(term) ||
-          e.category_name?.toLowerCase().includes(term) ||
-          e.project_name?.toLowerCase().includes(term)
-      );
-    }
-    list = [...list].sort((a, b) => {
-      let aVal = a[sortField] ?? "";
-      let bVal = b[sortField] ?? "";
-      if (sortField === "amount") {
-        aVal = Number(aVal);
-        bVal = Number(bVal);
-      }
-      if (aVal < bVal) return sortDir === "asc" ? -1 : 1;
-      if (aVal > bVal) return sortDir === "asc" ? 1 : -1;
-      return 0;
-    });
-    return list;
-  }, [expenses, search, sortField, sortDir]);
+          test(e) &&
+          (!q || [e.title, e.description, e.category_name, e.project_name].some((v) => (v || "").toLowerCase().includes(q))),
+      )
+      .sort(SORTS[sort].fn);
+  }, [scoped, search, period, sort]);
 
-  const toggleSort = (field) => {
-    if (sortField === field) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
-    else { setSortField(field); setSortDir("asc"); }
-  };
+  const filtered = period !== "all" || category || project || search.trim();
+  const categoryName = categories.find((c) => String(c.id) === category)?.name;
 
-  const SortIcon = ({ field }) => {
-    if (sortField !== field) return null;
-    return sortDir === "asc" ? <ChevronUp className="w-3.5 h-3.5 inline ml-1" /> : <ChevronDown className="w-3.5 h-3.5 inline ml-1" />;
-  };
-
-  const handleDelete = () => {
-    if (!deleteTarget) return;
-    deleteExpense.mutate(deleteTarget.id, {
-      onSuccess: () => { toast.success("Expense deleted"); setDeleteTarget(null); },
-      onError: () => toast.error("Failed to delete expense"),
-    });
-  };
-
-  const totalPages = Math.ceil(count / 20) || 1;
+  const logButton = (
+    <Button variant="primary" onClick={() => setParam("log", "1")}>
+      <Plus className="h-[16px] w-[16px]" aria-hidden="true" />
+      Log expense
+    </Button>
+  );
 
   return (
-    <div className="max-w-7xl mx-auto pb-12">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        <div>
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white">All Expenses</h2>
-          <p className="text-gray-500 dark:text-gray-400 mt-0.5 text-sm">
-            {count} expense{count !== 1 ? "s" : ""} total
-          </p>
-        </div>
-        <Link
-          to="/expenses/new"
-          className="inline-flex items-center px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition-colors shadow-sm"
-        >
-          <Plus className="w-4 h-4 mr-2" />
-          New Expense
-        </Link>
-      </div>
+    <Page>
+      <PageHeader
+        title="All expenses"
+        description={
+          isLoading
+            ? "Loading your expenses…"
+            : `${plural(expenses.length, "expense")}, ${formatMoney(sumOf(expenses), 0)} in all.`
+        }
+        actions={logButton}
+      />
 
-      {/* Filters */}
-      <div className="bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700 shadow-sm p-4 mb-6 flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+      <div className="mt-[28px] flex flex-wrap items-center gap-[12px]">
+        <div className="relative order-1 min-w-0 flex-1 sm:w-[260px] sm:flex-none">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-[12px] top-1/2 h-[16px] w-[16px] -translate-y-1/2 text-night-400"
+          />
           <input
-            type="text"
-            placeholder="Search expenses..."
+            type="search"
+            aria-label="Search expenses"
+            placeholder="Search expenses"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 dark:text-white"
+            className={clsx(inputClass, "pl-[36px]")}
           />
         </div>
-        <select
-          value={categoryFilter}
-          onChange={(e) => { setCategoryFilter(e.target.value); setPage(1); }}
-          className="px-3 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+
+        <div
+          role="group"
+          aria-label="When"
+          className="relative order-3 -mx-[2px] flex min-w-0 basis-full gap-[4px] overflow-x-auto px-[2px] [scrollbar-width:none]"
         >
-          <option value="">All Categories</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>{c.name}</option>
-          ))}
-        </select>
+          {PERIODS.map((p) => {
+            const selected = period === p.id;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => setParam("show", p.id === "all" ? null : p.id)}
+                className={clsx(
+                  "inline-flex h-[36px] shrink-0 items-center gap-[7px] rounded-full px-[14px] text-[13.5px] font-medium transition-colors",
+                  selected ? "bg-fg/[0.09] text-night-50" : "text-night-300 hover:bg-fg/[0.04] hover:text-night-50",
+                  focusRing,
+                )}
+              >
+                {p.label}
+                <span className={clsx("text-[12px] tabular-nums", selected ? "text-night-300" : "text-night-400")}>
+                  {counts[p.id]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="order-2 flex w-full gap-[8px] sm:ml-auto sm:w-auto">
+          <Select
+            aria-label="Category"
+            value={category}
+            onChange={(e) => setParam("category", e.target.value)}
+            className="min-w-0 flex-1 sm:w-[170px] sm:flex-none"
+          >
+            <option value="">All categories</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </Select>
+          <Select
+            aria-label="Project"
+            value={project}
+            onChange={(e) => setParam("project", e.target.value)}
+            className="hidden w-[170px] md:block"
+          >
+            <option value="">Any project</option>
+            <option value="none">Not for a project</option>
+            {projects.map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </Select>
+          <Select
+            aria-label="Sort by"
+            value={sort}
+            onChange={(e) => setSort(e.target.value)}
+            className="min-w-0 flex-1 sm:w-[160px] sm:flex-none"
+          >
+            {Object.entries(SORTS).map(([id, s]) => (
+              <option key={id} value={id}>
+                {s.label}
+              </option>
+            ))}
+          </Select>
+        </div>
       </div>
 
-      {/* Table */}
-      <div className="bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
-        {isLoading ? (
-          <div className="p-12 text-center text-gray-400 animate-pulse">Loading expenses...</div>
-        ) : filtered.length === 0 ? (
-          <div className="p-16 text-center">
-            <p className="text-gray-400 mb-4">No expenses found.</p>
-            <Link to="/expenses/new" className="text-indigo-600 hover:underline text-sm font-medium">
-              Add your first expense →
-            </Link>
+      <div className="mt-[20px]">
+        {isError ? (
+          <div className="rounded-[20px] border border-dashed border-fg/[0.1]">
+            <EmptyState
+              icon={TriangleAlert}
+              title="Couldn't load your expenses"
+              action={
+                <Button variant="secondary" onClick={() => refetch()}>
+                  Try again
+                </Button>
+              }
+            />
+          </div>
+        ) : isLoading ? (
+          <div className="space-y-[8px]">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-[56px] rounded-[14px] bg-fg/[0.04] motion-safe:animate-pulse" />
+            ))}
+          </div>
+        ) : expenses.length === 0 ? (
+          <div className="rounded-[20px] border border-dashed border-fg/[0.1]">
+            <EmptyState icon={ReceiptText} title="No expenses yet" action={logButton}>
+              Log what you pay for to do your work, and see where the money goes.
+            </EmptyState>
+          </div>
+        ) : visible.length === 0 ? (
+          <div className="rounded-[20px] border border-dashed border-fg/[0.1]">
+            <EmptyState
+              icon={Search}
+              title="Nothing matches"
+              action={
+                filtered ? (
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setSearch("");
+                      setParams({}, { replace: true });
+                    }}
+                  >
+                    Show all expenses
+                  </Button>
+                ) : null
+              }
+            >
+              {categoryName ? `No ${categoryName} expenses here. ` : ""}Try another search or time.
+            </EmptyState>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-100 dark:divide-gray-700">
-              <thead className="bg-gray-50 dark:bg-gray-900/50">
-                <tr>
-                  {[
-                    { label: "Title", field: "title" },
-                    { label: "Category", field: "category_name" },
-                    { label: "Project", field: "project_name" },
-                    { label: "Amount", field: "amount" },
-                    { label: "Date", field: "date" },
-                  ].map(({ label, field }) => (
-                    <th
-                      key={field}
-                      scope="col"
-                      onClick={() => toggleSort(field)}
-                      className="px-6 py-4 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:text-gray-700 dark:hover:text-gray-200 select-none"
-                    >
-                      {label}
-                      <SortIcon field={field} />
-                    </th>
-                  ))}
-                  <th scope="col" className="px-6 py-4 text-center text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider w-24">
-                    Recurring
-                  </th>
-                  <th scope="col" className="px-6 py-4 w-28" />
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-700 bg-white dark:bg-gray-800">
-                {filtered.map((exp) => (
-                  <tr key={exp.id} className="group hover:bg-gray-50 dark:hover:bg-gray-700/40 transition-colors">
-                    <td className="px-6 py-4">
-                      <Link
-                        to={`/expenses/${exp.id}`}
-                        className="text-sm font-medium text-gray-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400"
-                      >
-                        {exp.title}
-                      </Link>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300">
-                        {exp.category_name ?? "—"}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400">
-                      {exp.project_name ?? "—"}
-                    </td>
-                    <td className="px-6 py-4 text-sm font-semibold text-gray-900 dark:text-white">
-                      {formatCurrency(exp.amount)}
-                    </td>
-                    <td className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400">
-                      {exp.date ? format(new Date(exp.date), "MMM d, yyyy") : "—"}
-                    </td>
-                    <td className="px-6 py-4 text-center">
-                      {exp.is_recurring ? (
-                        <RefreshCw className="w-4 h-4 text-indigo-500 mx-auto" />
-                      ) : (
-                        <span className="text-gray-300 dark:text-gray-600 text-xs">—</span>
-                      )}
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                        {exp.receipt_url && (
-                          <a href={exp.receipt_url} target="_blank" rel="noopener noreferrer" className="p-1.5 text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
-                            <ExternalLink className="w-4 h-4" />
-                          </a>
-                        )}
-                        <Link to={`/expenses/${exp.id}/edit`} className="p-1.5 text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
-                          <Edit className="w-4 h-4" />
-                        </Link>
-                        <button onClick={() => setDeleteTarget(exp)} className="p-1.5 text-gray-400 hover:text-rose-500 transition-colors">
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100 dark:border-gray-700">
-            <p className="text-sm text-gray-500">
-              Page {page} of {totalPages}
+          <>
+            <ExpenseTable expenses={visible} onOpen={(e) => setParam("expense", String(e.id))} />
+            <p className="mt-[12px] px-[4px] text-[12.5px] tabular-nums text-night-400">
+              {plural(visible.length, "expense")} · {formatMoney(sumOf(visible))}
+              {categoryName && ` on ${categoryName}`}
             </p>
-            <div className="flex gap-2">
-              <button
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page === 1}
-                className="px-3 py-1.5 text-sm bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg disabled:opacity-40 transition-colors"
-              >
-                Previous
-              </button>
-              <button
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page === totalPages}
-                className="px-3 py-1.5 text-sm bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg disabled:opacity-40 transition-colors"
-              >
-                Next
-              </button>
-            </div>
-          </div>
+          </>
         )}
       </div>
 
-      <DeleteConfirmModal
-        isOpen={!!deleteTarget}
-        onClose={() => setDeleteTarget(null)}
-        onConfirm={handleDelete}
-        title="Delete Expense"
-        description={`Delete "${deleteTarget?.title}"? This action cannot be undone.`}
-        isDeleting={deleteExpense.isPending}
-      />
-    </div>
+      {logging && (
+        <ExpenseModal
+          open
+          onClose={() => setParam("log", null)}
+          defaults={{ category: categories.find((c) => String(c.id) === category) }}
+        />
+      )}
+      {editing && <ExpenseModal open expense={editing} onClose={() => setParam("expense", null)} />}
+    </Page>
   );
 }

@@ -32,7 +32,7 @@ import {
 } from "@/components/app";
 
 // Bars for counts and amounts: one hue, the number beside it carries the value.
-const BAR = "#6199f6";
+const BAR = "rgb(var(--accent))";
 
 function NeedsYou({ clients, onLog }) {
   if (!clients.length) {
@@ -43,7 +43,7 @@ function NeedsYou({ clients, onLog }) {
     );
   }
   return (
-    <ul className="-mx-[8px] divide-y divide-white/[0.05]">
+    <ul className="-mx-[8px] divide-y divide-fg/[0.05]">
       {clients.slice(0, 5).map((client) => {
         const due = followUpInfo(client.next_followup_at);
         return (
@@ -57,7 +57,7 @@ function NeedsYou({ clients, onLog }) {
                 {client.name}
               </Link>
               <p className="mt-[1px] flex items-center gap-[6px] truncate text-[12.5px] text-night-300">
-                <TriangleAlert className="h-[12px] w-[12px] shrink-0 text-[#fbb315]" aria-hidden="true" />
+                <TriangleAlert className="h-[12px] w-[12px] shrink-0 text-warning" aria-hidden="true" />
                 <span className="truncate">
                   {client.attention_reasons
                     .map((r) => (r === "Follow-up overdue" && due ? `Follow-up ${due.label}` : r))
@@ -92,11 +92,11 @@ function ComingUp({ clients }) {
             <Link
               to={`/clients/${client.id}`}
               className={clsx(
-                "-mx-[8px] flex items-center gap-[14px] rounded-[12px] px-[8px] py-[8px] transition-colors hover:bg-white/[0.03]",
+                "-mx-[8px] flex items-center gap-[14px] rounded-[12px] px-[8px] py-[8px] transition-colors hover:bg-fg/[0.03]",
                 focusRing,
               )}
             >
-              <span className="grid h-[44px] w-[44px] shrink-0 place-content-center rounded-[12px] border border-white/[0.07] bg-night-900 text-center">
+              <span className="grid h-[44px] w-[44px] shrink-0 place-content-center rounded-[12px] border border-fg/[0.07] bg-night-900 text-center">
                 <span className="text-[10.5px] font-medium uppercase leading-none tracking-[0.06em] text-night-400">
                   {format(due.date, "EEE")}
                 </span>
@@ -132,7 +132,7 @@ function Pipeline({ counts }) {
                     <span aria-hidden="true" className="h-[6px] w-[6px] shrink-0 rounded-full" style={{ background: DOT[stage.tone] }} />
                     {stage.label}
                   </span>
-                  <span className="h-[6px] overflow-hidden rounded-full bg-white/[0.05]" aria-hidden="true">
+                  <span className="h-[6px] overflow-hidden rounded-full bg-fg/[0.05]" aria-hidden="true">
                     {n > 0 && <span className="block h-full rounded-full" style={{ width: `${(n / max) * 100}%`, background: BAR }} />}
                   </span>
                   <span className={clsx("text-right tabular-nums", n ? "text-night-50" : "text-night-400")}>{n}</span>
@@ -170,7 +170,7 @@ function TopClients({ clients }) {
             </Link>
             <span className="shrink-0 tabular-nums text-night-50">{formatMoney(client.lifetime_value, 0)}</span>
           </div>
-          <div className="ml-[24px] mt-[7px] h-[6px] overflow-hidden rounded-full bg-white/[0.05]" aria-hidden="true">
+          <div className="ml-[24px] mt-[7px] h-[6px] overflow-hidden rounded-full bg-fg/[0.05]" aria-hidden="true">
             <div
               className="h-full rounded-full"
               style={{ width: `${(toNumber(client.lifetime_value) / max) * 100}%`, background: BAR }}
@@ -264,11 +264,11 @@ export default function ClientsDashboard() {
       {isLoading ? (
         <div className="mt-[28px] grid grid-cols-2 gap-[12px] xl:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-[124px] rounded-[20px] bg-white/[0.04] motion-safe:animate-pulse" />
+            <div key={i} className="h-[124px] rounded-[20px] bg-fg/[0.04] motion-safe:animate-pulse" />
           ))}
         </div>
       ) : clients.length === 0 ? (
-        <div className="mt-[28px] rounded-[20px] border border-dashed border-white/[0.1]">
+        <div className="mt-[28px] rounded-[20px] border border-dashed border-fg/[0.1]">
           <EmptyState icon={Users} title="No clients yet" action={newClient}>
             Add the people you work for, and the leads you're talking to. Projects and invoices hang off them.
           </EmptyState>
@@ -299,7 +299,7 @@ export default function ClientsDashboard() {
             <Stat
               label="Need you"
               value={view.needYou.length}
-              valueClassName={view.needYou.length ? "text-[#fcd34d]" : undefined}
+              valueClassName={view.needYou.length ? "text-warning-soft" : undefined}
               note={view.needYou.length ? "Late follow-ups and quiet clients" : "Nothing waiting on you"}
             />
           </div>

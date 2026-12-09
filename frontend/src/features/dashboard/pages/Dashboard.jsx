@@ -22,7 +22,7 @@ import DashboardSkeleton from "../components/DashboardSkeleton";
 import { focusRing, plural, relativeDay } from "../components/ui";
 
 const ghostButton = clsx(
-  "inline-flex h-[40px] items-center justify-center gap-[7px] whitespace-nowrap rounded-full border border-white/[0.1] bg-white/[0.03] px-[12px] sm:px-[16px] text-[14px] font-medium text-night-50 transition-colors hover:border-white/25 hover:bg-white/[0.07]",
+  "inline-flex h-[40px] items-center justify-center gap-[7px] whitespace-nowrap rounded-full border border-fg/[0.1] bg-fg/[0.03] px-[12px] sm:px-[16px] text-[14px] font-medium text-night-50 transition-colors hover:border-fg/25 hover:bg-fg/[0.07]",
   focusRing,
 );
 
@@ -53,7 +53,7 @@ function summaryOf({ overdue_invoices = [], tasks_due_soon = [] }) {
 
 function Page({ children }) {
   return (
-    <div className="h-full overflow-y-auto bg-night-900 font-brand text-night-50 antialiased">
+    <div className="h-full overflow-y-auto font-brand text-night-50 antialiased">
       <div className="mx-auto w-full max-w-[1320px] px-[16px] pb-[64px] pt-[24px] sm:px-[24px] sm:pt-[32px] lg:px-[40px] lg:pt-[36px]">
         {children}
       </div>
@@ -77,9 +77,9 @@ export default function Dashboard() {
   if (isError || !data) {
     return (
       <Page>
-        <div className="mx-auto mt-[10vh] max-w-[440px] rounded-[20px] border border-white/[0.08] bg-night-800 p-[32px] text-center">
-          <span className="mx-auto grid h-[48px] w-[48px] place-items-center rounded-full bg-[#fbb315]/10">
-            <CircleAlert className="h-[22px] w-[22px] text-[#fbb315]" aria-hidden="true" />
+        <div className="mx-auto mt-[10vh] max-w-[440px] rounded-[20px] border border-fg/[0.08] bg-night-800 p-[32px] text-center">
+          <span className="mx-auto grid h-[48px] w-[48px] place-items-center rounded-full bg-warning/10">
+            <CircleAlert className="h-[22px] w-[22px] text-warning" aria-hidden="true" />
           </span>
           <h1 className="mt-[16px] text-[20px] font-semibold tracking-[-0.02em]">Your dashboard didn't load</h1>
           <p className="mt-[8px] text-[14px] leading-[21px] text-night-300">
@@ -129,7 +129,7 @@ export default function Dashboard() {
                 disabled={isRefetching}
                 title="Refresh"
                 className={clsx(
-                  "hidden h-[40px] w-[40px] place-items-center rounded-full border border-white/[0.1] text-night-300 transition-colors hover:border-white/25 hover:text-night-50 sm:grid",
+                  "hidden h-[40px] w-[40px] place-items-center rounded-full border border-fg/[0.1] text-night-300 transition-colors hover:border-fg/25 hover:text-night-50 sm:grid",
                   focusRing,
                 )}
               >

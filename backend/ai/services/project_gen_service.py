@@ -1,5 +1,9 @@
 import logging
+from datetime import timedelta
+from decimal import Decimal, InvalidOperation
+
 from django.db import transaction
+from django.utils import timezone
 from ai.models import AIRequest, ScopeAnalysisRecord, PricingRecord, ProposalRecord, AIWorkflowTask
 from ai.schemas.proj_spec_schema import ProjectSpecification
 from ai.schemas.scope_schema import ScopeAnalysis
@@ -11,11 +15,20 @@ from projects.models import Project, TaskList, Task, SubTask
 
 logger = logging.getLogger(__name__)
 
+
+def _money(value):
+    """A positive amount rounded to pesewas, or None."""
+    try:
+        amount = Decimal(str(value)).quantize(Decimal("0.01"))
+    except (InvalidOperation, TypeError, ValueError):
+        return None
+    return amount if amount > 0 else None
+
 class ProjectGenerationService:
     def __init__(self):
         self.agent = ProjectGenerationAgent()
 
-    def generate_project(self, request_id: str, workflow_task: AIWorkflowTask) -> ExtractionResult:
+    def generate_project(self, request_id: str, workflow_task: AIWorkflowTask, client=None) -> ExtractionResult:
         ctx = f"[request_id={request_id}]"
         
         try:
@@ -54,12 +67,25 @@ class ProjectGenerationService:
             
             # Step 2: Create Gero Database Models
             with transaction.atomic():
+                # The agreed price becomes the project's fixed price and budget,
+                # but only in cedis: Gero shows every amount as GH₵, so a price
+                # in another currency would read wrong.
+                in_cedis = (pricing_analysis.currency or "GHS").upper() in ("GHS", "GH₵", "CEDI", "CEDIS")
+                price = _money(pricing_analysis.final_price) if in_cedis else None
+                weeks = project_spec.timeline_weeks
+                now = timezone.now()
                 project = Project.objects.create(
                     user=ai_req.user,
+                    client=client,
                     name=project_plan.title[:100],
                     description=project_plan.description or "",
-                    priority=project_plan.priority,
-                    budget=project_plan.budget,
+                    priority=project_plan.priority if project_plan.priority in ("low", "medium", "high", "urgent") else "medium",
+                    billing_type="fixed" if price else "hourly",
+                    fixed_price=price,
+                    budget=price if price else (_money(project_plan.budget) if in_cedis else None),
+                    hourly_rate=_money(pricing_analysis.hourly_rate) if in_cedis else None,
+                    start_date=now,
+                    due_date=now + timedelta(weeks=weeks) if weeks else None,
                 )
                 
                 for list_position, task_list_plan in enumerate(project_plan.task_lists):

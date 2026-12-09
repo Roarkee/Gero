@@ -17,8 +17,8 @@ export default function FeatureBento() {
         label="A tablet showing Gero's pipeline board: six open deals worth 66,000 cedis across lead, proposal, contract and won, with one deal being dragged to proposal"
         aside={
           <div>
-            <p className="text-[40px] font-semibold leading-none tracking-[-0.045em] text-white tabular-nums">GH₵ 66,000</p>
-            <p className="mt-2 text-[14px] text-white/70">in play across 6 open deals</p>
+            <p className="text-[40px] font-semibold leading-none tracking-[-0.045em] text-night-50 tabular-nums">GH₵ 66,000</p>
+            <p className="mt-2 text-[14px] text-fg/70">in play across 6 open deals</p>
           </div>
         }
       >
@@ -46,7 +46,7 @@ export default function FeatureBento() {
       >
         <Shot {...RENDERS.proposal} className="left-1/2 top-[140px] w-[112%] -translate-x-1/2 sm:w-[100%] md:w-[112%]" />
         <div className="absolute bottom-6 left-1/2 z-10 -translate-x-1/2">
-          <span className="flex items-center gap-2 whitespace-nowrap rounded-full bg-night-950/75 px-3.5 py-2 text-[12.5px] font-medium text-night-50 shadow-lg ring-1 ring-inset ring-white/10 backdrop-blur-md">
+          <span className="flex items-center gap-2 whitespace-nowrap rounded-full bg-night-950/75 px-3.5 py-2 text-[12.5px] font-medium text-night-50 shadow-lg ring-1 ring-inset ring-fg/10 backdrop-blur-md">
             <Sparkles className="h-3.5 w-3.5 text-accent" /> Drafted in six AI steps
           </span>
         </div>
@@ -83,7 +83,7 @@ export default function FeatureBento() {
             {["Progress", "Proposals", "Files", "Messages", "Invoices"].map((item) => (
               <li
                 key={item}
-                className="rounded-full bg-white/10 px-3 py-1.5 text-[13px] font-medium text-white ring-1 ring-inset ring-white/15 backdrop-blur-md"
+                className="rounded-full bg-fg/10 px-3 py-1.5 text-[13px] font-medium text-night-50 ring-1 ring-inset ring-fg/15 backdrop-blur-md"
               >
                 {item}
               </li>
@@ -127,8 +127,8 @@ const RENDERS = {
 };
 
 const TONES = {
-  // Deep brand blue with a soft light, for the renders of devices.
-  blue: "border-white/10 bg-[radial-gradient(60%_55%_at_72%_38%,rgba(170,200,255,0.42)_0%,rgba(170,200,255,0)_70%),linear-gradient(160deg,#3463e6_0%,#2243c2_42%,#142b88_74%,#0b1550_100%)]",
+  // Deep brand blue with a soft light, for the renders of devices. Dark in both themes.
+  blue: "theme-dark border-fg/10 bg-[radial-gradient(60%_55%_at_72%_38%,rgba(170,200,255,0.42)_0%,rgba(170,200,255,0)_70%),linear-gradient(160deg,#3463e6_0%,#2243c2_42%,#142b88_74%,#0b1550_100%)]",
   night: "border-night-600/60 bg-night-800",
 };
 const GLOWS = {
@@ -156,8 +156,8 @@ function Tile({ tone, glow = "blue", wide, title, caption, label, aside, classNa
       />
 
       <div className={clsx("relative z-10 p-7 sm:p-8", wide ? "md:max-w-[19rem] lg:max-w-[20rem]" : "max-w-[24rem]")}>
-        <h3 className="text-[21px] font-semibold tracking-[-0.025em] text-white">{title}</h3>
-        <p className={clsx("mt-2 text-[15px] leading-[1.55]", blue ? "text-white/75" : "text-night-300")}>{caption}</p>
+        <h3 className="text-[21px] font-semibold tracking-[-0.025em] text-night-50">{title}</h3>
+        <p className={clsx("mt-2 text-[15px] leading-[1.55]", blue ? "text-fg/75" : "text-night-300")}>{caption}</p>
       </div>
       {/* The picture is placed against the whole tile, under the text. */}
       <div role="img" aria-label={label} className="absolute inset-0">
@@ -199,27 +199,27 @@ const WEEK = [
 function TimeTracker() {
   return (
     <div className="absolute inset-x-5 bottom-5 top-[150px] flex flex-col justify-end gap-3 sm:inset-x-8 sm:bottom-8">
-      <div className="rounded-[22px] border border-white/10 bg-night-900/80 p-5 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.7)] backdrop-blur">
+      <div className="rounded-[22px] border border-fg/10 bg-night-900/80 p-5 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.7)] backdrop-blur">
         <div className="flex items-center gap-2 text-[12px] font-medium">
           <span className="flex items-center gap-1.5 rounded-full bg-emerald-400/10 px-2.5 py-1 text-emerald-400">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Running
           </span>
-          <span className="rounded-full bg-white/[0.06] px-2.5 py-1 text-night-300">Billable</span>
+          <span className="rounded-full bg-fg/[0.06] px-2.5 py-1 text-night-300">Billable</span>
         </div>
-        <p className="mt-4 text-[16px] font-semibold tracking-[-0.01em] text-white">Booking page</p>
+        <p className="mt-4 text-[16px] font-semibold tracking-[-0.01em] text-night-50">Booking page</p>
         <p className="mt-0.5 truncate text-[13px] text-night-400">Harbour Coffee · Website with online table booking</p>
         <div className="mt-4 flex items-end justify-between gap-3">
-          <p className="font-brand-mono text-[40px] font-medium leading-none tracking-[-0.04em] text-white tabular-nums">02:14:52</p>
-          <span className="flex h-11 items-center gap-2 rounded-full bg-white px-4 text-[13px] font-semibold text-night-900">
+          <p className="font-brand-mono text-[40px] font-medium leading-none tracking-[-0.04em] text-night-50 tabular-nums">02:14:52</p>
+          <span className="flex h-11 items-center gap-2 rounded-full bg-night-50 px-4 text-[13px] font-semibold text-night-900">
             <Square className="h-3 w-3" fill="currentColor" /> Stop
           </span>
         </div>
       </div>
 
-      <div className="rounded-[22px] border border-white/[0.07] bg-night-900/60 p-5">
+      <div className="rounded-[22px] border border-fg/[0.07] bg-night-900/60 p-5">
         <div className="flex items-baseline justify-between text-[13px]">
           <span className="text-night-300">
-            This week <span className="font-semibold text-white">31.5 h</span>
+            This week <span className="font-semibold text-night-50">31.5 h</span>
           </span>
           <span className="font-brand-mono text-[12px] text-night-400">GH₵ 5,906.25</span>
         </div>
@@ -227,7 +227,7 @@ function TimeTracker() {
           {WEEK.map((d) => (
             <div key={d.day} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
               <div
-                className={clsx("w-full max-w-[30px] rounded-[8px]", d.today ? "bg-accent" : "bg-white/[0.12]")}
+                className={clsx("w-full max-w-[30px] rounded-[8px]", d.today ? "bg-accent" : "bg-fg/[0.12]")}
                 style={{ height: `${(d.hours / 8) * 100}%` }}
               />
               <span className={clsx("text-[11px]", d.today ? "text-accent" : "text-night-400")}>{d.day}</span>
@@ -254,10 +254,10 @@ const PEAK = 18400;
 function Insights() {
   return (
     <div className="absolute inset-x-5 bottom-5 top-[150px] flex flex-col justify-end gap-3 sm:inset-x-8 sm:bottom-8">
-      <div className="rounded-[22px] border border-white/10 bg-night-900/80 p-5 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.7)] backdrop-blur">
+      <div className="rounded-[22px] border border-fg/10 bg-night-900/80 p-5 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.7)] backdrop-blur">
         <p className="text-[13px] text-night-400">Revenue this quarter</p>
         <div className="mt-1.5 flex items-center gap-3">
-          <p className="text-[32px] font-semibold leading-none tracking-[-0.04em] text-white tabular-nums">GH₵ 48,250</p>
+          <p className="text-[32px] font-semibold leading-none tracking-[-0.04em] text-night-50 tabular-nums">GH₵ 48,250</p>
           <span className="rounded-full bg-emerald-400/10 px-2 py-0.5 text-[12px] font-medium text-emerald-400">+18%</span>
         </div>
         <div className="relative mt-5 flex h-[120px] items-end gap-2.5">
@@ -266,18 +266,18 @@ function Insights() {
             return (
               <div key={d.m} className="relative flex h-full flex-1 flex-col items-center justify-end gap-1.5">
                 {last && (
-                  <span className="absolute -top-1 whitespace-nowrap rounded-md bg-white px-1.5 py-0.5 font-brand-mono text-[10.5px] font-medium text-night-900">
+                  <span className="absolute -top-1 whitespace-nowrap rounded-md bg-night-50 px-1.5 py-0.5 font-brand-mono text-[10.5px] font-medium text-night-900">
                     18.4k
                   </span>
                 )}
                 <div
                   className={clsx(
                     "w-full max-w-[34px] rounded-[8px]",
-                    last ? "bg-gradient-to-t from-[#2f55d8] to-accent" : i >= 3 ? "bg-white/[0.16]" : "bg-white/[0.08]",
+                    last ? "bg-gradient-to-t from-[#2f55d8] to-accent" : i >= 3 ? "bg-fg/[0.16]" : "bg-fg/[0.08]",
                   )}
                   style={{ height: `${(d.v / PEAK) * 78}%` }}
                 />
-                <span className={clsx("text-[11px]", last ? "text-white" : "text-night-400")}>{d.m}</span>
+                <span className={clsx("text-[11px]", last ? "text-night-50" : "text-night-400")}>{d.m}</span>
               </div>
             );
           })}
@@ -285,16 +285,16 @@ function Insights() {
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-[20px] border border-white/[0.07] bg-night-900/60 p-4">
+        <div className="rounded-[20px] border border-fg/[0.07] bg-night-900/60 p-4">
           <p className="text-[12px] text-night-400">Collection rate</p>
-          <p className="mt-1 text-[20px] font-semibold tracking-[-0.02em] text-white tabular-nums">94%</p>
-          <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-white/[0.08]">
+          <p className="mt-1 text-[20px] font-semibold tracking-[-0.02em] text-night-50 tabular-nums">94%</p>
+          <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-fg/[0.08]">
             <div className="h-full w-[94%] rounded-full bg-emerald-400" />
           </div>
         </div>
-        <div className="rounded-[20px] border border-white/[0.07] bg-night-900/60 p-4">
+        <div className="rounded-[20px] border border-fg/[0.07] bg-night-900/60 p-4">
           <p className="text-[12px] text-night-400">Top client</p>
-          <p className="mt-1 truncate text-[15px] font-semibold text-white">Harbour Coffee</p>
+          <p className="mt-1 truncate text-[15px] font-semibold text-night-50">Harbour Coffee</p>
           <p className="mt-1 text-[12px] text-night-400">31% of revenue</p>
         </div>
       </div>

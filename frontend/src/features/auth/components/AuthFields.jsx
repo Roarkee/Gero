@@ -4,6 +4,7 @@ import { clsx } from "clsx";
 import { Check, CircleAlert, Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { GoogleLogin } from "@react-oauth/google";
 import { pillClass } from "../../../components/brand";
+import { useResolvedTheme } from "../../../store/themeStore";
 
 const inputBase =
   "block h-12 w-full rounded-xl border bg-night-950/80 px-4 text-[15px] text-night-50 placeholder:text-night-400/60 transition-colors focus:outline-none focus:ring-4";
@@ -141,6 +142,8 @@ export function SubmitButton({ loading, loadingText, children }) {
 export function GoogleButton({ text = "signin_with", onCredential, onError }) {
   const ref = useRef(null);
   const [width, setWidth] = useState(0);
+  // Google draws its own button: the outlined one reads better on a light page.
+  const theme = useResolvedTheme();
 
   useEffect(() => {
     const el = ref.current;
@@ -159,7 +162,7 @@ export function GoogleButton({ text = "signin_with", onCredential, onError }) {
         <GoogleLogin
           onSuccess={(res) => onCredential(res.credential)}
           onError={onError}
-          theme="filled_black"
+          theme={theme === "light" ? "outline" : "filled_black"}
           shape="pill"
           size="large"
           text={text}

@@ -54,7 +54,7 @@ function AddTaskForm({ list, projectId, onClose }) {
   };
 
   return (
-    <form onSubmit={submit} className="rounded-[12px] border border-white/[0.1] bg-night-800 p-[10px]">
+    <form onSubmit={submit} className="rounded-[12px] border border-fg/[0.1] bg-night-800 p-[10px]">
       <textarea
         ref={titleRef}
         autoFocus
@@ -135,7 +135,7 @@ export default function TaskList({ list, projectId, onTaskClick }) {
   return (
     <section
       aria-label={list.name}
-      className="flex max-h-full w-[296px] shrink-0 flex-col rounded-[18px] border border-white/[0.06] bg-white/[0.015]"
+      className="flex max-h-full w-[296px] shrink-0 flex-col rounded-[18px] border border-fg/[0.06] bg-fg/[0.015]"
     >
       <header className="flex items-center gap-[8px] py-[10px] pl-[14px] pr-[8px]">
         {isRenaming ? (
@@ -166,7 +166,7 @@ export default function TaskList({ list, projectId, onTaskClick }) {
         <Menu as="div" className="ml-auto">
           <MenuButton
             className={clsx(
-              "grid h-[28px] w-[28px] place-items-center rounded-[8px] text-night-400 transition-colors hover:bg-white/[0.06] hover:text-night-50",
+              "grid h-[28px] w-[28px] place-items-center rounded-[8px] text-night-400 transition-colors hover:bg-fg/[0.06] hover:text-night-50",
               focusRing,
             )}
           >
@@ -184,7 +184,7 @@ export default function TaskList({ list, projectId, onTaskClick }) {
               <button
                 type="button"
                 onClick={() => setConfirmDelete(true)}
-                className={clsx(menuItemClass, "text-[#fca5a5] data-[focus]:bg-[#f87171]/10 data-[focus]:text-[#fca5a5]")}
+                className={clsx(menuItemClass, "text-danger-soft data-[focus]:bg-danger/10 data-[focus]:text-danger-soft")}
               >
                 <Trash2 className="h-[15px] w-[15px]" aria-hidden="true" />
                 Delete list
@@ -206,7 +206,7 @@ export default function TaskList({ list, projectId, onTaskClick }) {
         </SortableContext>
 
         {tasks.length === 0 && !isAdding && (
-          <div className="grid min-h-[64px] place-items-center rounded-[12px] border border-dashed border-white/[0.08] text-[12.5px] text-night-400">
+          <div className="grid min-h-[64px] place-items-center rounded-[12px] border border-dashed border-fg/[0.08] text-[12.5px] text-night-400">
             No tasks yet
           </div>
         )}
@@ -220,7 +220,7 @@ export default function TaskList({ list, projectId, onTaskClick }) {
             type="button"
             onClick={() => setIsAdding(true)}
             className={clsx(
-              "flex h-[36px] w-full items-center gap-[8px] rounded-[10px] px-[10px] text-[13px] font-medium text-night-400 transition-colors hover:bg-white/[0.04] hover:text-night-50",
+              "flex h-[36px] w-full items-center gap-[8px] rounded-[10px] px-[10px] text-[13px] font-medium text-night-400 transition-colors hover:bg-fg/[0.04] hover:text-night-50",
               focusRing,
             )}
           >

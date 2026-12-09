@@ -64,22 +64,34 @@ class ScopeAnalysisRecord(models.Model):
     request = models.ForeignKey(AIRequest,on_delete=models.CASCADE)
     analysis = models.JSONField()
     created_at = models.DateTimeField(auto_now_add=True)
+    # When it was last generated or edited, so later steps made from an
+    # older version can be flagged.
+    updated_at = models.DateTimeField(auto_now=True)
 
 
 class PricingRecord(models.Model):
     request = models.ForeignKey(AIRequest, on_delete=models.CASCADE)
     pricing = models.JSONField()
     created_at = models.DateTimeField(auto_now_add=True)
+    # When it was last generated or edited, so later steps made from an
+    # older version can be flagged.
+    updated_at = models.DateTimeField(auto_now=True)
 
 
 class ProposalRecord(models.Model):
     request = models.ForeignKey(AIRequest, on_delete=models.CASCADE)
     proposal = models.JSONField()
     created_at = models.DateTimeField(auto_now_add=True)
+    # When it was last generated or edited, so later steps made from an
+    # older version can be flagged.
+    updated_at = models.DateTimeField(auto_now=True)
 
 
 class ContractRecord(models.Model):
     request = models.ForeignKey(AIRequest, on_delete=models.CASCADE)
     contract = models.JSONField()
     created_at = models.DateTimeField(auto_now_add=True)
+    # When it was last generated or edited, so later steps made from an
+    # older version can be flagged.
+    updated_at = models.DateTimeField(auto_now=True)
 

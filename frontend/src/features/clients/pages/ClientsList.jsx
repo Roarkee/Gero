@@ -49,7 +49,7 @@ function FollowUpCell({ client }) {
   return (
     <span className={clsx("inline-flex items-center gap-[6px]", due.late ? "text-night-50" : "text-night-300")} title={due.full}>
       {due.late ? (
-        <TriangleAlert className="h-[13px] w-[13px] text-[#fbb315]" aria-hidden="true" />
+        <TriangleAlert className="h-[13px] w-[13px] text-warning" aria-hidden="true" />
       ) : (
         <CalendarClock className="h-[13px] w-[13px] text-night-400" aria-hidden="true" />
       )}
@@ -60,10 +60,10 @@ function FollowUpCell({ client }) {
 
 function ClientTable({ clients }) {
   return (
-    <div className="overflow-hidden rounded-[20px] border border-white/[0.06] bg-night-800">
+    <div className="overflow-hidden rounded-[20px] border border-fg/[0.06] bg-night-800">
       <table className="w-full text-left">
         <thead>
-          <tr className="border-b border-white/[0.06] text-[12px] text-night-400">
+          <tr className="border-b border-fg/[0.06] text-[12px] text-night-400">
             <th scope="col" className="px-[20px] py-[12px] font-medium">Client</th>
             <th scope="col" className="hidden px-[12px] py-[12px] font-medium sm:table-cell">Stage</th>
             <th scope="col" className="hidden px-[12px] py-[12px] font-medium xl:table-cell">Health</th>
@@ -72,9 +72,9 @@ function ClientTable({ clients }) {
             <th scope="col" className="hidden px-[20px] py-[12px] text-right font-medium sm:table-cell">Paid to you</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-white/[0.05]">
+        <tbody className="divide-y divide-fg/[0.05]">
           {clients.map((client) => (
-            <tr key={client.id} className="group transition-colors hover:bg-white/[0.025]">
+            <tr key={client.id} className="group transition-colors hover:bg-fg/[0.025]">
               <td className="px-[16px] py-[12px] sm:px-[20px]">
                 <div className="flex items-center gap-[12px]">
                   <ClientAvatar name={client.name} />
@@ -85,7 +85,7 @@ function ClientTable({ clients }) {
                     >
                       <span className="truncate group-hover:underline">{client.name}</span>
                       {client.attention_required && (
-                        <span className="h-[7px] w-[7px] shrink-0 rounded-full bg-[#fbb315]" title={client.attention_reasons?.join(", ")}>
+                        <span className="h-[7px] w-[7px] shrink-0 rounded-full bg-warning" title={client.attention_reasons?.join(", ")}>
                           <span className="sr-only">, needs you</span>
                         </span>
                       )}
@@ -199,12 +199,12 @@ export default function ClientsList() {
                 onClick={() => setFilter(f.id)}
                 className={clsx(
                   "inline-flex h-[36px] shrink-0 items-center gap-[7px] rounded-full px-[14px] text-[13.5px] font-medium transition-colors",
-                  selected ? "bg-white/[0.09] text-night-50" : "text-night-300 hover:bg-white/[0.04] hover:text-night-50",
+                  selected ? "bg-fg/[0.09] text-night-50" : "text-night-300 hover:bg-fg/[0.04] hover:text-night-50",
                   focusRing,
                 )}
               >
                 {f.id === "attention" && counts.attention > 0 && (
-                  <span aria-hidden="true" className="h-[6px] w-[6px] rounded-full bg-[#fbb315]" />
+                  <span aria-hidden="true" className="h-[6px] w-[6px] rounded-full bg-warning" />
                 )}
                 {f.label}
                 <span className={clsx("text-[12px] tabular-nums", selected ? "text-night-300" : "text-night-400")}>
@@ -226,7 +226,7 @@ export default function ClientsList() {
 
       <div className="mt-[20px]">
         {isError ? (
-          <div className="rounded-[20px] border border-dashed border-white/[0.1]">
+          <div className="rounded-[20px] border border-dashed border-fg/[0.1]">
             <EmptyState
               icon={TriangleAlert}
               title="Couldn't load your clients"
@@ -240,17 +240,17 @@ export default function ClientsList() {
         ) : isLoading ? (
           <div className="space-y-[8px]">
             {[0, 1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-[64px] rounded-[14px] bg-white/[0.04] motion-safe:animate-pulse" />
+              <div key={i} className="h-[64px] rounded-[14px] bg-fg/[0.04] motion-safe:animate-pulse" />
             ))}
           </div>
         ) : clients.length === 0 ? (
-          <div className="rounded-[20px] border border-dashed border-white/[0.1]">
+          <div className="rounded-[20px] border border-dashed border-fg/[0.1]">
             <EmptyState icon={Users} title="No clients yet" action={newClient}>
               Add the people you work for, and the leads you're talking to.
             </EmptyState>
           </div>
         ) : visible.length === 0 ? (
-          <div className="rounded-[20px] border border-dashed border-white/[0.1]">
+          <div className="rounded-[20px] border border-dashed border-fg/[0.1]">
             <EmptyState icon={Search} title="Nothing matches">
               {filter === "attention" ? "Nobody's waiting on you right now." : "Try another name, or show all clients."}
             </EmptyState>

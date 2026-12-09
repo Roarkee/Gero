@@ -11,9 +11,9 @@ export const focusRing =
 
 // Status colours. Reserved for state (paid, overdue, over budget), never for a chart series.
 export const STATUS = {
-  good: "#34d399",
-  warning: "#fbb315",
-  danger: "#f87171",
+  good: "rgb(var(--good))",
+  warning: "rgb(var(--warning))",
+  danger: "rgb(var(--danger))",
 };
 
 // ── Numbers ──────────────────────────────────────────────────────────────────
@@ -24,7 +24,8 @@ export const toNumber = (value) => {
 };
 
 export const formatMoney = (value, decimals = 2) =>
-  `GH₵ ${toNumber(value).toLocaleString("en-GB", {
+  // A non-breaking space keeps the sign on the same line as the amount.
+  `GH₵ ${toNumber(value).toLocaleString("en-GB", {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   })}`;
@@ -65,7 +66,7 @@ export function Money({ value, className, currencyClassName, centsClassName }) {
 // A scrolling dark page with the content centred.
 export function Page({ children, className, innerClassName }) {
   return (
-    <div className={clsx("h-full overflow-y-auto bg-night-900 font-brand text-night-50 antialiased", className)}>
+    <div className={clsx("h-full overflow-y-auto font-brand text-night-50 antialiased", className)}>
       <div
         className={clsx(
           "mx-auto w-full max-w-[1320px] px-[16px] pb-[64px] pt-[24px] sm:px-[24px] sm:pt-[32px] lg:px-[40px] lg:pt-[36px]",
@@ -108,10 +109,10 @@ export function Eyebrow({ children, className }) {
 
 const buttonVariants = {
   primary: "bg-night-50 text-night-900 shadow-lg shadow-black/30 hover:bg-accent",
-  secondary: "border border-white/[0.1] bg-white/[0.03] text-night-50 hover:border-white/25 hover:bg-white/[0.07]",
-  ghost: "text-night-300 hover:bg-white/[0.05] hover:text-night-50",
+  secondary: "border border-fg/[0.1] bg-fg/[0.03] text-night-50 hover:border-fg/25 hover:bg-fg/[0.07]",
+  ghost: "text-night-300 hover:bg-fg/[0.05] hover:text-night-50",
   danger: "bg-[#e5484d] text-white hover:bg-[#d13d42]",
-  "danger-ghost": "text-night-300 hover:bg-[#f87171]/10 hover:text-[#f87171]",
+  "danger-ghost": "text-night-300 hover:bg-danger/10 hover:text-danger",
 };
 
 const buttonSizes = {
@@ -155,7 +156,7 @@ export function Panel({ title, description, action, className, children, ...prop
   return (
     <section
       className={clsx(
-        "flex min-w-0 flex-col rounded-[20px] border border-white/[0.06] bg-night-800 p-[20px] sm:p-[24px]",
+        "flex min-w-0 flex-col rounded-[20px] border border-fg/[0.06] bg-night-800 p-[20px] sm:p-[24px]",
         className,
       )}
       {...props}
@@ -190,11 +191,22 @@ export function PanelLink({ to, children }) {
 }
 
 // A small figure: label, value, optional note underneath.
-export function Stat({ label, value, unit, note, className, valueClassName }) {
+export function Stat({ label, value, unit, note, className, valueClassName = "" }) {
+  // Two classes of the same kind (two colours, two sizes) don't reliably
+  // override each other, so the defaults step aside when the caller sets one.
+  const ownSize = /(^|\s)text-\[\d/.test(valueClassName);
+  const ownColor = /(^|\s)text-(\[#|night-|white|accent|good|warning|danger)/.test(valueClassName);
   return (
-    <div className={clsx("flex min-w-0 flex-col rounded-[20px] border border-white/[0.06] bg-night-800 p-[16px] sm:p-[20px]", className)}>
+    <div className={clsx("flex min-w-0 flex-col rounded-[20px] border border-fg/[0.06] bg-night-800 p-[16px] sm:p-[20px]", className)}>
       <p className="text-[13px] leading-[18px] text-night-300">{label}</p>
-      <p className={clsx("mt-[10px] truncate text-[26px] font-semibold leading-none tracking-[-0.03em] text-night-50 sm:text-[28px]", valueClassName)}>
+      <p
+        className={clsx(
+          "mt-[10px] truncate font-semibold leading-none tracking-[-0.03em]",
+          !ownSize && "text-[26px] sm:text-[28px]",
+          !ownColor && "text-night-50",
+          valueClassName,
+        )}
+      >
         {value}
         {unit && <span className="ml-[4px] text-[15px] font-medium tracking-normal text-night-400">{unit}</span>}
       </p>
@@ -207,7 +219,7 @@ export function EmptyState({ icon: Icon, title, children, action, className }) {
   return (
     <div className={clsx("flex flex-1 flex-col items-center justify-center px-[16px] py-[36px] text-center", className)}>
       {Icon && (
-        <span className="mb-[14px] grid h-[44px] w-[44px] place-items-center rounded-full bg-white/[0.05]">
+        <span className="mb-[14px] grid h-[44px] w-[44px] place-items-center rounded-full bg-fg/[0.05]">
           <Icon className="h-[20px] w-[20px] text-night-300" aria-hidden="true" />
         </span>
       )}
@@ -221,11 +233,11 @@ export function EmptyState({ icon: Icon, title, children, action, className }) {
 // ── Pills and meters ─────────────────────────────────────────────────────────
 
 const pillTones = {
-  neutral: { box: "bg-white/[0.06] text-night-300", dot: "#8a8a99" },
-  accent: { box: "bg-accent/[0.14] text-[#9dbdfa]", dot: "#6199f6" },
-  good: { box: "bg-[#34d399]/[0.12] text-[#6ee7b7]", dot: STATUS.good },
-  warning: { box: "bg-[#fbb315]/[0.12] text-[#fcd34d]", dot: STATUS.warning },
-  danger: { box: "bg-[#f87171]/[0.12] text-[#fca5a5]", dot: STATUS.danger },
+  neutral: { box: "bg-fg/[0.06] text-night-300", dot: "rgb(var(--night-400))" },
+  accent: { box: "bg-accent/[0.14] text-accent-soft", dot: "rgb(var(--accent))" },
+  good: { box: "bg-good/[0.12] text-good-soft", dot: STATUS.good },
+  warning: { box: "bg-warning/[0.12] text-warning-soft", dot: STATUS.warning },
+  danger: { box: "bg-danger/[0.12] text-danger-soft", dot: STATUS.danger },
 };
 
 export function Pill({ tone = "neutral", dot = false, children, className }) {
@@ -247,7 +259,7 @@ export function Pill({ tone = "neutral", dot = false, children, className }) {
 // A thin progress bar. `tone` follows severity: accent, warning, danger, good.
 export function Meter({ value, tone = "accent", label, className, height = 6 }) {
   const pct = Math.max(0, Math.min(100, toNumber(value)));
-  const fills = { accent: "#6199f6", warning: STATUS.warning, danger: STATUS.danger, good: STATUS.good };
+  const fills = { accent: "rgb(var(--accent))", warning: STATUS.warning, danger: STATUS.danger, good: STATUS.good };
   return (
     <div
       role="progressbar"
@@ -255,7 +267,7 @@ export function Meter({ value, tone = "accent", label, className, height = 6 }) 
       aria-valuenow={Math.round(pct)}
       aria-valuemin={0}
       aria-valuemax={100}
-      className={clsx("overflow-hidden rounded-full bg-white/[0.07]", className)}
+      className={clsx("overflow-hidden rounded-full bg-fg/[0.07]", className)}
       style={{ height }}
     >
       <div className="h-full rounded-full" style={{ width: `${pct}%`, background: fills[tone] || fills.accent }} />
@@ -266,10 +278,10 @@ export function Meter({ value, tone = "accent", label, className, height = 6 }) 
 // ── Form fields ──────────────────────────────────────────────────────────────
 
 export const inputClass =
-  "block h-[40px] w-full rounded-[10px] border border-white/[0.1] bg-night-900 px-[12px] text-[14px] text-night-50 placeholder:text-night-400 transition-colors [color-scheme:dark] hover:border-white/20 focus:border-accent/70 focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:opacity-50";
+  "block h-[40px] w-full rounded-[10px] border border-fg/[0.1] bg-night-900 px-[12px] text-[14px] text-night-50 placeholder:text-night-400 transition-colors [color-scheme:var(--scheme)] hover:border-fg/20 focus:border-accent/70 focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:opacity-50";
 
 export const textareaClass =
-  "block w-full resize-y rounded-[10px] border border-white/[0.1] bg-night-900 px-[12px] py-[10px] text-[14px] leading-[21px] text-night-50 placeholder:text-night-400 transition-colors hover:border-white/20 focus:border-accent/70 focus:outline-none focus:ring-2 focus:ring-accent/25";
+  "block w-full resize-y rounded-[10px] border border-fg/[0.1] bg-night-900 px-[12px] py-[10px] text-[14px] leading-[21px] text-night-50 placeholder:text-night-400 transition-colors hover:border-fg/20 focus:border-accent/70 focus:outline-none focus:ring-2 focus:ring-accent/25";
 
 // A money amount in cedis: a number input with the currency sign inside.
 export function MoneyInput({ className, ...props }) {
@@ -306,7 +318,7 @@ export function Segmented({ label, options, value, onChange, className }) {
               "inline-flex h-[34px] items-center gap-[7px] rounded-full border px-[13px] text-[13.5px] font-medium transition-colors",
               selected
                 ? "border-accent/60 bg-accent/[0.14] text-night-50"
-                : "border-white/[0.1] text-night-300 hover:border-white/25 hover:text-night-50",
+                : "border-fg/[0.1] text-night-300 hover:border-fg/25 hover:text-night-50",
               focusRing,
             )}
           >
@@ -337,7 +349,7 @@ export function Field({ label, hint, htmlFor, children, className }) {
 export function Select({ className, children, ...props }) {
   return (
     <div className={clsx("relative", className)}>
-      <select className={clsx(inputClass, "appearance-none pr-[36px]")} {...props}>
+      <select className={clsx(inputClass, "appearance-none bg-none pr-[36px]")} {...props}>
         {children}
       </select>
       <ChevronDown
@@ -352,10 +364,10 @@ export function Select({ className, children, ...props }) {
 
 // For Headless UI MenuItems / PopoverPanel.
 export const menuPanelClass =
-  "z-50 min-w-[190px] rounded-[14px] border border-white/[0.08] bg-night-800 p-[5px] font-brand shadow-[0_20px_50px_-12px_rgba(0,0,0,0.8)] focus:outline-none";
+  "z-50 min-w-[190px] rounded-[14px] border border-fg/[0.08] bg-night-800 p-[5px] font-brand shadow-[0_20px_50px_-12px_rgba(0,0,0,0.8)] focus:outline-none";
 
 export const menuItemClass =
-  "flex w-full items-center gap-[10px] rounded-[9px] px-[10px] py-[8px] text-left text-[13.5px] text-night-300 data-[focus]:bg-white/[0.06] data-[focus]:text-night-50";
+  "flex w-full items-center gap-[10px] rounded-[9px] px-[10px] py-[8px] text-left text-[13.5px] text-night-300 data-[focus]:bg-fg/[0.06] data-[focus]:text-night-50";
 
 const modalSizes = { sm: "max-w-[420px]", md: "max-w-[520px]", lg: "max-w-[680px]" };
 
@@ -364,14 +376,14 @@ export function Modal({ open, onClose, title, description, icon: Icon, tone, chi
     <Dialog open={open} onClose={onClose} className="relative z-50">
       <DialogBackdrop
         transition
-        className="fixed inset-0 bg-night-950/75 backdrop-blur-sm transition-opacity duration-200 data-[closed]:opacity-0"
+        className="fixed inset-0 bg-[rgb(var(--backdrop))] backdrop-blur-sm transition-opacity duration-200 data-[closed]:opacity-0"
       />
       <div className="fixed inset-0 overflow-y-auto">
         <div className="flex min-h-full items-center justify-center p-[16px]">
           <DialogPanel
             transition
             className={clsx(
-              "w-full overflow-hidden rounded-[22px] border border-white/[0.08] bg-night-800 font-brand text-night-50 shadow-[0_40px_80px_-20px_rgba(0,0,0,0.85)] transition duration-200 ease-out data-[closed]:translate-y-[8px] data-[closed]:opacity-0",
+              "w-full overflow-hidden rounded-[22px] border border-fg/[0.08] bg-night-800 font-brand text-night-50 shadow-[0_40px_80px_-20px_rgba(0,0,0,0.85)] transition duration-200 ease-out data-[closed]:translate-y-[8px] data-[closed]:opacity-0",
               modalSizes[size],
             )}
           >
@@ -380,7 +392,7 @@ export function Modal({ open, onClose, title, description, icon: Icon, tone, chi
                 <span
                   className={clsx(
                     "grid h-[40px] w-[40px] shrink-0 place-items-center rounded-full",
-                    tone === "danger" ? "bg-[#f87171]/[0.12] text-[#f87171]" : "bg-white/[0.06] text-night-50",
+                    tone === "danger" ? "bg-danger/[0.12] text-danger" : "bg-fg/[0.06] text-night-50",
                   )}
                 >
                   <Icon className="h-[19px] w-[19px]" aria-hidden="true" />
@@ -394,7 +406,7 @@ export function Modal({ open, onClose, title, description, icon: Icon, tone, chi
                 type="button"
                 onClick={onClose}
                 className={clsx(
-                  "-mr-[6px] -mt-[2px] grid h-[32px] w-[32px] shrink-0 place-items-center rounded-[8px] text-night-400 transition-colors hover:bg-white/[0.06] hover:text-night-50",
+                  "-mr-[6px] -mt-[2px] grid h-[32px] w-[32px] shrink-0 place-items-center rounded-[8px] text-night-400 transition-colors hover:bg-fg/[0.06] hover:text-night-50",
                   focusRing,
                 )}
               >
@@ -404,7 +416,7 @@ export function Modal({ open, onClose, title, description, icon: Icon, tone, chi
             </div>
             {children && <div className="px-[24px] pb-[24px] pt-[18px]">{children}</div>}
             {footer && (
-              <div className="flex flex-wrap justify-end gap-[8px] border-t border-white/[0.06] bg-night-900/40 px-[24px] py-[16px]">
+              <div className="flex flex-wrap justify-end gap-[8px] border-t border-fg/[0.06] bg-night-900/40 px-[24px] py-[16px]">
                 {footer}
               </div>
             )}

@@ -21,9 +21,9 @@ export default function InvoicesLayout() {
   const late = (invoices || []).filter(isLate).length;
 
   return (
-    <div className="flex h-full flex-col bg-night-900 font-brand">
+    <div className="flex h-full flex-col font-brand">
       {onSection && (
-        <div className="shrink-0 border-b border-white/[0.06]">
+        <div className="shrink-0">
           <nav
             aria-label="Invoices"
             className="relative mx-auto flex w-full max-w-[1320px] gap-[2px] overflow-x-auto px-[12px] [scrollbar-width:none] sm:px-[20px] lg:px-[36px]"
@@ -46,7 +46,7 @@ export default function InvoicesLayout() {
                     <Icon className={clsx("h-[16px] w-[16px]", isActive ? "text-accent" : "text-night-400")} aria-hidden="true" />
                     {label}
                     {badge === "late" && late > 0 && (
-                      <span className="grid h-[19px] min-w-[19px] place-items-center rounded-full bg-[#fbb315]/[0.16] px-[5px] text-[11.5px] font-semibold tabular-nums text-[#fcd34d]">
+                      <span className="grid h-[19px] min-w-[19px] place-items-center rounded-full bg-warning/[0.16] px-[5px] text-[11.5px] font-semibold tabular-nums text-warning-soft">
                         {late}
                         <span className="sr-only"> overdue</span>
                       </span>

@@ -1,54 +1,79 @@
-import React from "react";
-import { Outlet, NavLink } from "react-router-dom";
-import {
-  LayoutDashboard,
-  Receipt,
-  Tag,
-  PiggyBank,
-} from "lucide-react";
+import { NavLink, Navigate, Outlet, useLocation, useParams } from "react-router-dom";
+import { LayoutDashboard, PiggyBank, ReceiptText, Tag } from "lucide-react";
+import { clsx } from "clsx";
+
+import { useBudgets } from "./hooks/useExpenses";
+import { budgetState, budgetTiming } from "./expenseLook";
+import { focusRing } from "@/components/app";
+
+const TABS = [
+  { label: "Overview", to: "/expenses", end: true, icon: LayoutDashboard },
+  { label: "All expenses", to: "/expenses/list", icon: ReceiptText },
+  { label: "Budgets", to: "/expenses/budgets", icon: PiggyBank, badge: "over" },
+  { label: "Categories", to: "/expenses/categories", icon: Tag },
+];
 
 export default function ExpensesLayout() {
-  const navItems = [
-    { to: "/expenses", end: true, label: "Overview", icon: LayoutDashboard },
-    { to: "/expenses/list", label: "Expenses", icon: Receipt },
-    { to: "/expenses/categories", label: "Categories", icon: Tag },
-    { to: "/expenses/budgets", label: "Budgets", icon: PiggyBank },
-  ];
+  const { pathname } = useLocation();
+  const { data: budgets = [] } = useBudgets();
+  const path = pathname.replace(/\/$/, "") || "/";
+  // A budget's own page has its own header; the tabs are for the lists.
+  const onSection = TABS.some((t) => t.to === path);
+  const over = budgets.filter((b) => budgetTiming(b) === "current" && budgetState(b).over).length;
 
   return (
-    <div className="flex flex-col h-full bg-gray-50 dark:bg-gray-900">
-      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
-        <div className="px-6 pt-6">
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-            Expenses & Budgets
-          </h1>
-          <nav className="flex space-x-1 overflow-x-auto" aria-label="Tabs">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <NavLink
-                  key={item.label}
-                  to={item.to}
-                  end={item.end}
-                  className={({ isActive }) =>
-                    `flex items-center pb-4 px-3 border-b-2 text-sm font-medium whitespace-nowrap transition-colors ${
-                      isActive
-                        ? "border-[#3498DB] text-[#3498DB] dark:border-[#3498DB] dark:text-[#3498DB]"
-                        : "border-transparent text-[#7F8C8D] hover:text-[#2C3E50] hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300 dark:hover:border-gray-600"
-                    }`
-                  }
-                >
-                  <Icon className="w-4 h-4 mr-2" />
-                  {item.label}
-                </NavLink>
-              );
-            })}
+    <div className="flex h-full flex-col font-brand">
+      {onSection && (
+        <div className="shrink-0">
+          <nav
+            aria-label="Expenses"
+            className="relative mx-auto flex w-full max-w-[1320px] gap-[2px] overflow-x-auto px-[12px] [scrollbar-width:none] sm:px-[20px] lg:px-[36px]"
+          >
+            {TABS.map(({ label, to, end, icon: Icon, badge }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                className={({ isActive }) =>
+                  clsx(
+                    "relative inline-flex h-[48px] shrink-0 items-center gap-[8px] rounded-t-[8px] px-[12px] text-[14px] font-medium transition-colors",
+                    isActive ? "text-night-50" : "text-night-400 hover:text-night-50",
+                    focusRing,
+                  )
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <Icon className={clsx("h-[16px] w-[16px]", isActive ? "text-accent" : "text-night-400")} aria-hidden="true" />
+                    {label}
+                    {badge === "over" && over > 0 && (
+                      <span className="grid h-[19px] min-w-[19px] place-items-center rounded-full bg-danger/[0.16] px-[5px] text-[11.5px] font-semibold tabular-nums text-danger-soft">
+                        {over}
+                        <span className="sr-only"> over budget</span>
+                      </span>
+                    )}
+                    {isActive && (
+                      <span aria-hidden="true" className="absolute inset-x-[10px] bottom-0 h-[2px] rounded-full bg-accent" />
+                    )}
+                  </>
+                )}
+              </NavLink>
+            ))}
           </nav>
         </div>
-      </div>
-      <div className="flex-1 overflow-auto p-6">
+      )}
+
+      <div className="min-h-0 flex-1">
         <Outlet />
       </div>
     </div>
   );
+}
+
+// Older addresses (/expenses/12, /expenses/categories/3) open the list with
+// that expense, or filtered to that category.
+export function OpenInList({ param }) {
+  const { expenseId, id } = useParams();
+  const value = param === "expense" ? expenseId : id;
+  return <Navigate to={`/expenses/list?${param}=${encodeURIComponent(value || "")}`} replace />;
 }

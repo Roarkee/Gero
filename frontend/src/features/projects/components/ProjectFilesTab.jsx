@@ -38,7 +38,7 @@ function Switch({ checked, onChange, label, disabled }) {
       onClick={onChange}
       className={clsx(
         "relative h-[22px] w-[38px] shrink-0 rounded-full transition-colors disabled:opacity-50",
-        checked ? "bg-[#34d399]" : "bg-white/[0.12] hover:bg-white/[0.18]",
+        checked ? "bg-good" : "bg-fg/[0.12] hover:bg-fg/[0.18]",
         focusRing,
       )}
     >
@@ -80,7 +80,7 @@ function FileRow({ file, clientName, fromClient }) {
 
   return (
     <li className="group flex flex-wrap items-center gap-x-[14px] gap-y-[10px] px-[20px] py-[14px] sm:flex-nowrap sm:px-[24px]">
-      <span className="grid h-[40px] w-[40px] shrink-0 place-items-center rounded-[10px] bg-white/[0.05]">
+      <span className="grid h-[40px] w-[40px] shrink-0 place-items-center rounded-[10px] bg-fg/[0.05]">
         <Icon className="h-[18px] w-[18px] text-night-300" aria-hidden="true" />
       </span>
       <div className="min-w-0 flex-1">
@@ -106,7 +106,7 @@ function FileRow({ file, clientName, fromClient }) {
 
       {shareable && (
         <div className="flex items-center gap-[10px]">
-          <span className={clsx("text-[12.5px]", file.client_visible ? "text-[#6ee7b7]" : "text-night-400")}>
+          <span className={clsx("text-[12.5px]", file.client_visible ? "text-good-soft" : "text-night-400")}>
             {file.client_visible ? "Client can see" : "Only you"}
           </span>
           <Switch
@@ -124,7 +124,7 @@ function FileRow({ file, clientName, fromClient }) {
           target="_blank"
           rel="noreferrer"
           className={clsx(
-            "grid h-[30px] w-[30px] place-items-center rounded-[8px] text-night-400 transition-colors hover:bg-white/[0.06] hover:text-night-50",
+            "grid h-[30px] w-[30px] place-items-center rounded-[8px] text-night-400 transition-colors hover:bg-fg/[0.06] hover:text-night-50",
             focusRing,
           )}
         >
@@ -137,7 +137,7 @@ function FileRow({ file, clientName, fromClient }) {
           onBlur={() => setConfirming(false)}
           className={clsx(
             "h-[30px] rounded-[8px] px-[8px] text-[12.5px] transition-[opacity,color,background-color] focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100",
-            confirming ? "bg-[#f87171]/10 text-[#fca5a5] opacity-100" : "text-night-400 opacity-0 hover:text-[#fca5a5]",
+            confirming ? "bg-danger/10 text-danger-soft opacity-100" : "text-night-400 opacity-0 hover:text-danger-soft",
             focusRing,
           )}
         >
@@ -211,11 +211,11 @@ export default function ProjectFilesTab({ project }) {
         {...dragProps}
         className={clsx(
           "flex w-full flex-col items-center justify-center gap-[10px] rounded-[20px] border border-dashed px-[20px] py-[32px] text-center transition-colors",
-          dragging ? "border-accent/70 bg-accent/[0.06]" : "border-white/[0.12] hover:border-white/25 hover:bg-white/[0.02]",
+          dragging ? "border-accent/70 bg-accent/[0.06]" : "border-fg/[0.12] hover:border-fg/25 hover:bg-fg/[0.02]",
           focusRing,
         )}
       >
-        <span className="grid h-[44px] w-[44px] place-items-center rounded-full bg-white/[0.05]">
+        <span className="grid h-[44px] w-[44px] place-items-center rounded-full bg-fg/[0.05]">
           {uploading ? (
             <Spinner className="h-[18px] w-[18px] text-night-300" />
           ) : (
@@ -228,7 +228,7 @@ export default function ProjectFilesTab({ project }) {
         <span className="text-[13px] text-night-400">Briefs, drafts, contracts, final exports. Only you see them until you share one.</span>
       </button>
 
-      <section className="overflow-hidden rounded-[20px] border border-white/[0.06] bg-night-800">
+      <section className="overflow-hidden rounded-[20px] border border-fg/[0.06] bg-night-800">
         <header className="flex flex-wrap items-baseline justify-between gap-[8px] px-[20px] py-[16px] sm:px-[24px]">
           <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-night-50">Files</h2>
           {files.length > 0 && (
@@ -240,7 +240,7 @@ export default function ProjectFilesTab({ project }) {
         {attachmentsQuery.isLoading ? (
           <div className="space-y-[8px] px-[24px] pb-[24px]">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="h-[52px] rounded-[10px] bg-white/[0.04] motion-safe:animate-pulse" />
+              <div key={i} className="h-[52px] rounded-[10px] bg-fg/[0.04] motion-safe:animate-pulse" />
             ))}
           </div>
         ) : attachmentsQuery.isError ? (
@@ -261,7 +261,7 @@ export default function ProjectFilesTab({ project }) {
             Turn on “Client can see” for a file and it appears in {clientName}'s portal.
           </EmptyState>
         ) : (
-          <ul className="divide-y divide-white/[0.05] border-t border-white/[0.05]">
+          <ul className="divide-y divide-fg/[0.05] border-t border-fg/[0.05]">
             {files.map((file) => (
               <FileRow
                 key={file.id}

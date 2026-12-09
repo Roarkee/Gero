@@ -28,7 +28,7 @@ function Rule({ ok, children, cost }) {
       <span
         className={clsx(
           "mt-[1px] grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full",
-          ok ? "bg-[#34d399]/15 text-[#34d399]" : "bg-[#fbb315]/15 text-[#fbb315]",
+          ok ? "bg-good/15 text-good" : "bg-warning/15 text-warning",
         )}
       >
         {ok ? <Check className="h-[11px] w-[11px]" strokeWidth={3} aria-hidden="true" /> : <Minus className="h-[11px] w-[11px]" strokeWidth={3} aria-hidden="true" />}
@@ -44,7 +44,7 @@ function Rule({ ok, children, cost }) {
 
 function Ledger({ rows, total }) {
   return (
-    <dl className="divide-y divide-white/[0.05]">
+    <dl className="divide-y divide-fg/[0.05]">
       {rows.map((row) => (
         <div key={row.label} className="flex items-baseline justify-between gap-[16px] py-[11px]">
           <dt className="min-w-0 text-[13.5px] text-night-300">
@@ -77,7 +77,7 @@ export default function ProjectIntelligenceTab({ project }) {
       <TabBody>
         <div className="grid gap-[16px] lg:grid-cols-2">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-[220px] rounded-[20px] bg-white/[0.04] motion-safe:animate-pulse" />
+            <div key={i} className="h-[220px] rounded-[20px] bg-fg/[0.04] motion-safe:animate-pulse" />
           ))}
         </div>
       </TabBody>
@@ -189,7 +189,7 @@ export default function ProjectIntelligenceTab({ project }) {
         <Stat
           label="Delivery risk"
           value={risk.label}
-          valueClassName={clsx(risk.tone === "danger" && "text-[#fca5a5]", risk.tone === "warning" && "text-[#fcd34d]")}
+          valueClassName={clsx(risk.tone === "danger" && "text-danger-soft", risk.tone === "warning" && "text-warning-soft")}
           note={
             delivery.stalled
               ? "No activity for a week or more"

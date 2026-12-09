@@ -116,7 +116,7 @@ function LineEditor({ line, index, onChange, onRemove, autoFocus }) {
           type="button"
           onClick={onRemove}
           className={clsx(
-            "grid h-[40px] w-[36px] shrink-0 place-items-center rounded-[10px] text-night-400 transition-colors hover:bg-[#f87171]/10 hover:text-[#f87171]",
+            "grid h-[40px] w-[36px] shrink-0 place-items-center rounded-[10px] text-night-400 transition-colors hover:bg-danger/10 hover:text-danger",
             focusRing,
           )}
         >
@@ -124,8 +124,8 @@ function LineEditor({ line, index, onChange, onRemove, autoFocus }) {
           <span className="sr-only">Remove line {index + 1}</span>
         </button>
       </div>
-      <div className="mt-[8px] flex items-center gap-[8px] pr-[44px]">
-        <div className="w-[84px] shrink-0">
+      <div className="mt-[8px] flex items-center gap-[8px] sm:pr-[44px]">
+        <div className="w-[64px] shrink-0 sm:w-[84px]">
           <label htmlFor={`qty-${line.key}`} className="mb-[4px] block text-[12px] text-night-400">
             {line.fromTime ? "Hours" : "Qty"}
           </label>
@@ -146,7 +146,7 @@ function LineEditor({ line, index, onChange, onRemove, autoFocus }) {
           </label>
           <MoneyInput id={`rate-${line.key}`} value={line.rate} onChange={(e) => onChange({ rate: e.target.value })} />
         </div>
-        <div className="w-[96px] shrink-0 text-right">
+        <div className="w-[88px] shrink-0 text-right sm:w-[96px]">
           <span className="mb-[4px] block text-[12px] text-night-400">Amount</span>
           <span className="block h-[40px] text-[14px] leading-[40px] tabular-nums text-night-50">{formatMoney(amount)}</span>
         </div>
@@ -383,14 +383,14 @@ export default function DraftEditor({ invoice, from, renderHeader }) {
             }
           >
             {form.items.length === 0 ? (
-              <div className="rounded-[14px] border border-dashed border-white/[0.1] px-[16px] py-[22px] text-center">
+              <div className="rounded-[14px] border border-dashed border-fg/[0.1] px-[16px] py-[22px] text-center">
                 <p className="text-[14px] text-night-50">No lines yet</p>
                 <p className="mt-[4px] text-[13px] text-night-400">
                   {form.project ? "Add a line for each piece of work, or pull in your tracked time." : "Add a line for each piece of work."}
                 </p>
               </div>
             ) : (
-              <ul className="divide-y divide-white/[0.05]">
+              <ul className="divide-y divide-fg/[0.05]">
                 {form.items.map((line, i) => (
                   <LineEditor
                     key={line.key}
@@ -417,7 +417,7 @@ export default function DraftEditor({ invoice, from, renderHeader }) {
               )}
             </div>
 
-            <dl className="mt-[18px] space-y-[8px] border-t border-white/[0.06] pt-[16px] text-[13.5px]">
+            <dl className="mt-[18px] space-y-[8px] border-t border-fg/[0.06] pt-[16px] text-[13.5px]">
               {form.showTax && (
                 <>
                   <div className="flex justify-between gap-[12px]">
@@ -465,16 +465,16 @@ export default function DraftEditor({ invoice, from, renderHeader }) {
 
           <Panel title="How they can pay" description="The details shown on the invoice. Set them up once in Settings.">
             {loadingProviders ? (
-              <div className="h-[48px] rounded-[12px] bg-white/[0.04] motion-safe:animate-pulse" />
+              <div className="h-[48px] rounded-[12px] bg-fg/[0.04] motion-safe:animate-pulse" />
             ) : activeProviders.length === 0 ? (
-              <div className="flex flex-col gap-[12px] rounded-[14px] border border-dashed border-white/[0.1] p-[16px] sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-[12px] rounded-[14px] border border-dashed border-fg/[0.1] p-[16px] sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-[13.5px] leading-[20px] text-night-300">
                   Add your MoMo number or bank account so clients know where to send money.
                 </p>
                 <Link
                   to="/settings/payments"
                   className={clsx(
-                    "inline-flex h-[32px] shrink-0 items-center gap-[6px] self-start rounded-full border border-white/[0.1] px-[12px] text-[13px] font-medium text-night-50 hover:border-white/25 sm:self-auto",
+                    "inline-flex h-[32px] shrink-0 items-center gap-[6px] self-start rounded-full border border-fg/[0.1] px-[12px] text-[13px] font-medium text-night-50 hover:border-fg/25 sm:self-auto",
                     focusRing,
                   )}
                 >
@@ -491,7 +491,7 @@ export default function DraftEditor({ invoice, from, renderHeader }) {
                       <label
                         className={clsx(
                           "flex cursor-pointer items-center gap-[12px] rounded-[12px] border px-[14px] py-[11px] transition-colors",
-                          on ? "border-white/[0.12] bg-white/[0.03]" : "border-white/[0.06] hover:border-white/[0.12]",
+                          on ? "border-fg/[0.12] bg-fg/[0.03]" : "border-fg/[0.06] hover:border-fg/[0.12]",
                         )}
                       >
                         <input
@@ -500,7 +500,7 @@ export default function DraftEditor({ invoice, from, renderHeader }) {
                           onChange={() =>
                             set({ providers: on ? form.providers.filter((id) => id !== p.id) : [...form.providers, p.id] })
                           }
-                          className="h-[16px] w-[16px] rounded-[4px] border-white/20 bg-night-900 text-accent focus:ring-accent/40 focus:ring-offset-night-800"
+                          className="h-[16px] w-[16px] rounded-[4px] border-fg/20 bg-night-900 text-accent focus:ring-accent/40 focus:ring-offset-night-800"
                         />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[14px] text-night-50">{p.display_name}</span>
@@ -536,7 +536,7 @@ export default function DraftEditor({ invoice, from, renderHeader }) {
         <div className="sticky bottom-[16px] z-20 mt-[20px] flex justify-center">
           <div
             role="status"
-            className="flex items-center gap-[12px] rounded-full border border-white/[0.1] bg-night-950/95 py-[6px] pl-[18px] pr-[6px] shadow-[0_20px_50px_-12px_rgba(0,0,0,0.85)] backdrop-blur"
+            className="theme-dark flex items-center gap-[12px] rounded-full border border-fg/[0.1] bg-night-950/95 py-[6px] pl-[18px] pr-[6px] shadow-[0_20px_50px_-12px_rgba(0,0,0,0.85)] backdrop-blur"
           >
             <span className="text-[13.5px] text-night-300">Unsaved changes</span>
             <Button size="sm" variant="ghost" onClick={() => setForm(baseline)} disabled={update.isPending}>

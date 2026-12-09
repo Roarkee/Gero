@@ -4,10 +4,10 @@ import { Panel, PanelLink, STATUS, formatMoney, toNumber } from "./ui";
 // the row label names each one, and paid and overdue also carry their status colour.
 const ROWS = [
   { key: "paid", label: "Paid", color: STATUS.good },
-  { key: "sent", label: "Sent", color: "#6199f6" },
-  { key: "partly_paid", label: "Part paid", color: "#6199f6" },
+  { key: "sent", label: "Sent", color: "rgb(var(--accent))" },
+  { key: "partly_paid", label: "Part paid", color: "rgb(var(--accent))" },
   { key: "overdue", label: "Overdue", color: STATUS.warning },
-  { key: "draft", label: "Draft", color: "#4f4f80" },
+  { key: "draft", label: "Draft", color: "rgb(var(--night-500))" },
 ];
 
 export default function InvoiceStatusCard({ breakdown = {}, className }) {
@@ -33,7 +33,7 @@ export default function InvoiceStatusCard({ breakdown = {}, className }) {
           return (
             <li key={row.key} className="grid grid-cols-[76px_minmax(0,1fr)_auto] items-center gap-[12px]">
               <span className="text-[13px] text-night-300">{row.label}</span>
-              <span className="h-[12px] rounded-r-[4px] bg-white/[0.03]">
+              <span className="h-[12px] rounded-r-[4px] bg-fg/[0.03]">
                 {row.value > 0 && (
                   <span
                     className="block h-full rounded-r-[4px]"

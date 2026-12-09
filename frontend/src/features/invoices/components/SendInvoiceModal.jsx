@@ -18,14 +18,14 @@ function Choice({ selected, onSelect, icon: Icon, title, children, disabled }) {
       onClick={onSelect}
       className={clsx(
         "flex w-full items-start gap-[14px] rounded-[16px] border p-[16px] text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-        selected ? "border-accent/60 bg-accent/[0.08]" : "border-white/[0.08] hover:border-white/20",
+        selected ? "border-accent/60 bg-accent/[0.08]" : "border-fg/[0.08] hover:border-fg/20",
         focusRing,
       )}
     >
       <span
         className={clsx(
           "grid h-[36px] w-[36px] shrink-0 place-items-center rounded-full",
-          selected ? "bg-accent/[0.18] text-[#9dbdfa]" : "bg-white/[0.05] text-night-300",
+          selected ? "bg-accent/[0.18] text-accent-soft" : "bg-fg/[0.05] text-night-300",
         )}
       >
         <Icon className="h-[17px] w-[17px]" aria-hidden="true" />
@@ -38,7 +38,7 @@ function Choice({ selected, onSelect, icon: Icon, title, children, disabled }) {
         aria-hidden="true"
         className={clsx(
           "mt-[2px] grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full border",
-          selected ? "border-accent bg-accent text-night-900" : "border-white/20",
+          selected ? "border-accent bg-accent text-night-900" : "border-fg/20",
         )}
       >
         {selected && <Check className="h-[12px] w-[12px]" strokeWidth={3} />}
@@ -120,7 +120,7 @@ export default function SendInvoiceModal({ open, onClose, invoice }) {
           </Button>
         }
       >
-        <div className="flex items-center gap-[8px] rounded-[12px] border border-white/[0.08] bg-night-900 py-[6px] pl-[12px] pr-[6px]">
+        <div className="flex items-center gap-[8px] rounded-[12px] border border-fg/[0.08] bg-night-900 py-[6px] pl-[12px] pr-[6px]">
           <p className="min-w-0 flex-1 truncate font-brand-mono text-[12.5px] text-night-300" title={link}>
             {link}
           </p>

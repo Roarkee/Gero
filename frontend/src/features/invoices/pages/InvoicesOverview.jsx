@@ -31,7 +31,7 @@ const STEPS = [
 
 function FirstInvoice({ onNew }) {
   return (
-    <div className="mt-[28px] rounded-[24px] border border-white/[0.06] bg-night-800 p-[24px] sm:p-[36px]">
+    <div className="mt-[28px] rounded-[24px] border border-fg/[0.06] bg-night-800 p-[24px] sm:p-[36px]">
       <div className="max-w-[520px]">
         <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-night-50">Send your first invoice</h2>
         <p className="mt-[6px] text-[14px] leading-[21px] text-night-300">
@@ -40,9 +40,9 @@ function FirstInvoice({ onNew }) {
       </div>
       <ol className="mt-[24px] grid gap-[12px] sm:grid-cols-2 xl:grid-cols-4">
         {STEPS.map((step, i) => (
-          <li key={step.title} className="rounded-[16px] border border-white/[0.06] bg-night-900/60 p-[16px]">
+          <li key={step.title} className="rounded-[16px] border border-fg/[0.06] bg-night-900/60 p-[16px]">
             <span className="flex items-center gap-[10px]">
-              <span className="grid h-[30px] w-[30px] place-items-center rounded-full bg-white/[0.05] text-night-50">
+              <span className="grid h-[30px] w-[30px] place-items-center rounded-full bg-fg/[0.05] text-night-50">
                 <step.icon className="h-[15px] w-[15px]" aria-hidden="true" />
               </span>
               <span className="font-brand-mono text-[12px] text-night-400">0{i + 1}</span>
@@ -140,7 +140,7 @@ export default function InvoicesOverview() {
       {isLoading ? (
         <div className="mt-[28px] grid gap-[12px] sm:grid-cols-3">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-[124px] rounded-[20px] bg-white/[0.04] motion-safe:animate-pulse" />
+            <div key={i} className="h-[124px] rounded-[20px] bg-fg/[0.04] motion-safe:animate-pulse" />
           ))}
         </div>
       ) : invoices.length === 0 ? (
@@ -157,7 +157,7 @@ export default function InvoicesOverview() {
             <Stat
               label="Overdue"
               value={formatMoney(view.lateOwed, 0)}
-              valueClassName={view.late.length ? "text-[22px] text-[#fcd34d] sm:text-[28px]" : "text-[22px] sm:text-[28px]"}
+              valueClassName={view.late.length ? "text-[22px] text-warning-soft sm:text-[28px]" : "text-[22px] sm:text-[28px]"}
               note={view.late.length ? `${plural(view.late.length, "invoice")} past the due date` : "Nothing late"}
             />
             <Stat
@@ -186,7 +186,7 @@ export default function InvoicesOverview() {
                   Invoices that pass their due date unpaid show up here, ready for a reminder.
                 </EmptyState>
               ) : (
-                <ul className="-mx-[8px] divide-y divide-white/[0.05]">
+                <ul className="-mx-[8px] divide-y divide-fg/[0.05]">
                   {view.late.slice(0, 5).map((invoice) => (
                     <InvoiceLine
                       key={invoice.id}
@@ -216,7 +216,7 @@ export default function InvoicesOverview() {
                   {view.open.length ? "Your other sent invoices are due later." : "Sent invoices show here as their due date gets close."}
                 </EmptyState>
               ) : (
-                <ul className="-mx-[8px] divide-y divide-white/[0.05]">
+                <ul className="-mx-[8px] divide-y divide-fg/[0.05]">
                   {view.soon.slice(0, 5).map((invoice) => (
                     <InvoiceLine key={invoice.id} invoice={invoice} />
                   ))}
@@ -240,7 +240,7 @@ export default function InvoicesOverview() {
                   Invoices you've started but not sent wait here.
                 </EmptyState>
               ) : (
-                <ul className="-mx-[8px] divide-y divide-white/[0.05]">
+                <ul className="-mx-[8px] divide-y divide-fg/[0.05]">
                   {view.drafts.slice(0, 5).map((invoice) => (
                     <InvoiceLine key={invoice.id} invoice={invoice} amount="total" />
                   ))}

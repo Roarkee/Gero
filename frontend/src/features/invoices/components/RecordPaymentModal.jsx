@@ -88,7 +88,7 @@ export default function RecordPaymentModal({ open, onClose, invoice }) {
           </Field>
         </div>
         {error ? (
-          <p className="-mt-[6px] text-[12.5px] text-[#fca5a5]">{error}</p>
+          <p className="-mt-[6px] text-[12.5px] text-danger-soft">{error}</p>
         ) : (
           value > 0 &&
           value < balance - 0.004 && (

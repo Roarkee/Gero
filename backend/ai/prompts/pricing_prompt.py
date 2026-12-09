@@ -5,8 +5,8 @@ You have been given the Project Specification and the Scope Analysis for a new c
 Your task is to determine the professional project pricing and output the result as a structured JSON object.
 
 ### RUBRIC:
-1. Currency: Extract the currency from the project budget. If none is specified, default to USD. All monetary values must be in this currency.
-2. Hourly Rate: Determine a realistic hourly rate for a freelancer or small agency based on the technical complexity and the client's budget. Typically ranges from 20 to 100 per hour.
+1. Currency: Extract the currency from the project budget. If none is specified, default to GHS (Ghana cedis), the currency the freelancer invoices in. All monetary values must be in this currency, and the hourly rate must be realistic for that currency.
+2. Hourly Rate: Determine a realistic hourly rate for a freelancer or small agency based on the technical complexity and the client's budget. Typically the equivalent of USD 20 to 100 per hour, expressed in the chosen currency.
 3. Estimated Hours: Use the total hours from the Scope Analysis, adjusted only if strongly justified.
 4. Base Cost: (Hourly Rate * Estimated Hours).
 5. Complexity Multiplier: Use 1.0 for most projects. Only increase (up to 1.2) for exceptionally complex AI or high-security requirements.

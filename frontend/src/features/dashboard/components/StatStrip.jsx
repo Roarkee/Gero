@@ -7,7 +7,7 @@ import { clsx } from "clsx";
 import { useActiveTimer, useStopTimer } from "@/api/queries/useTimeTracking";
 import { PanelLink, focusRing } from "./ui";
 
-const tile = "flex min-w-0 flex-col rounded-[20px] border border-white/[0.06] bg-night-800 p-[14px] sm:p-[20px]";
+const tile = "flex min-w-0 flex-col rounded-[20px] border border-fg/[0.06] bg-night-800 p-[14px] sm:p-[20px]";
 
 function clock(totalSeconds) {
   const h = Math.floor(totalSeconds / 3600);
@@ -61,10 +61,10 @@ function TimerTile({ className }) {
         className="pointer-events-none absolute -right-[60px] -top-[80px] h-[200px] w-[200px] rounded-full bg-[radial-gradient(circle,rgba(52,211,153,0.16),transparent_70%)]"
       />
       <div className="flex items-center gap-[8px] text-[13px] text-night-300">
-        <span aria-hidden="true" className="h-[8px] w-[8px] rounded-full bg-[#34d399] shadow-[0_0_0_4px_rgba(52,211,153,0.15)]" />
+        <span aria-hidden="true" className="h-[8px] w-[8px] rounded-full bg-good shadow-[0_0_0_4px_rgba(52,211,153,0.15)]" />
         Timer running
         {timer.is_billable && (
-          <span className="ml-auto rounded-full bg-white/[0.06] px-[8px] py-[2px] text-[11.5px] text-night-300">Billable</span>
+          <span className="ml-auto rounded-full bg-fg/[0.06] px-[8px] py-[2px] text-[11.5px] text-night-300">Billable</span>
         )}
       </div>
       <Link
@@ -85,7 +85,7 @@ function TimerTile({ className }) {
           onClick={stop}
           disabled={stopTimer.isPending}
           className={clsx(
-            "inline-flex h-[34px] items-center gap-[6px] rounded-full bg-night-50 px-[14px] text-[13px] font-medium text-night-900 transition-colors hover:bg-white disabled:opacity-60",
+            "inline-flex h-[34px] items-center gap-[6px] rounded-full bg-night-50 px-[14px] text-[13px] font-medium text-night-900 transition-colors hover:bg-accent disabled:opacity-60",
             focusRing,
           )}
         >
@@ -110,7 +110,7 @@ function StatTile({ label, value, unit, foot, to }) {
   );
   if (to) {
     return (
-      <Link to={to} className={clsx(tile, "transition-colors hover:border-white/[0.12] hover:bg-[#13131f]", focusRing)}>
+      <Link to={to} className={clsx(tile, "transition-colors hover:border-fg/[0.12] hover:bg-fg/[0.02]", focusRing)}>
         {body}
       </Link>
     );

@@ -105,7 +105,7 @@ function LogTimeModal({ open, onClose, project, tasks }) {
           </Field>
         </div>
         {minutes !== null && minutes <= 0 && (
-          <p className="text-[13px] text-[#fca5a5]">The end time needs to be after the start.</p>
+          <p className="text-[13px] text-danger-soft">The end time needs to be after the start.</p>
         )}
         <Field label="Note" hint="Optional. Shows on the time log." htmlFor="log-note">
           <input
@@ -121,7 +121,7 @@ function LogTimeModal({ open, onClose, project, tasks }) {
             type="checkbox"
             checked={form.billable}
             onChange={set("billable")}
-            className="h-[16px] w-[16px] rounded-[4px] border-white/20 bg-night-900 text-accent focus:ring-accent/40 focus:ring-offset-night-800"
+            className="h-[16px] w-[16px] rounded-[4px] border-fg/20 bg-night-900 text-accent focus:ring-accent/40 focus:ring-offset-night-800"
           />
           Billable to the client
         </label>
@@ -160,8 +160,8 @@ function EntryRow({ entry }) {
       className={clsx(
         "h-[24px] shrink-0 items-center gap-[6px] rounded-full px-[9px] text-[12px] font-medium transition-colors",
         entry.is_billable
-          ? "bg-[#34d399]/[0.12] text-[#6ee7b7] hover:bg-[#34d399]/20"
-          : "bg-white/[0.06] text-night-400 hover:text-night-50",
+          ? "bg-good/[0.12] text-good-soft hover:bg-good/20"
+          : "bg-fg/[0.06] text-night-400 hover:text-night-50",
         focusRing,
         className,
       )}
@@ -193,7 +193,7 @@ function EntryRow({ entry }) {
         onBlur={() => setConfirming(false)}
         className={clsx(
           "h-[28px] shrink-0 rounded-[8px] px-[8px] text-[12.5px] transition-[opacity,color,background-color] focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100",
-          confirming ? "bg-[#f87171]/10 text-[#fca5a5] opacity-100" : "text-night-400 opacity-0 hover:text-[#fca5a5]",
+          confirming ? "bg-danger/10 text-danger-soft opacity-100" : "text-night-400 opacity-0 hover:text-danger-soft",
           focusRing,
         )}
       >
@@ -291,7 +291,7 @@ export default function ProjectTimeTrackingTab({ project }) {
       <TabBody>
         <div className="grid gap-[12px] sm:grid-cols-2 xl:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-[118px] rounded-[20px] bg-white/[0.04] motion-safe:animate-pulse" />
+            <div key={i} className="h-[118px] rounded-[20px] bg-fg/[0.04] motion-safe:animate-pulse" />
           ))}
         </div>
       </TabBody>
@@ -316,7 +316,7 @@ export default function ProjectTimeTrackingTab({ project }) {
       </div>
 
       <div className="grid gap-[16px] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:items-start">
-        <section className="min-w-0 overflow-hidden rounded-[20px] border border-white/[0.06] bg-night-800">
+        <section className="min-w-0 overflow-hidden rounded-[20px] border border-fg/[0.06] bg-night-800">
           <header className="flex items-center justify-between gap-[12px] px-[20px] py-[16px] sm:px-[24px]">
             <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-night-50">Time log</h2>
             <Button size="sm" variant="secondary" onClick={() => setLogging(true)} disabled={!tasks.length}>
@@ -332,11 +332,11 @@ export default function ProjectTimeTrackingTab({ project }) {
             <div>
               {days.map((day) => (
                 <section key={day.date.getTime()} aria-label={dayLabel(day.date)}>
-                  <header className="flex items-baseline justify-between border-t border-white/[0.05] bg-white/[0.015] px-[16px] py-[8px] text-[12.5px] sm:px-[20px]">
+                  <header className="flex items-baseline justify-between border-t border-fg/[0.05] bg-fg/[0.015] px-[16px] py-[8px] text-[12.5px] sm:px-[20px]">
                     <h3 className="font-medium text-night-300">{dayLabel(day.date)}</h3>
                     <span className="tabular-nums text-night-400">{formatMinutes(day.minutes)}</span>
                   </header>
-                  <ul className="divide-y divide-white/[0.04]">
+                  <ul className="divide-y divide-fg/[0.04]">
                     {day.entries.map((entry) => (
                       <EntryRow key={entry.id} entry={entry} />
                     ))}
@@ -356,7 +356,7 @@ export default function ProjectTimeTrackingTab({ project }) {
                     <span className="min-w-0 truncate text-night-300">{title}</span>
                     <span className="shrink-0 tabular-nums text-night-50">{formatMinutes(minutes)}</span>
                   </div>
-                  <div className="mt-[6px] h-[6px] overflow-hidden rounded-full bg-white/[0.05]">
+                  <div className="mt-[6px] h-[6px] overflow-hidden rounded-full bg-fg/[0.05]">
                     <div className="h-full rounded-full bg-accent" style={{ width: `${(minutes / largest) * 100}%` }} />
                   </div>
                 </li>

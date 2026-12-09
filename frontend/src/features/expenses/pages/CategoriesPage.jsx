@@ -1,158 +1,199 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Plus, Edit, Trash2, Tag } from "lucide-react";
-import { useExpenseCategories } from "../hooks/useExpenseCategories";
-import CategoryModal from "../components/CategoryModal";
-import DeleteConfirmModal from "../components/DeleteConfirmModal";
+import { Pencil, Plus, Tag, Trash2, TriangleAlert } from "lucide-react";
+import { clsx } from "clsx";
 import toast from "react-hot-toast";
 
-const formatCurrency = (v) =>
-  new Intl.NumberFormat("en-GH", { style: "currency", currency: 'GHS' }).format(v ?? 0);
+import { useCategories, useSaveCategory } from "../hooks/useExpenses";
+import { CategoryDot, SUGGESTED } from "../expenseLook";
+import { CategoryModal, DeleteCategoryModal } from "../components/CategoryModals";
+import { errorText } from "../api/expenses.api";
+import { Button, EmptyState, Page, PageHeader, focusRing, formatMoney, plural, toNumber } from "@/components/app";
 
-export default function CategoriesPage() {
-  const { categories, isLoading, createCategory, updateCategory, deleteCategory } = useExpenseCategories();
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editTarget, setEditTarget] = useState(null);
-  const [deleteTarget, setDeleteTarget] = useState(null);
+// Common categories, one tap each, for an empty account.
+function Starters({ categories }) {
+  const save = useSaveCategory();
+  const [adding, setAdding] = useState(null);
+  const taken = new Set(categories.map((c) => c.name.toLowerCase()));
+  const left = SUGGESTED.filter((s) => !taken.has(s.name.toLowerCase()));
 
-  const handleSubmit = (data) => {
-    if (editTarget) {
-      updateCategory.mutate(
-        { id: editTarget.id, ...data },
-        {
-          onSuccess: () => { toast.success("Category updated"); setModalOpen(false); setEditTarget(null); },
-          onError: (err) => toast.error(err?.response?.data?.name?.[0] ?? "Failed to update"),
-        }
-      );
-    } else {
-      createCategory.mutate(data, {
-        onSuccess: () => { toast.success("Category created"); setModalOpen(false); },
-        onError: (err) => toast.error(err?.response?.data?.name?.[0] ?? "Failed to create"),
-      });
+  const add = async (s) => {
+    setAdding(s.name);
+    try {
+      await save.mutateAsync(s);
+      toast.success(`${s.name} added`);
+    } catch (err) {
+      toast.error(errorText(err, `Couldn't add ${s.name}`));
+    } finally {
+      setAdding(null);
     }
   };
 
-  const handleDelete = () => {
-    if (!deleteTarget) return;
-    deleteCategory.mutate(deleteTarget.id, {
-      onSuccess: () => { toast.success("Category deleted"); setDeleteTarget(null); },
-      onError: () => toast.error("Cannot delete category — it may have expenses attached."),
-    });
-  };
+  if (!left.length) return null;
+  return (
+    <div className="flex flex-wrap gap-[8px]">
+      {left.map((s) => (
+        <button
+          key={s.name}
+          type="button"
+          disabled={!!adding}
+          onClick={() => add(s)}
+          className={clsx(
+            "inline-flex h-[34px] items-center gap-[8px] rounded-full border border-fg/[0.1] px-[13px] text-[13.5px] text-night-300 transition-colors hover:border-fg/25 hover:text-night-50 disabled:opacity-60",
+            focusRing,
+          )}
+        >
+          {adding === s.name ? (
+            <Plus className="h-[14px] w-[14px] animate-spin" aria-hidden="true" />
+          ) : (
+            <CategoryDot color={s.color} />
+          )}
+          {s.name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export default function CategoriesPage() {
+  const { data: categories = [], isLoading, isError, refetch } = useCategories();
+  const [editing, setEditing] = useState(null); // a category, or "new"
+  const [deleting, setDeleting] = useState(null);
+
+  const newButton = (
+    <Button variant="primary" onClick={() => setEditing("new")}>
+      <Plus className="h-[16px] w-[16px]" aria-hidden="true" />
+      New category
+    </Button>
+  );
 
   return (
-    <div className="max-w-7xl mx-auto pb-12">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-        <div>
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Categories</h2>
-          <p className="text-gray-500 dark:text-gray-400 mt-0.5 text-sm">
-            Organise your expenses into spending categories.
-          </p>
-        </div>
-        <button
-          onClick={() => { setEditTarget(null); setModalOpen(true); }}
-          className="inline-flex items-center px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition-colors shadow-sm"
-        >
-          <Plus className="w-4 h-4 mr-2" />
-          New Category
-        </button>
-      </div>
+    <Page>
+      <PageHeader
+        title="Categories"
+        description="Group what you spend, so you can see where the money goes."
+        actions={newButton}
+      />
 
-      {isLoading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-          {[...Array(6)].map((_, i) => (
-            <div key={i} className="h-40 bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700 animate-pulse" />
+      {isError ? (
+        <div className="mt-[28px] rounded-[20px] border border-dashed border-fg/[0.1]">
+          <EmptyState
+            icon={TriangleAlert}
+            title="Couldn't load your categories"
+            action={
+              <Button variant="secondary" onClick={() => refetch()}>
+                Try again
+              </Button>
+            }
+          />
+        </div>
+      ) : isLoading ? (
+        <div className="mt-[28px] space-y-[8px]">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-[60px] rounded-[14px] bg-fg/[0.04] motion-safe:animate-pulse" />
           ))}
         </div>
       ) : categories.length === 0 ? (
-        <div className="text-center py-20 bg-white dark:bg-gray-800 rounded-3xl border border-dashed border-gray-300 dark:border-gray-700">
-          <Tag className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-          <p className="text-gray-500 dark:text-gray-400 mb-6">No categories yet.</p>
-          <button
-            onClick={() => setModalOpen(true)}
-            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-medium transition-colors"
-          >
-            Create your first category
-          </button>
+        <div className="mt-[28px] rounded-[24px] border border-fg/[0.06] bg-night-800 p-[24px] sm:p-[36px]">
+          <h2 className="text-[18px] font-semibold tracking-[-0.02em] text-night-50">Start with a few common ones</h2>
+          <p className="mt-[6px] max-w-[520px] text-[14px] leading-[21px] text-night-300">
+            Tap to add any that fit your work. You can rename them, or make your own, any time.
+          </p>
+          <div className="mt-[20px]">
+            <Starters categories={categories} />
+          </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-          {categories.map((cat) => (
-            <div
-              key={cat.id}
-              className="bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden hover:shadow-md transition-shadow group"
-            >
-              {/* Color bar */}
-              <div className="h-2" style={{ backgroundColor: cat.color ?? "#6366f1" }} />
-              <div className="p-6">
-                <div className="flex items-start justify-between mb-4">
-                  <div className="flex items-center gap-3">
-                    <div
-                      className="w-10 h-10 rounded-xl flex items-center justify-center"
-                      style={{ backgroundColor: `${cat.color ?? "#6366f1"}22` }}
-                    >
-                      <Tag className="w-5 h-5" style={{ color: cat.color ?? "#6366f1" }} />
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-gray-900 dark:text-white text-sm">{cat.name}</h3>
-                      {cat.description && (
-                        <p className="text-xs text-gray-400 mt-0.5 line-clamp-1">{cat.description}</p>
-                      )}
-                    </div>
-                  </div>
-                </div>
+        <>
+          <div className="mt-[28px] overflow-hidden rounded-[20px] border border-fg/[0.06] bg-night-800">
+            <table className="w-full table-fixed text-left">
+              <thead>
+                <tr className="border-b border-fg/[0.06] text-[12px] text-night-400">
+                  <th scope="col" className="px-[16px] py-[12px] font-medium sm:px-[20px]">
+                    Category
+                  </th>
+                  <th scope="col" className="hidden w-[120px] px-[12px] py-[12px] font-medium md:table-cell">
+                    Expenses
+                  </th>
+                  <th scope="col" className="hidden w-[110px] px-[12px] py-[12px] font-medium lg:table-cell">
+                    Budgets
+                  </th>
+                  <th scope="col" className="w-[120px] px-[12px] py-[12px] text-right font-medium sm:w-[150px]">
+                    Spent in all
+                  </th>
+                  <th scope="col" className="w-[84px] px-[12px] py-[12px] sm:w-[96px]">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-fg/[0.05]">
+                {categories.map((c) => (
+                  <tr key={c.id} className="group transition-colors hover:bg-fg/[0.025]">
+                    <td className="px-[16px] py-[12px] sm:px-[20px]">
+                      <Link to={`/expenses/list?category=${c.id}`} className={clsx("block min-w-0 rounded-[6px]", focusRing)}>
+                        <span className="flex items-center gap-[10px]">
+                          <CategoryDot color={c.color} className="h-[10px] w-[10px]" />
+                          <span className="truncate text-[14.5px] font-medium text-night-50 group-hover:underline">{c.name}</span>
+                        </span>
+                        <span className="ml-[20px] mt-[2px] block truncate text-[12.5px] text-night-400">
+                          <span className="md:hidden">{plural(c.expense_count || 0, "expense")}</span>
+                          {c.description && (
+                            <>
+                              <span className="md:hidden"> · </span>
+                              {c.description}
+                            </>
+                          )}
+                        </span>
+                      </Link>
+                    </td>
+                    <td className="hidden px-[12px] py-[12px] text-[13px] tabular-nums text-night-300 md:table-cell">
+                      {c.expense_count || 0}
+                    </td>
+                    <td className="hidden px-[12px] py-[12px] text-[13px] tabular-nums text-night-300 lg:table-cell">
+                      {c.budget_count ? plural(c.budget_count, "budget") : <span className="text-night-400">—</span>}
+                    </td>
+                    <td className="px-[12px] py-[12px] text-right text-[14px] tabular-nums text-night-50">
+                      {formatMoney(toNumber(c.total_spent), 0)}
+                    </td>
+                    <td className="px-[12px] py-[12px]">
+                      <span className="flex justify-end gap-[2px]">
+                        <Button size="icon-sm" variant="ghost" onClick={() => setEditing(c)} title="Edit">
+                          <Pencil className="h-[14px] w-[14px]" aria-hidden="true" />
+                          <span className="sr-only">Edit {c.name}</span>
+                        </Button>
+                        <Button size="icon-sm" variant="danger-ghost" onClick={() => setDeleting(c)} title="Delete">
+                          <Trash2 className="h-[14px] w-[14px]" aria-hidden="true" />
+                          <span className="sr-only">Delete {c.name}</span>
+                        </Button>
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
-                <div className="mb-4">
-                  <p className="text-xs text-gray-400 uppercase tracking-wider mb-1">Total Spent</p>
-                  <p className="text-2xl font-bold text-gray-900 dark:text-white">
-                    {formatCurrency(cat.total_spent)}
-                  </p>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <Link
-                    to={`/expenses/categories/${cat.id}`}
-                    className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
-                  >
-                    View details →
-                  </Link>
-                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button
-                      onClick={() => { setEditTarget(cat); setModalOpen(true); }}
-                      className="p-1.5 text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
-                    >
-                      <Edit className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => setDeleteTarget(cat)}
-                      className="p-1.5 text-gray-400 hover:text-rose-500 transition-colors"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              </div>
+          {categories.length < 4 && (
+            <div className="mt-[28px]">
+              <p className="mb-[12px] flex items-center gap-[8px] text-[13px] text-night-400">
+                <Tag className="h-[14px] w-[14px]" aria-hidden="true" />
+                More you might use
+              </p>
+              <Starters categories={categories} />
             </div>
-          ))}
-        </div>
+          )}
+        </>
       )}
 
-      <CategoryModal
-        isOpen={modalOpen}
-        onClose={() => { setModalOpen(false); setEditTarget(null); }}
-        onSubmit={handleSubmit}
-        category={editTarget}
-        isSubmitting={createCategory.isPending || updateCategory.isPending}
-      />
-
-      <DeleteConfirmModal
-        isOpen={!!deleteTarget}
-        onClose={() => setDeleteTarget(null)}
-        onConfirm={handleDelete}
-        title="Delete Category"
-        description={`Delete "${deleteTarget?.name}"? Expenses in this category will be affected. This cannot be undone.`}
-        isDeleting={deleteCategory.isPending}
-      />
-    </div>
+      {editing && (
+        <CategoryModal
+          open
+          category={editing === "new" ? null : editing}
+          categories={categories}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      {deleting && <DeleteCategoryModal open category={deleting} categories={categories} onClose={() => setDeleting(null)} />}
+    </Page>
   );
 }

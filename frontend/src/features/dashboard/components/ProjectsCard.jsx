@@ -32,7 +32,7 @@ export default function ProjectsCard({ projects = [], deadlines = [], onNewProje
           </span>
         </EmptyNote>
       ) : (
-        <ul role="list" className="-my-[4px] divide-y divide-white/[0.06]">
+        <ul role="list" className="-my-[4px] divide-y divide-fg/[0.06]">
           {projects.map((project) => {
             const progress = Math.min(100, Math.max(0, Math.round(toNumber(project.progress_percentage))));
             const budget = Math.round(toNumber(project.budget_used_percentage));
@@ -44,7 +44,7 @@ export default function ProjectsCard({ projects = [], deadlines = [], onNewProje
                 <Link
                   to={`/projects/${project.id}`}
                   className={clsx(
-                    "-mx-[12px] block rounded-[14px] px-[12px] py-[14px] transition-colors hover:bg-white/[0.035]",
+                    "-mx-[12px] block rounded-[14px] px-[12px] py-[14px] transition-colors hover:bg-fg/[0.035]",
                     focusRing,
                   )}
                 >

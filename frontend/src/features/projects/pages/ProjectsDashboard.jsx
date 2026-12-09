@@ -31,7 +31,7 @@ function ProjectCard({ project }) {
     <Link
       to={`/projects/${project.id}`}
       className={clsx(
-        "group flex min-h-[236px] flex-col rounded-[20px] border border-white/[0.06] bg-night-800 p-[20px] transition-colors hover:border-white/[0.14] hover:bg-[#12121e]",
+        "group flex min-h-[236px] flex-col rounded-[20px] border border-fg/[0.06] bg-night-800 p-[20px] transition-colors hover:border-fg/[0.14] hover:bg-fg/[0.02]",
         focusRing,
       )}
     >
@@ -73,10 +73,10 @@ function ProjectCard({ project }) {
 
 function ProjectTable({ projects }) {
   return (
-    <div className="overflow-hidden rounded-[20px] border border-white/[0.06] bg-night-800">
+    <div className="overflow-hidden rounded-[20px] border border-fg/[0.06] bg-night-800">
       <table className="w-full text-left">
         <thead>
-          <tr className="border-b border-white/[0.06] text-[12px] text-night-400">
+          <tr className="border-b border-fg/[0.06] text-[12px] text-night-400">
             <th scope="col" className="px-[20px] py-[12px] font-medium">Project</th>
             <th scope="col" className="hidden px-[12px] py-[12px] font-medium sm:table-cell">Status</th>
             <th scope="col" className="hidden w-[200px] px-[12px] py-[12px] font-medium lg:table-cell">Progress</th>
@@ -84,11 +84,11 @@ function ProjectTable({ projects }) {
             <th scope="col" className="hidden px-[20px] py-[12px] font-medium md:table-cell">Due</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-white/[0.05]">
+        <tbody className="divide-y divide-fg/[0.05]">
           {projects.map((project) => {
             const info = describe(project);
             return (
-              <tr key={project.id} className="group transition-colors hover:bg-white/[0.025]">
+              <tr key={project.id} className="group transition-colors hover:bg-fg/[0.025]">
                 <td className="px-[20px] py-[14px]">
                   <div className="flex items-start justify-between gap-[12px]">
                     <Link to={`/projects/${project.id}`} className={clsx("block min-w-0 rounded-[6px]", focusRing)}>
@@ -144,7 +144,7 @@ function ProjectTable({ projects }) {
 }
 
 function CardSkeleton() {
-  return <div className="h-[236px] rounded-[20px] bg-white/[0.04] motion-safe:animate-pulse" />;
+  return <div className="h-[236px] rounded-[20px] bg-fg/[0.04] motion-safe:animate-pulse" />;
 }
 
 export default function ProjectsDashboard() {
@@ -251,7 +251,7 @@ export default function ProjectsDashboard() {
                   onClick={() => setFilter(f.id)}
                   className={clsx(
                     "inline-flex h-[36px] shrink-0 items-center gap-[7px] rounded-full px-[14px] text-[13.5px] font-medium transition-colors",
-                    selected ? "bg-white/[0.09] text-night-50" : "text-night-300 hover:bg-white/[0.04] hover:text-night-50",
+                    selected ? "bg-fg/[0.09] text-night-50" : "text-night-300 hover:bg-fg/[0.04] hover:text-night-50",
                     focusRing,
                   )}
                 >
@@ -268,7 +268,7 @@ export default function ProjectsDashboard() {
         <div
           role="group"
           aria-label="View"
-          className="order-2 ml-auto flex shrink-0 items-center gap-[2px] rounded-[12px] border border-white/[0.08] p-[3px] sm:order-3"
+          className="order-2 ml-auto flex shrink-0 items-center gap-[2px] rounded-[12px] border border-fg/[0.08] p-[3px] sm:order-3"
         >
           {VIEWS.map(({ id, label, icon: Icon }) => (
             <button
@@ -279,7 +279,7 @@ export default function ProjectsDashboard() {
               title={label}
               className={clsx(
                 "grid h-[30px] w-[34px] place-items-center rounded-[9px] transition-colors",
-                view === id ? "bg-white/[0.09] text-night-50" : "text-night-400 hover:text-night-50",
+                view === id ? "bg-fg/[0.09] text-night-50" : "text-night-400 hover:text-night-50",
                 focusRing,
               )}
             >
@@ -298,7 +298,7 @@ export default function ProjectsDashboard() {
             ))}
           </div>
         ) : projects.length === 0 ? (
-          <div className="rounded-[20px] border border-dashed border-white/[0.1]">
+          <div className="rounded-[20px] border border-dashed border-fg/[0.1]">
             <EmptyState
               icon={Briefcase}
               title="No projects yet"
@@ -313,7 +313,7 @@ export default function ProjectsDashboard() {
             </EmptyState>
           </div>
         ) : visible.length === 0 ? (
-          <div className="rounded-[20px] border border-dashed border-white/[0.1]">
+          <div className="rounded-[20px] border border-dashed border-fg/[0.1]">
             <EmptyState icon={Search} title="Nothing matches">
               Try another name, or show all projects.
             </EmptyState>

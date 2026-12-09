@@ -11,8 +11,8 @@ const dayLabel = (date) =>
   isToday(date) ? "Today" : isYesterday(date) ? "Yesterday" : format(date, isThisYear(date) ? "EEEE d MMMM" : "d MMMM yyyy");
 
 const ring = {
-  good: "border-[#34d399]/30 text-[#34d399]",
-  warning: "border-[#fbb315]/30 text-[#fbb315]",
+  good: "border-good/30 text-good",
+  warning: "border-warning/30 text-warning",
 };
 
 export default function ClientHistory({ client, onLog }) {
@@ -44,7 +44,7 @@ export default function ClientHistory({ client, onLog }) {
       {query.isLoading ? (
         <div className="space-y-[12px]">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-[40px] rounded-[12px] bg-white/[0.04] motion-safe:animate-pulse" />
+            <div key={i} className="h-[40px] rounded-[12px] bg-fg/[0.04] motion-safe:animate-pulse" />
           ))}
         </div>
       ) : items.length === 0 ? (
@@ -56,7 +56,7 @@ export default function ClientHistory({ client, onLog }) {
           {days.map(({ day, items: entries }) => (
             <section key={day} aria-label={dayLabel(new Date(day))}>
               <h3 className="text-[12.5px] font-medium text-night-400">{dayLabel(new Date(day))}</h3>
-              <ol className="relative mt-[8px] space-y-[2px] before:absolute before:bottom-[18px] before:left-[15px] before:top-[18px] before:w-px before:bg-white/[0.07]">
+              <ol className="relative mt-[8px] space-y-[2px] before:absolute before:bottom-[18px] before:left-[15px] before:top-[18px] before:w-px before:bg-fg/[0.07]">
                 {entries.map((a) => {
                   const look = activityLook(a.activity_type);
                   const Icon = look.icon;
@@ -66,7 +66,7 @@ export default function ClientHistory({ client, onLog }) {
                       <span
                         className={clsx(
                           "relative grid h-[31px] w-[31px] shrink-0 place-items-center rounded-full border bg-night-800",
-                          ring[look.tone] || "border-white/[0.08] text-night-300",
+                          ring[look.tone] || "border-fg/[0.08] text-night-300",
                         )}
                       >
                         <Icon className="h-[14px] w-[14px]" aria-hidden="true" />
@@ -77,7 +77,7 @@ export default function ClientHistory({ client, onLog }) {
                           {activityText(a)}
                         </p>
                         {note && (
-                          <p className="mt-[6px] border-l-2 border-white/[0.1] pl-[10px] text-[13px] leading-[19px] text-night-300">
+                          <p className="mt-[6px] border-l-2 border-fg/[0.1] pl-[10px] text-[13px] leading-[19px] text-night-300">
                             {note}
                           </p>
                         )}

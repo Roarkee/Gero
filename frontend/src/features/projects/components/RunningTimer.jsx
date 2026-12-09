@@ -21,10 +21,10 @@ export default function RunningTimer({ timer, onStop, stopping }) {
   const elapsed = Math.max(0, Math.floor((now - new Date(timer.start_time).getTime()) / 1000));
 
   return (
-    <div className="relative flex flex-col gap-[14px] overflow-hidden rounded-[20px] border border-[#34d399]/20 bg-[linear-gradient(120deg,rgba(52,211,153,0.10),rgba(52,211,153,0.02)_60%)] p-[18px] sm:flex-row sm:items-center sm:justify-between sm:p-[20px]">
+    <div className="relative flex flex-col gap-[14px] overflow-hidden rounded-[20px] border border-good/20 bg-[linear-gradient(120deg,rgba(52,211,153,0.10),rgba(52,211,153,0.02)_60%)] p-[18px] sm:flex-row sm:items-center sm:justify-between sm:p-[20px]">
       <div className="min-w-0">
         <p className="flex items-center gap-[8px] text-[13px] text-night-300">
-          <span aria-hidden="true" className="h-[8px] w-[8px] rounded-full bg-[#34d399] shadow-[0_0_0_4px_rgba(52,211,153,0.15)]" />
+          <span aria-hidden="true" className="h-[8px] w-[8px] rounded-full bg-good shadow-[0_0_0_4px_rgba(52,211,153,0.15)]" />
           Timer running since {format(new Date(timer.start_time), "HH:mm")}
         </p>
         <p className="mt-[6px] truncate text-[16px] font-semibold">{timer.task_title || "Untitled task"}</p>

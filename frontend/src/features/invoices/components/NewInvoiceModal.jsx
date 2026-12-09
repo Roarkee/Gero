@@ -101,7 +101,7 @@ export default function NewInvoiceModal({ open, onClose, defaultClientId, defaul
               </option>
             ))}
           </Select>
-          {error && <p className="mt-[6px] text-[12.5px] text-[#fca5a5]">{error}</p>}
+          {error && <p className="mt-[6px] text-[12.5px] text-danger-soft">{error}</p>}
         </Field>
 
         <Field

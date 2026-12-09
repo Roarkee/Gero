@@ -28,7 +28,7 @@ export function EmptyNote({ icon: Icon, title, children }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center px-[16px] py-[28px] text-center">
       {Icon && (
-        <span className="mb-[12px] grid h-[40px] w-[40px] place-items-center rounded-full bg-white/[0.05]">
+        <span className="mb-[12px] grid h-[40px] w-[40px] place-items-center rounded-full bg-fg/[0.05]">
           <Icon className="h-[18px] w-[18px] text-night-300" aria-hidden="true" />
         </span>
       )}

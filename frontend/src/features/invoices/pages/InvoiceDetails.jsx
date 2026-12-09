@@ -66,7 +66,7 @@ function MoreMenu({ items }) {
     <Menu as="div" className="relative">
       <MenuButton
         className={clsx(
-          "grid h-[40px] w-[40px] place-items-center rounded-full border border-white/[0.1] text-night-300 transition-colors hover:border-white/25 hover:text-night-50",
+          "grid h-[40px] w-[40px] place-items-center rounded-full border border-fg/[0.1] text-night-300 transition-colors hover:border-fg/25 hover:text-night-50",
           focusRing,
         )}
       >
@@ -79,7 +79,7 @@ function MoreMenu({ items }) {
             <MenuItem key={item.label}>
               <button
                 onClick={item.onClick}
-                className={clsx(menuItemClass, item.danger && "text-[#f87171] data-[focus]:text-[#f87171]")}
+                className={clsx(menuItemClass, item.danger && "text-danger data-[focus]:text-danger")}
               >
                 <item.icon className="h-[15px] w-[15px]" aria-hidden="true" />
                 {item.label}
@@ -147,12 +147,12 @@ function Timeline({ invoice }) {
   events.sort((a, b) => a.order - b.order);
 
   return (
-    <ol className="relative space-y-[14px] before:absolute before:bottom-[6px] before:left-[4px] before:top-[6px] before:w-px before:bg-white/[0.08]">
+    <ol className="relative space-y-[14px] before:absolute before:bottom-[6px] before:left-[4px] before:top-[6px] before:w-px before:bg-fg/[0.08]">
       {events.map((e, i) => (
         <li key={i} className="relative flex gap-[14px] pl-0">
           <span
             aria-hidden="true"
-            className={clsx("relative mt-[5px] h-[9px] w-[9px] shrink-0 rounded-full ring-4 ring-night-800", e.good ? "bg-[#34d399]" : "bg-night-400")}
+            className={clsx("relative mt-[5px] h-[9px] w-[9px] shrink-0 rounded-full ring-4 ring-night-800", e.good ? "bg-good" : "bg-night-400")}
           />
           <span className="min-w-0">
             <span className="block text-[13.5px] text-night-50">{e.label}</span>
@@ -188,9 +188,9 @@ function RecordView({ invoice, from, onRecord, onRemind, onRemovePayment, canRem
   return (
     <>
       {late && (
-        <div className="mt-[24px] flex flex-col gap-[12px] rounded-[16px] border border-[#fbb315]/25 bg-[#fbb315]/[0.06] p-[16px] sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-[24px] flex flex-col gap-[12px] rounded-[16px] border border-warning/25 bg-warning/[0.06] p-[16px] sm:flex-row sm:items-center sm:justify-between">
           <p className="flex items-start gap-[10px] text-[14px] leading-[20px] text-night-50">
-            <TriangleAlert className="mt-[2px] h-[16px] w-[16px] shrink-0 text-[#fbb315]" aria-hidden="true" />
+            <TriangleAlert className="mt-[2px] h-[16px] w-[16px] shrink-0 text-warning" aria-hidden="true" />
             <span>
               {plural(-daysToDue(invoice), "day")} past the due date, with {formatMoney(balance)} still owed.
               {invoice.reminded_at && <span className="text-night-300"> Last reminder {dayText(new Date(invoice.reminded_at))}.</span>}
@@ -222,7 +222,7 @@ function RecordView({ invoice, from, onRecord, onRemind, onRemovePayment, canRem
               </>
             ) : invoice.status === "paid" ? (
               <>
-                <p className="flex items-center gap-[8px] text-[15px] font-medium text-[#6ee7b7]">
+                <p className="flex items-center gap-[8px] text-[15px] font-medium text-good-soft">
                   <CircleCheck className="h-[16px] w-[16px]" aria-hidden="true" />
                   Paid in full
                 </p>
@@ -233,7 +233,7 @@ function RecordView({ invoice, from, onRecord, onRemind, onRemovePayment, canRem
               <>
                 <p className="text-[13px] text-night-300">Still owed</p>
                 <p className="mt-[8px] text-[30px] font-semibold leading-none tracking-[-0.03em] text-night-50">{formatMoney(balance)}</p>
-                <p className={clsx("mt-[8px] text-[13px]", late ? "text-[#fcd34d]" : "text-night-400")}>{whenText(invoice)}</p>
+                <p className={clsx("mt-[8px] text-[13px]", late ? "text-warning-soft" : "text-night-400")}>{whenText(invoice)}</p>
                 {paid > 0 && (
                   <div className="mt-[14px]">
                     <Meter value={(paid / total) * 100} tone="good" label="Paid so far" />
@@ -252,12 +252,12 @@ function RecordView({ invoice, from, onRecord, onRemind, onRemovePayment, canRem
 
           {payments.length > 0 && (
             <Panel title="Payments" description={plural(payments.length, "payment")}>
-              <ul className="-mx-[4px] divide-y divide-white/[0.05]">
+              <ul className="-mx-[4px] divide-y divide-fg/[0.05]">
                 {payments.map((p) => {
                   const Icon = methodIcon(p.method);
                   return (
                     <li key={p.id} className="flex items-center gap-[12px] px-[4px] py-[10px]">
-                      <span className="grid h-[32px] w-[32px] shrink-0 place-items-center rounded-full bg-white/[0.05] text-night-300">
+                      <span className="grid h-[32px] w-[32px] shrink-0 place-items-center rounded-full bg-fg/[0.05] text-night-300">
                         <Icon className="h-[15px] w-[15px]" aria-hidden="true" />
                       </span>
                       <span className="min-w-0 flex-1">
@@ -271,7 +271,7 @@ function RecordView({ invoice, from, onRecord, onRemind, onRemovePayment, canRem
                         type="button"
                         onClick={() => onRemovePayment(p)}
                         className={clsx(
-                          "grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[8px] text-night-400 transition-colors hover:bg-[#f87171]/10 hover:text-[#f87171]",
+                          "grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[8px] text-night-400 transition-colors hover:bg-danger/10 hover:text-danger",
                           focusRing,
                         )}
                       >
@@ -321,9 +321,9 @@ export default function InvoiceDetails() {
   if (isLoading) {
     return (
       <Page>
-        <div className="h-[16px] w-[90px] rounded-full bg-white/[0.05] motion-safe:animate-pulse" />
-        <div className="mt-[24px] h-[36px] w-[320px] max-w-full rounded-[10px] bg-white/[0.05] motion-safe:animate-pulse" />
-        <div className="mt-[28px] h-[480px] rounded-[20px] bg-white/[0.04] motion-safe:animate-pulse" />
+        <div className="h-[16px] w-[90px] rounded-full bg-fg/[0.05] motion-safe:animate-pulse" />
+        <div className="mt-[24px] h-[36px] w-[320px] max-w-full rounded-[10px] bg-fg/[0.05] motion-safe:animate-pulse" />
+        <div className="mt-[28px] h-[480px] rounded-[20px] bg-fg/[0.04] motion-safe:animate-pulse" />
       </Page>
     );
   }

@@ -79,8 +79,8 @@ export default function ProjectActivityTab({ project }) {
               className={clsx(
                 "inline-flex h-[34px] items-center rounded-full px-[14px] text-[13.5px] font-medium transition-colors",
                 kind === k.id
-                  ? "bg-white/[0.09] text-night-50"
-                  : "text-night-300 hover:bg-white/[0.04] hover:text-night-50",
+                  ? "bg-fg/[0.09] text-night-50"
+                  : "text-night-300 hover:bg-fg/[0.04] hover:text-night-50",
                 focusRing,
               )}
             >
@@ -94,7 +94,7 @@ export default function ProjectActivityTab({ project }) {
             {[0, 1, 2, 3, 4].map((i) => (
               <div
                 key={i}
-                className="h-[44px] rounded-[12px] bg-white/[0.04] motion-safe:animate-pulse"
+                className="h-[44px] rounded-[12px] bg-fg/[0.04] motion-safe:animate-pulse"
               />
             ))}
           </div>
@@ -114,7 +114,7 @@ export default function ProjectActivityTab({ project }) {
                 <h3 className="text-[12.5px] font-medium text-night-400">
                   {dayLabel(new Date(day))}
                 </h3>
-                <ol className="relative mt-[10px] space-y-[2px] before:absolute before:bottom-[18px] before:left-[15px] before:top-[18px] before:w-px before:bg-white/[0.07]">
+                <ol className="relative mt-[10px] space-y-[2px] before:absolute before:bottom-[18px] before:left-[15px] before:top-[18px] before:w-px before:bg-fg/[0.07]">
                   {items.map((a) => {
                     const Icon = activityIcon(a.activity_type);
                     const done = a.activity_type === "task_completed";
@@ -127,8 +127,8 @@ export default function ProjectActivityTab({ project }) {
                           className={clsx(
                             "relative grid h-[31px] w-[31px] shrink-0 place-items-center rounded-full border bg-night-900",
                             done
-                              ? "border-[#34d399]/30 text-[#34d399]"
-                              : "border-white/[0.08] text-night-300",
+                              ? "border-good/30 text-good"
+                              : "border-fg/[0.08] text-night-300",
                           )}
                         >
                           <Icon

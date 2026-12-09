@@ -14,7 +14,7 @@ export default function InvoiceLine({ invoice, action, amount = "balance" }) {
       <Link
         to={`/invoices/${invoice.id}`}
         className={clsx(
-          "-mx-[8px] flex min-w-0 flex-1 items-center gap-[12px] rounded-[12px] px-[8px] py-[8px] transition-colors hover:bg-white/[0.03]",
+          "-mx-[8px] flex min-w-0 flex-1 items-center gap-[12px] rounded-[12px] px-[8px] py-[8px] transition-colors hover:bg-fg/[0.03]",
           focusRing,
         )}
       >
@@ -26,7 +26,7 @@ export default function InvoiceLine({ invoice, action, amount = "balance" }) {
         </span>
         <span className="shrink-0 text-right">
           <span className="block text-[14px] tabular-nums text-night-50">{formatMoney(value, 0)}</span>
-          <span className={clsx("block text-[12px]", late ? "text-[#fcd34d]" : "text-night-400")}>{whenText(invoice)}</span>
+          <span className={clsx("block text-[12px]", late ? "text-warning-soft" : "text-night-400")}>{whenText(invoice)}</span>
         </span>
       </Link>
       {action}

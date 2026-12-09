@@ -16,13 +16,13 @@ function NotificationIcon({ type }) {
     case "invoice_overdue":
     case "task_overdue":
     case "follow_up_overdue":
-      return <Clock className="h-[16px] w-[16px] text-[#fbb315]" aria-hidden="true" />;
+      return <Clock className="h-[16px] w-[16px] text-warning" aria-hidden="true" />;
     case "budget_exceeded":
     case "budget_warning":
-      return <TriangleAlert className="h-[16px] w-[16px] text-[#fbb315]" aria-hidden="true" />;
+      return <TriangleAlert className="h-[16px] w-[16px] text-warning" aria-hidden="true" />;
     case "payment_received":
     case "invoice_paid":
-      return <CircleCheck className="h-[16px] w-[16px] text-[#34d399]" aria-hidden="true" />;
+      return <CircleCheck className="h-[16px] w-[16px] text-good" aria-hidden="true" />;
     default:
       return <Bell className="h-[16px] w-[16px] text-accent" aria-hidden="true" />;
   }
@@ -52,7 +52,7 @@ export default function NotificationDropdown({ align = "left" }) {
     <Popover className="relative font-brand">
       <PopoverButton
         className={clsx(
-          "relative grid h-[40px] w-[40px] place-items-center rounded-full text-night-300 transition-colors hover:bg-white/[0.06] hover:text-night-50 data-[open]:bg-white/[0.08] data-[open]:text-night-50",
+          "relative grid h-[40px] w-[40px] place-items-center rounded-full text-night-300 transition-colors hover:bg-fg/[0.06] hover:text-night-50 data-[open]:bg-fg/[0.08] data-[open]:text-night-50",
           focusRing,
         )}
       >
@@ -80,11 +80,11 @@ export default function NotificationDropdown({ align = "left" }) {
       >
         <PopoverPanel
           className={clsx(
-            "absolute z-50 mt-[10px] flex max-h-[520px] w-[min(400px,calc(100vw-24px))] flex-col overflow-hidden rounded-[18px] border border-white/[0.08] bg-night-800 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)] focus:outline-none",
+            "absolute z-50 mt-[10px] flex max-h-[520px] w-[min(400px,calc(100vw-24px))] flex-col overflow-hidden rounded-[18px] border border-fg/[0.08] bg-night-800 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)] focus:outline-none",
             positionClass,
           )}
         >
-          <div className="flex items-center justify-between border-b border-white/[0.06] px-[18px] py-[14px]">
+          <div className="flex items-center justify-between border-b border-fg/[0.06] px-[18px] py-[14px]">
             <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-night-50">Notifications</h3>
             {unreadCount > 0 && (
               <button
@@ -106,7 +106,7 @@ export default function NotificationDropdown({ align = "left" }) {
               <p className="p-[20px] text-center text-[14px] text-night-400">Loading…</p>
             ) : notifications.length === 0 ? (
               <div className="flex flex-col items-center px-[24px] py-[36px] text-center">
-                <span className="mb-[12px] grid h-[44px] w-[44px] place-items-center rounded-full bg-white/[0.05]">
+                <span className="mb-[12px] grid h-[44px] w-[44px] place-items-center rounded-full bg-fg/[0.05]">
                   <Bell className="h-[20px] w-[20px] text-night-400" aria-hidden="true" />
                 </span>
                 <p className="text-[14px] font-medium text-night-50">You're all caught up</p>
@@ -117,8 +117,8 @@ export default function NotificationDropdown({ align = "left" }) {
                 <div
                   key={notification.id}
                   className={clsx(
-                    "group relative flex gap-[12px] rounded-[12px] p-[12px] transition-colors hover:bg-white/[0.04]",
-                    !notification.is_read && "bg-white/[0.025]",
+                    "group relative flex gap-[12px] rounded-[12px] p-[12px] transition-colors hover:bg-fg/[0.04]",
+                    !notification.is_read && "bg-fg/[0.025]",
                   )}
                 >
                   {notification.action_url ? (
@@ -129,7 +129,7 @@ export default function NotificationDropdown({ align = "left" }) {
                     />
                   ) : null}
 
-                  <span className="pointer-events-none z-10 mt-[1px] grid h-[32px] w-[32px] shrink-0 place-items-center rounded-full bg-white/[0.05]">
+                  <span className="pointer-events-none z-10 mt-[1px] grid h-[32px] w-[32px] shrink-0 place-items-center rounded-full bg-fg/[0.05]">
                     <NotificationIcon type={notification.type} />
                   </span>
 
@@ -154,7 +154,7 @@ export default function NotificationDropdown({ align = "left" }) {
                       <button
                         onClick={(e) => handleMarkAsRead(notification.id, e)}
                         className={clsx(
-                          "grid h-[28px] w-[28px] place-items-center rounded-[8px] text-night-400 opacity-0 transition hover:bg-white/[0.06] hover:text-night-50 focus:opacity-100 group-hover:opacity-100",
+                          "grid h-[28px] w-[28px] place-items-center rounded-[8px] text-night-400 opacity-0 transition hover:bg-fg/[0.06] hover:text-night-50 focus:opacity-100 group-hover:opacity-100",
                           focusRing,
                         )}
                         title="Mark as read"
@@ -169,11 +169,11 @@ export default function NotificationDropdown({ align = "left" }) {
             )}
           </div>
 
-          <div className="border-t border-white/[0.06] p-[8px]">
+          <div className="border-t border-fg/[0.06] p-[8px]">
             <Link
               to="/notifications"
               className={clsx(
-                "flex h-[38px] items-center justify-center rounded-[10px] text-[13px] font-medium text-night-300 transition-colors hover:bg-white/[0.04] hover:text-night-50",
+                "flex h-[38px] items-center justify-center rounded-[10px] text-[13px] font-medium text-night-300 transition-colors hover:bg-fg/[0.04] hover:text-night-50",
                 focusRing,
               )}
             >

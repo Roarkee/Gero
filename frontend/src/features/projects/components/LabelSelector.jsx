@@ -11,7 +11,7 @@ const PRESET_COLORS = ["#f87171", "#fb923c", "#fbbf24", "#a3e635", "#34d399", "#
 
 export function LabelChip({ label }) {
   return (
-    <span className="inline-flex h-[24px] items-center gap-[6px] rounded-full bg-white/[0.06] px-[9px] text-[12px] font-medium text-night-300">
+    <span className="inline-flex h-[24px] items-center gap-[6px] rounded-full bg-fg/[0.06] px-[9px] text-[12px] font-medium text-night-300">
       <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full" style={{ background: label.color || "#8a8a99" }} />
       {label.name}
     </span>
@@ -62,7 +62,7 @@ export default function LabelSelector({ projectId, selectedLabels = [], onChange
       <Popover className="relative">
         <PopoverButton
           className={clsx(
-            "inline-flex h-[24px] items-center gap-[4px] rounded-full border border-dashed border-white/[0.14] px-[9px] text-[12px] font-medium text-night-400 transition-colors hover:border-white/30 hover:text-night-50",
+            "inline-flex h-[24px] items-center gap-[4px] rounded-full border border-dashed border-fg/[0.14] px-[9px] text-[12px] font-medium text-night-400 transition-colors hover:border-fg/30 hover:text-night-50",
             focusRing,
           )}
         >
@@ -128,7 +128,7 @@ export default function LabelSelector({ projectId, selectedLabels = [], onChange
                           aria-checked={on}
                           onClick={() => toggle(label)}
                           className={clsx(
-                            "flex min-w-0 flex-1 items-center gap-[10px] rounded-[9px] px-[8px] py-[7px] text-left text-[13.5px] text-night-300 hover:bg-white/[0.06] hover:text-night-50",
+                            "flex min-w-0 flex-1 items-center gap-[10px] rounded-[9px] px-[8px] py-[7px] text-left text-[13.5px] text-night-300 hover:bg-fg/[0.06] hover:text-night-50",
                             focusRing,
                           )}
                         >
@@ -142,7 +142,7 @@ export default function LabelSelector({ projectId, selectedLabels = [], onChange
                           onBlur={() => setConfirmId(null)}
                           className={clsx(
                             "h-[30px] shrink-0 rounded-[8px] px-[8px] text-[12px] transition-[opacity,color] focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100",
-                            confirmId === label.id ? "text-[#fca5a5] opacity-100" : "text-night-400 opacity-0 hover:text-[#fca5a5]",
+                            confirmId === label.id ? "text-danger-soft opacity-100" : "text-night-400 opacity-0 hover:text-danger-soft",
                             focusRing,
                           )}
                         >
@@ -167,7 +167,7 @@ export default function LabelSelector({ projectId, selectedLabels = [], onChange
                 type="button"
                 onClick={() => setIsCreating(true)}
                 className={clsx(
-                  "mt-[4px] flex w-full items-center gap-[8px] rounded-[9px] border-t border-white/[0.06] px-[8px] py-[9px] text-[13px] font-medium text-night-300 hover:bg-white/[0.06] hover:text-night-50",
+                  "mt-[4px] flex w-full items-center gap-[8px] rounded-[9px] border-t border-fg/[0.06] px-[8px] py-[9px] text-[13px] font-medium text-night-300 hover:bg-fg/[0.06] hover:text-night-50",
                   focusRing,
                 )}
               >

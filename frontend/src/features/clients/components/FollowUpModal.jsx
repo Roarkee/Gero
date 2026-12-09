@@ -123,7 +123,7 @@ export default function FollowUpModal({ open, onClose, client }) {
                 onClick={() => pick(s.days)}
                 className={clsx(
                   "h-[32px] rounded-full px-[12px] text-[13px] font-medium transition-colors",
-                  on ? "bg-white/[0.12] text-night-50" : "bg-white/[0.04] text-night-300 hover:bg-white/[0.08] hover:text-night-50",
+                  on ? "bg-fg/[0.12] text-night-50" : "bg-fg/[0.04] text-night-300 hover:bg-fg/[0.08] hover:text-night-50",
                   focusRing,
                 )}
               >
@@ -161,7 +161,7 @@ export default function FollowUpModal({ open, onClose, client }) {
           </Field>
         </div>
         {error && (
-          <p role="alert" className="-mt-[8px] text-[12.5px] text-[#fca5a5]">
+          <p role="alert" className="-mt-[8px] text-[12.5px] text-danger-soft">
             {error}
           </p>
         )}

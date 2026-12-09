@@ -17,7 +17,7 @@ function TaskRow({ task, onOpen }) {
   const priority = PRIORITY[task.priority];
 
   return (
-    <li className="group relative flex items-start gap-[12px] px-[16px] py-[13px] transition-colors hover:bg-white/[0.025] sm:px-[20px]">
+    <li className="group relative flex items-start gap-[12px] px-[16px] py-[13px] transition-colors hover:bg-fg/[0.025] sm:px-[20px]">
       <CompleteToggle task={task} className="mt-[1px]" />
       <div className="min-w-0 flex-1">
         <button
@@ -161,7 +161,7 @@ export default function ProjectTasksTab({ project }) {
               onClick={() => setStatus(f.id)}
               className={clsx(
                 "inline-flex h-[36px] items-center gap-[7px] rounded-full px-[14px] text-[13.5px] font-medium transition-colors",
-                status === f.id ? "bg-white/[0.09] text-night-50" : "text-night-300 hover:bg-white/[0.04] hover:text-night-50",
+                status === f.id ? "bg-fg/[0.09] text-night-50" : "text-night-300 hover:bg-fg/[0.04] hover:text-night-50",
                 focusRing,
               )}
             >
@@ -192,8 +192,8 @@ export default function ProjectTasksTab({ project }) {
         </p>
       )}
 
-      <section aria-label="Tasks" className="mt-[16px] overflow-hidden rounded-[20px] border border-white/[0.06] bg-night-800">
-        <div className="flex items-center gap-[12px] border-b border-white/[0.06] px-[16px] py-[11px] text-[12px] text-night-400 sm:px-[20px]">
+      <section aria-label="Tasks" className="mt-[16px] overflow-hidden rounded-[20px] border border-fg/[0.06] bg-night-800">
+        <div className="flex items-center gap-[12px] border-b border-fg/[0.06] px-[16px] py-[11px] text-[12px] text-night-400 sm:px-[20px]">
           <span className="w-[18px]" />
           <span className="flex-1">Task</span>
           <span className="hidden w-[96px] sm:block">Priority</span>
@@ -209,7 +209,7 @@ export default function ProjectTasksTab({ project }) {
               : "Add tasks from the board, one list per stage of the work."}
           </EmptyState>
         ) : (
-          <ul className="divide-y divide-white/[0.05]">
+          <ul className="divide-y divide-fg/[0.05]">
             {visible.map((task) => (
               <TaskRow key={task.id} task={task} onOpen={() => setSelectedTaskId(task.id)} />
             ))}

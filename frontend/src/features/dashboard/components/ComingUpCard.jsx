@@ -37,11 +37,11 @@ export default function ComingUpCard({ tasks = [], waitingOn = [], className }) 
                 <Link
                   to={`/projects/${task.project_id}?tab=tasks`}
                   className={clsx(
-                    "-mx-[10px] flex items-center gap-[14px] rounded-[14px] px-[10px] py-[9px] transition-colors hover:bg-white/[0.04]",
+                    "-mx-[10px] flex items-center gap-[14px] rounded-[14px] px-[10px] py-[9px] transition-colors hover:bg-fg/[0.04]",
                     focusRing,
                   )}
                 >
-                  <span className="flex h-[48px] w-[46px] shrink-0 flex-col items-center justify-center rounded-[12px] border border-white/[0.07] bg-white/[0.03]">
+                  <span className="flex h-[48px] w-[46px] shrink-0 flex-col items-center justify-center rounded-[12px] border border-fg/[0.07] bg-fg/[0.03]">
                     <span className="font-brand-mono text-[10px] font-medium uppercase leading-none tracking-[0.08em] text-night-400">
                       {date ? format(date, "EEE") : "—"}
                     </span>
@@ -64,7 +64,7 @@ export default function ComingUpCard({ tasks = [], waitingOn = [], className }) 
       )}
 
       {waitingOn.length > 0 && (
-        <div className="mt-[18px] border-t border-white/[0.06] pt-[16px]">
+        <div className="mt-[18px] border-t border-fg/[0.06] pt-[16px]">
           <h3 className="font-brand-mono text-[11.5px] font-medium uppercase tracking-[0.08em] text-night-400">
             Waiting to hear back
           </h3>
@@ -74,13 +74,13 @@ export default function ComingUpCard({ tasks = [], waitingOn = [], className }) 
                 <Link
                   to={`/clients/${client.id}`}
                   className={clsx(
-                    "-mx-[10px] flex items-center gap-[12px] rounded-[12px] px-[10px] py-[8px] transition-colors hover:bg-white/[0.04]",
+                    "-mx-[10px] flex items-center gap-[12px] rounded-[12px] px-[10px] py-[8px] transition-colors hover:bg-fg/[0.04]",
                     focusRing,
                   )}
                 >
                   <span
                     aria-hidden="true"
-                    className="grid h-[32px] w-[32px] shrink-0 place-items-center rounded-full bg-white/[0.07] text-[11.5px] font-semibold text-night-50"
+                    className="grid h-[32px] w-[32px] shrink-0 place-items-center rounded-full bg-fg/[0.07] text-[11.5px] font-semibold text-night-50"
                   >
                     {initials(client.client_name)}
                   </span>

@@ -141,7 +141,7 @@ function PhoneStage({ active }) {
       className={clsx("relative h-[min(640px,calc(100vh-9rem))] min-h-[560px] overflow-hidden rounded-[32px]", heroPanel)}
     >
       <div aria-hidden="true" className="absolute -left-28 top-[40%] h-80 w-80 rounded-full bg-[#0b1650]/60" />
-      <div aria-hidden="true" className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/15 blur-2xl" />
+      <div aria-hidden="true" className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-fg/15 blur-2xl" />
       <div className={clsx("absolute left-1/2 top-10 w-[370px]", phoneOffset)}>
         {/* All four stay loaded and cross-fade, so the screen seems to change. */}
         {STEPS.map((step, i) => (
@@ -168,7 +168,7 @@ function PhoneStage({ active }) {
             key={step.src}
             className={clsx(
               "h-1.5 rounded-full transition-all duration-500",
-              i === active ? "w-6 bg-white" : "w-1.5 bg-white/40",
+              i === active ? "w-6 bg-white" : "w-1.5 bg-fg/40",
             )}
           />
         ))}

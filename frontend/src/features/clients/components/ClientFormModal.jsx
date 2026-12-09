@@ -104,7 +104,7 @@ export default function ClientFormModal({ open, onClose, client = null, onCreate
 
   const error = (key) =>
     errors[key] && (
-      <p role="alert" className="mt-[6px] text-[12.5px] text-[#fca5a5]">
+      <p role="alert" className="mt-[6px] text-[12.5px] text-danger-soft">
         {errors[key]}
       </p>
     );
@@ -186,7 +186,7 @@ export default function ClientFormModal({ open, onClose, client = null, onCreate
           </Field>
         </div>
 
-        <div className="grid gap-[14px] border-t border-white/[0.06] pt-[20px] sm:grid-cols-2">
+        <div className="grid gap-[14px] border-t border-fg/[0.06] pt-[20px] sm:grid-cols-2">
           <Field label="Stage" htmlFor="client-stage">
             <Select id="client-stage" value={form.status} onChange={set("status")}>
               {GROUPS.map((group) => (

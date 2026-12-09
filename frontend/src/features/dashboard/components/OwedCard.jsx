@@ -49,7 +49,7 @@ export default function OwedCard({ kpis, overdueInvoices = [], className }) {
         </>
       )}
 
-      <div className="mt-[22px] flex flex-1 flex-col border-t border-white/[0.06] pt-[16px]">
+      <div className="mt-[22px] flex flex-1 flex-col border-t border-fg/[0.06] pt-[16px]">
         <h3 className="font-brand-mono text-[11.5px] font-medium uppercase tracking-[0.08em] text-night-400">
           Overdue invoices
         </h3>
@@ -64,11 +64,11 @@ export default function OwedCard({ kpis, overdueInvoices = [], className }) {
                 <Link
                   to={`/invoices/${invoice.id}`}
                   className={clsx(
-                    "-mx-[10px] flex items-center gap-[12px] rounded-[12px] px-[10px] py-[10px] transition-colors hover:bg-white/[0.04]",
+                    "-mx-[10px] flex items-center gap-[12px] rounded-[12px] px-[10px] py-[10px] transition-colors hover:bg-fg/[0.04]",
                     focusRing,
                   )}
                 >
-                  <span className="grid h-[36px] w-[36px] shrink-0 place-items-center rounded-full bg-[#fbb315]/10">
+                  <span className="grid h-[36px] w-[36px] shrink-0 place-items-center rounded-full bg-warning/10">
                     <Clock className="h-[16px] w-[16px]" style={{ color: STATUS.warning }} aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">

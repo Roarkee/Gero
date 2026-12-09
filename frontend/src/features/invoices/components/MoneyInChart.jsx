@@ -6,8 +6,8 @@ import { format, startOfMonth, subMonths } from "date-fns";
 import { toDay } from "../invoiceLook";
 import { compactNumber, formatMoney, plural, toNumber } from "@/components/app";
 
-const AXIS_TICK = { fill: "#8a8a99", fontSize: 12, fontFamily: "Geist, Inter, sans-serif" };
-const BAR = "#6199f6";
+const AXIS_TICK = { fill: "rgb(var(--night-400))", fontSize: 12, fontFamily: "Geist, Inter, sans-serif" };
+const BAR = "rgb(var(--accent))";
 
 // Payments added up by the month they came in, oldest first, the current month last.
 export function moneyInByMonth(payments = [], count = 6) {
@@ -32,7 +32,7 @@ function ChartTooltip({ active, payload }) {
   if (!active || !payload?.length) return null;
   const row = payload[0].payload;
   return (
-    <div className="min-w-[150px] rounded-[12px] border border-white/10 bg-night-950/95 px-[12px] py-[10px] font-brand shadow-[0_16px_40px_-12px_rgba(0,0,0,0.8)] backdrop-blur">
+    <div className="theme-dark min-w-[150px] rounded-[12px] border border-fg/10 bg-night-950/95 px-[12px] py-[10px] font-brand shadow-[0_16px_40px_-12px_rgba(0,0,0,0.8)] backdrop-blur">
       <p className="text-[12px] text-night-400">{row.full}</p>
       <p className="mt-[4px] text-[14px] font-semibold tabular-nums text-night-50">{formatMoney(row.amount)}</p>
       <p className="text-[12px] text-night-400">{row.count ? plural(row.count, "payment") : "No payments"}</p>
@@ -50,7 +50,7 @@ export default function MoneyInChart({ payments, count = 6, height = 240 }) {
         <div className="absolute inset-0" aria-hidden="true">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} barCategoryGap="28%" margin={{ top: 4, right: 0, bottom: 0, left: -8 }}>
-              <CartesianGrid vertical={false} stroke="rgba(255,255,255,0.06)" />
+              <CartesianGrid vertical={false} stroke="rgb(var(--fg) / 0.06)" />
               <XAxis dataKey="label" axisLine={false} tickLine={false} tick={AXIS_TICK} dy={8} interval={0} />
               <YAxis
                 axisLine={false}
@@ -61,14 +61,14 @@ export default function MoneyInChart({ payments, count = 6, height = 240 }) {
                 allowDecimals={false}
                 domain={hasData ? [0, "auto"] : [0, 1000]}
               />
-              {hasData && <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(255,255,255,0.04)", radius: 8 }} />}
+              {hasData && <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgb(var(--fg) / 0.04)", radius: 8 }} />}
               <Bar dataKey="amount" name="Money in" fill={BAR} maxBarSize={28} radius={[4, 4, 0, 0]} animationDuration={700} />
             </BarChart>
           </ResponsiveContainer>
         </div>
         {!hasData && (
           <div className="absolute inset-x-0 top-[34%] flex justify-center px-[16px]">
-            <p className="flex items-center gap-[8px] rounded-full border border-white/[0.08] bg-night-800/90 px-[14px] py-[8px] text-center text-[13px] text-night-300 backdrop-blur">
+            <p className="flex items-center gap-[8px] rounded-full border border-fg/[0.08] bg-night-800/90 px-[14px] py-[8px] text-center text-[13px] text-night-300 backdrop-blur">
               <BarChart3 className="h-[15px] w-[15px] shrink-0 text-night-400" aria-hidden="true" />
               Payments you record show up here
             </p>

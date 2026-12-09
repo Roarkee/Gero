@@ -35,7 +35,7 @@ export function ProjectsPanel({ client }) {
       {projectsQuery.isLoading ? (
         <div className="space-y-[8px]">
           {[0, 1].map((i) => (
-            <div key={i} className="h-[56px] rounded-[12px] bg-white/[0.04] motion-safe:animate-pulse" />
+            <div key={i} className="h-[56px] rounded-[12px] bg-fg/[0.04] motion-safe:animate-pulse" />
           ))}
         </div>
       ) : projects.length === 0 ? (
@@ -43,7 +43,7 @@ export function ProjectsPanel({ client }) {
           Start one when the work is agreed. Its tasks, time and files live there.
         </EmptyState>
       ) : (
-        <ul className="-mx-[8px] divide-y divide-white/[0.05]">
+        <ul className="-mx-[8px] divide-y divide-fg/[0.05]">
           {projects.map((project) => {
             const info = describeProject(project);
             return (
@@ -51,7 +51,7 @@ export function ProjectsPanel({ client }) {
                 <Link
                   to={`/projects/${project.id}`}
                   className={clsx(
-                    "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-[16px] gap-y-[8px] rounded-[12px] px-[8px] py-[12px] transition-colors hover:bg-white/[0.025] sm:grid-cols-[minmax(0,1fr)_160px_auto]",
+                    "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-[16px] gap-y-[8px] rounded-[12px] px-[8px] py-[12px] transition-colors hover:bg-fg/[0.025] sm:grid-cols-[minmax(0,1fr)_160px_auto]",
                     focusRing,
                   )}
                 >
@@ -120,7 +120,7 @@ export function InvoicesPanel({ client, invoices = [], isLoading }) {
       {isLoading ? (
         <div className="space-y-[8px]">
           {[0, 1].map((i) => (
-            <div key={i} className="h-[52px] rounded-[12px] bg-white/[0.04] motion-safe:animate-pulse" />
+            <div key={i} className="h-[52px] rounded-[12px] bg-fg/[0.04] motion-safe:animate-pulse" />
           ))}
         </div>
       ) : invoices.length === 0 ? (
@@ -129,7 +129,7 @@ export function InvoicesPanel({ client, invoices = [], isLoading }) {
         </EmptyState>
       ) : (
         <>
-          <ul className="-mx-[8px] divide-y divide-white/[0.05]">
+          <ul className="-mx-[8px] divide-y divide-fg/[0.05]">
             {shown.map((invoice) => {
               const status = statusOf(invoice.status);
               const total = toNumber(invoice.total_amount);
@@ -146,7 +146,7 @@ export function InvoicesPanel({ client, invoices = [], isLoading }) {
                   <Link
                     to={`/invoices/${invoice.id}`}
                     className={clsx(
-                      "flex items-center gap-[14px] rounded-[12px] px-[8px] py-[11px] transition-colors hover:bg-white/[0.025]",
+                      "flex items-center gap-[14px] rounded-[12px] px-[8px] py-[11px] transition-colors hover:bg-fg/[0.025]",
                       focusRing,
                     )}
                   >

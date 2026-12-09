@@ -20,6 +20,8 @@ import {
   X,
 } from "lucide-react";
 import { useAuthStore } from "../../store/authStore";
+import { useApplyTheme } from "../../store/themeStore";
+import ThemeMenu from "../../components/shared/ThemeMenu";
 import { motion } from "framer-motion";
 import {
   AppNotification,
@@ -72,17 +74,21 @@ const ROLES = [
 
 // Full width with side padding, capped at 1440px on large screens.
 const container = "mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12";
-const h2Class =
-  "text-balance text-[36px] font-semibold leading-[1.05] tracking-[-0.04em] text-night-50 md:text-[52px]";
+const h2Class = "text-balance text-[36px] font-semibold leading-[1.05] tracking-[-0.04em] text-night-50 md:text-[52px]";
 
 export default function LandingPage() {
   useBrandPage();
+  // Light or dark, as the device is set (or as chosen in the header).
+  useApplyTheme({ light: "#f3f3f7", dark: "#0a0a13" });
   const { isAuthenticated } = useAuthStore();
 
   return (
     // overflow-x-clip (not hidden) so the sticky header keeps working.
-    <PageTransition className="relative min-h-screen overflow-x-clip bg-night-900 font-brand text-night-50 antialiased selection:bg-accent/30 selection:text-white">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[900px] bg-[radial-gradient(ellipse_at_top,rgba(97,153,246,0.16)_0%,transparent_60%)]" />
+    <PageTransition className="relative min-h-screen overflow-x-clip bg-night-900 font-brand text-night-50 antialiased selection:bg-accent/30 selection:text-night-50">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[900px] bg-[radial-gradient(ellipse_at_top,rgba(97,153,246,0.16)_0%,transparent_60%)]"
+      />
 
       <SiteHeader isAuthenticated={isAuthenticated} />
 
@@ -104,20 +110,20 @@ export default function LandingPage() {
                 className="relative z-10 flex flex-col justify-center px-6 pt-14 sm:px-12 sm:pt-20 lg:py-20 lg:pl-16 lg:pr-4 xl:pl-20"
               >
                 <RevealItem>
-                  <span className="inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-white/10 py-1.5 pl-1.5 pr-4 text-[13px] font-medium text-white/90 backdrop-blur-md">
+                  <span className="inline-flex items-center gap-2.5 rounded-full border border-fg/20 bg-fg/10 py-1.5 pl-1.5 pr-4 text-[13px] font-medium text-fg/90 backdrop-blur-md">
                     <span className="rounded-full bg-white px-2.5 py-0.5 text-[12px] font-semibold text-[#1d3bb3]">AI</span>
                     Turn a client's brief into a priced proposal
                   </span>
                 </RevealItem>
-                <h1 className="mt-7 text-[44px] font-semibold leading-[1.02] tracking-[-0.05em] text-white sm:text-[58px] lg:text-[48px] xl:text-[64px]">
+                <h1 className="mt-7 text-[44px] font-semibold leading-[1.02] tracking-[-0.05em] text-night-50 sm:text-[58px] lg:text-[48px] xl:text-[64px]">
                   <RevealItem as="span" className="block">
                     Run your freelance business.
                   </RevealItem>
-                  <RevealItem as="span" className="block text-white/60">
+                  <RevealItem as="span" className="block text-fg/60">
                     Get paid without the chase.
                   </RevealItem>
                 </h1>
-                <RevealItem as="p" className="mt-6 max-w-md text-[17px] leading-[1.6] text-white/80 md:text-[18px]">
+                <RevealItem as="p" className="mt-6 max-w-md text-[17px] leading-[1.6] text-fg/80 md:text-[18px]">
                   Clients, projects, time and invoices in one workspace, built for the way freelancers work.
                 </RevealItem>
 
@@ -137,12 +143,12 @@ export default function LandingPage() {
                 </RevealItem>
 
                 <RevealItem className="mt-10 flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <span className="text-[13px] text-white/70">Your clients pay by</span>
+                  <span className="text-[13px] text-fg/70">Your clients pay by</span>
                   <ul className="flex flex-wrap gap-2">
                     {PAY_METHODS.map(({ icon: Icon, label }) => (
                       <li
                         key={label}
-                        className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[13px] font-medium text-white backdrop-blur-md"
+                        className="flex items-center gap-1.5 rounded-full border border-fg/15 bg-fg/10 px-3 py-1.5 text-[13px] font-medium text-night-50 backdrop-blur-md"
                       >
                         <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                         {label}
@@ -209,13 +215,16 @@ export default function LandingPage() {
         <section className={clsx(container, "py-24 md:py-32")}>
           <Reveal className={clsx("relative overflow-hidden rounded-[32px] sm:rounded-[44px]", stagePanel)}>
             <div aria-hidden="true" className={clsx("pointer-events-none absolute inset-0", stageGrid)} />
-            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#0b1550]/70 to-transparent" />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#0b1550]/70 to-transparent"
+            />
             <div className="relative grid grid-cols-[minmax(0,1fr)] items-center gap-14 px-6 py-16 sm:px-12 md:py-20 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-10 lg:px-16 lg:py-24">
               <div>
-                <h2 className="max-w-xl text-balance text-[40px] font-semibold leading-[1.02] tracking-[-0.045em] text-white md:text-[60px]">
+                <h2 className="max-w-xl text-balance text-[40px] font-semibold leading-[1.02] tracking-[-0.045em] text-night-50 md:text-[60px]">
                   Start running your business on Gero.
                 </h2>
-                <p className="mt-6 max-w-md text-[17px] leading-[1.6] text-white/75">
+                <p className="mt-6 max-w-md text-[17px] leading-[1.6] text-fg/75">
                   Bring your next client in, and let Gero keep track of the work and the money.
                 </p>
                 <div className="mt-10 flex flex-wrap items-center gap-3">
@@ -251,7 +260,7 @@ export default function LandingPage() {
             <ul className="mt-5 space-y-3 text-[15px]">
               {NAV_LINKS.map((link) => (
                 <li key={link.href}>
-                  <a href={link.href} className={clsx("rounded text-night-300 transition-colors hover:text-white", focusRing)}>
+                  <a href={link.href} className={clsx("rounded text-night-300 transition-colors hover:text-night-50", focusRing)}>
                     {link.label}
                   </a>
                 </li>
@@ -265,19 +274,19 @@ export default function LandingPage() {
             <ul className="mt-5 space-y-3 text-[15px]">
               {isAuthenticated ? (
                 <li>
-                  <Link to="/dashboard" className={clsx("rounded text-night-300 transition-colors hover:text-white", focusRing)}>
+                  <Link to="/dashboard" className={clsx("rounded text-night-300 transition-colors hover:text-night-50", focusRing)}>
                     Go to dashboard
                   </Link>
                 </li>
               ) : (
                 <>
                   <li>
-                    <Link to="/register" className={clsx("rounded text-night-300 transition-colors hover:text-white", focusRing)}>
+                    <Link to="/register" className={clsx("rounded text-night-300 transition-colors hover:text-night-50", focusRing)}>
                       Create an account
                     </Link>
                   </li>
                   <li>
-                    <Link to="/login" className={clsx("rounded text-night-300 transition-colors hover:text-white", focusRing)}>
+                    <Link to="/login" className={clsx("rounded text-night-300 transition-colors hover:text-night-50", focusRing)}>
                       Sign in
                     </Link>
                   </li>
@@ -287,7 +296,12 @@ export default function LandingPage() {
           </nav>
         </div>
         <div className="border-t border-night-600/40">
-          <div className={clsx(container, "flex flex-col gap-2 py-6 text-[13px] text-night-400 sm:flex-row sm:items-center sm:justify-between")}>
+          <div
+            className={clsx(
+              container,
+              "flex flex-col gap-2 py-6 text-[13px] text-night-400 sm:flex-row sm:items-center sm:justify-between",
+            )}
+          >
             <span>© {new Date().getFullYear()} Gero</span>
             <span>Made for freelancers</span>
           </div>
@@ -300,8 +314,16 @@ export default function LandingPage() {
 // Notifications as Gero sends them (wording from backend/notifications),
 // arriving one after another the first time the section comes into view.
 const CTA_NOTES = [
-  { title: "Payment received", time: "now", text: "Received GH₵ 4,200.00 from Harbour Coffee for invoice #INV-0043 (Paid in full)." },
-  { title: "Follow-up due for Bloom Bakery", time: "1h ago", text: "You have a scheduled follow-up for client Bloom Bakery that is now overdue." },
+  {
+    title: "Payment received",
+    time: "now",
+    text: "Received GH₵ 4,200.00 from Harbour Coffee for invoice #INV-0043 (Paid in full).",
+  },
+  {
+    title: "Follow-up due for Bloom Bakery",
+    time: "1h ago",
+    text: "You have a scheduled follow-up for client Bloom Bakery that is now overdue.",
+  },
   { title: "Budget nearing its limit", time: "Yesterday", text: "Your Workspace budget is 86% used. You have 140.00 remaining." },
 ];
 
@@ -373,13 +395,13 @@ function SiteHeader({ isAuthenticated }) {
       <div className="grid h-16 grid-cols-[1fr_auto] items-center rounded-full border border-night-600/60 bg-night-900/70 pl-5 pr-2.5 shadow-[0_8px_30px_rgba(0,0,0,0.35)] backdrop-blur-xl md:grid-cols-[1fr_auto_1fr]">
         <Logo className="justify-self-start" />
 
-        <nav aria-label="Main" className="hidden items-center gap-1 rounded-full bg-white/[0.04] p-1 md:flex">
+        <nav aria-label="Main" className="hidden items-center gap-1 rounded-full bg-fg/[0.04] p-1 md:flex">
           {NAV_LINKS.map((link) => (
             <a
               key={link.href}
               href={link.href}
               className={clsx(
-                "rounded-full px-4 py-2 text-[14px] text-night-300 transition-colors hover:bg-white/[0.06] hover:text-night-50",
+                "rounded-full px-4 py-2 text-[14px] text-night-300 transition-colors hover:bg-fg/[0.06] hover:text-night-50",
                 focusRing,
               )}
             >
@@ -389,6 +411,7 @@ function SiteHeader({ isAuthenticated }) {
         </nav>
 
         <div className="hidden items-center gap-2 justify-self-end md:flex">
+          <ThemeMenu />
           {isAuthenticated ? (
             <PillLink to="/dashboard" size="sm">
               Go to dashboard
@@ -405,16 +428,19 @@ function SiteHeader({ isAuthenticated }) {
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setMenuOpen((open) => !open)}
-          aria-expanded={menuOpen}
-          aria-controls="mobile-menu"
-          aria-label={menuOpen ? "Close menu" : "Open menu"}
-          className={clsx("rounded-full p-2.5 text-night-300 hover:bg-white/[0.06] hover:text-night-50 md:hidden", focusRing)}
-        >
-          {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        <div className="flex items-center gap-1 md:hidden">
+          <ThemeMenu />
+          <button
+            type="button"
+            onClick={() => setMenuOpen((open) => !open)}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-menu"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            className={clsx("rounded-full p-2.5 text-night-300 hover:bg-fg/[0.06] hover:text-night-50", focusRing)}
+          >
+            {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </div>
 
       {menuOpen && (
@@ -428,7 +454,7 @@ function SiteHeader({ isAuthenticated }) {
                 key={link.href}
                 href={link.href}
                 onClick={() => setMenuOpen(false)}
-                className="rounded-xl px-3 py-3.5 text-[16px] text-night-300 hover:bg-white/[0.04] hover:text-night-50"
+                className="rounded-xl px-3 py-3.5 text-[16px] text-night-300 hover:bg-fg/[0.04] hover:text-night-50"
               >
                 {link.label}
               </a>

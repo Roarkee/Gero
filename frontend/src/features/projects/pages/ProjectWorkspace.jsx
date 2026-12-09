@@ -88,11 +88,11 @@ const TABS = [
 ];
 
 const dotColors = {
-  good: "#34d399",
-  warning: "#fbb315",
-  accent: "#6199f6",
-  danger: "#f87171",
-  neutral: "#8a8a99",
+  good: "rgb(var(--good))",
+  warning: "rgb(var(--warning))",
+  accent: "rgb(var(--accent))",
+  danger: "rgb(var(--danger))",
+  neutral: "rgb(var(--night-400))",
 };
 
 function StatusMenu({ project }) {
@@ -123,7 +123,7 @@ function StatusMenu({ project }) {
       <MenuButton
         disabled={isUpdating}
         className={clsx(
-          "inline-flex h-[30px] items-center gap-[7px] rounded-full border border-white/[0.1] bg-white/[0.03] pl-[10px] pr-[8px] text-[13px] font-medium text-night-50 transition-colors hover:border-white/25 disabled:opacity-60",
+          "inline-flex h-[30px] items-center gap-[7px] rounded-full border border-fg/[0.1] bg-fg/[0.03] pl-[10px] pr-[8px] text-[13px] font-medium text-night-50 transition-colors hover:border-fg/25 disabled:opacity-60",
           focusRing,
         )}
       >
@@ -200,7 +200,7 @@ function Facts({ project }) {
         <span className="inline-flex items-center gap-[6px]">
           {late ? (
             <TriangleAlert
-              className="h-[14px] w-[14px] text-[#fbb315]"
+              className="h-[14px] w-[14px] text-warning"
               aria-hidden="true"
             />
           ) : (
@@ -260,12 +260,12 @@ export default function ProjectWorkspace() {
 
   if (isLoading) {
     return (
-      <div className="h-full bg-night-900 px-[16px] pt-[24px] sm:px-[24px] lg:px-[40px]">
+      <div className="h-full px-[16px] pt-[24px] sm:px-[24px] lg:px-[40px]">
         <div className="motion-safe:animate-pulse space-y-[12px]">
-          <div className="h-[12px] w-[80px] rounded-full bg-white/[0.06]" />
-          <div className="h-[12px] w-[120px] rounded-full bg-white/[0.05]" />
-          <div className="h-[32px] w-[360px] max-w-full rounded-[10px] bg-white/[0.06]" />
-          <div className="h-[28px] w-[280px] max-w-full rounded-full bg-white/[0.04]" />
+          <div className="h-[12px] w-[80px] rounded-full bg-fg/[0.06]" />
+          <div className="h-[12px] w-[120px] rounded-full bg-fg/[0.05]" />
+          <div className="h-[32px] w-[360px] max-w-full rounded-[10px] bg-fg/[0.06]" />
+          <div className="h-[28px] w-[280px] max-w-full rounded-full bg-fg/[0.04]" />
         </div>
       </div>
     );
@@ -273,7 +273,7 @@ export default function ProjectWorkspace() {
 
   if (!project) {
     return (
-      <div className="grid h-full place-items-center bg-night-900 font-brand">
+      <div className="grid h-full place-items-center font-brand">
         <EmptyState
           icon={TriangleAlert}
           title="Project not found"
@@ -308,8 +308,8 @@ export default function ProjectWorkspace() {
   };
 
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-night-900 font-brand text-night-50 antialiased">
-      <header className="shrink-0 border-b border-white/[0.06]">
+    <div className="flex h-full flex-col overflow-hidden font-brand text-night-50 antialiased">
+      <header className="shrink-0">
         <div className="mx-auto w-full max-w-[1320px] px-[16px] pt-[18px] sm:px-[24px] lg:px-[40px] lg:pt-[22px]">
           <Link
             to="/projects"

@@ -17,7 +17,7 @@ import { EmptyNote, Panel, STATUS, focusRing } from "./ui";
 function activityLook(type = "") {
   const t = type.toLowerCase();
   if (t.includes("paid") || t.includes("payment")) return { icon: Banknote, color: STATUS.good };
-  if (t.includes("completed")) return { icon: CircleCheck, color: "#6199f6" };
+  if (t.includes("completed")) return { icon: CircleCheck, color: "rgb(var(--accent))" };
   if (t.includes("timer") || t.includes("time")) return { icon: Timer };
   if (t.includes("invoice")) return { icon: FileText };
   if (t.includes("client")) return { icon: Users };
@@ -59,7 +59,7 @@ export default function ActivityCard({ activities = [], wide = false, className 
             const to = targetOf(activity);
             const content = (
               <>
-                <span className="relative z-10 grid h-[32px] w-[32px] shrink-0 place-items-center rounded-full bg-night-800 ring-1 ring-inset ring-white/[0.08]">
+                <span className="relative z-10 grid h-[32px] w-[32px] shrink-0 place-items-center rounded-full bg-night-800 ring-1 ring-inset ring-fg/[0.08]">
                   <Icon
                     className="h-[15px] w-[15px] text-night-300"
                     style={color ? { color } : undefined}
@@ -75,13 +75,13 @@ export default function ActivityCard({ activities = [], wide = false, className 
             return (
               <li key={activity.id} className="relative break-inside-avoid">
                 {!wide && index < items.length - 1 && (
-                  <span aria-hidden="true" className="absolute bottom-[-6px] left-[16px] top-[38px] w-px bg-white/[0.08]" />
+                  <span aria-hidden="true" className="absolute bottom-[-6px] left-[16px] top-[38px] w-px bg-fg/[0.08]" />
                 )}
                 {to ? (
                   <Link
                     to={to}
                     className={clsx(
-                      "-mx-[8px] flex gap-[12px] rounded-[12px] px-[8px] py-[8px] transition-colors hover:bg-white/[0.035]",
+                      "-mx-[8px] flex gap-[12px] rounded-[12px] px-[8px] py-[8px] transition-colors hover:bg-fg/[0.035]",
                       focusRing,
                     )}
                   >

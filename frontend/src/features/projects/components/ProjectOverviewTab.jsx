@@ -153,7 +153,7 @@ export default function ProjectOverviewTab({ project, onOpenTab }) {
               ) : (
                 <p className="text-[14px] text-night-400">No description.</p>
               )}
-              <dl className="mt-[20px] grid grid-cols-2 gap-x-[16px] gap-y-[16px] border-t border-white/[0.06] pt-[18px] sm:grid-cols-3">
+              <dl className="mt-[20px] grid grid-cols-2 gap-x-[16px] gap-y-[16px] border-t border-fg/[0.06] pt-[18px] sm:grid-cols-3">
                 <div>
                   <dt className="text-[12.5px] text-night-400">Started</dt>
                   <dd className="mt-[3px] text-[14px] font-medium">
@@ -200,7 +200,7 @@ export default function ProjectOverviewTab({ project, onOpenTab }) {
                     return (
                       <li key={list.id} className="grid grid-cols-[minmax(0,140px)_minmax(0,1fr)_auto] items-center gap-[14px]">
                         <span className="truncate text-[13.5px] text-night-300">{list.name}</span>
-                        <span className="h-[10px] rounded-r-[4px] bg-white/[0.03]">
+                        <span className="h-[10px] rounded-r-[4px] bg-fg/[0.03]">
                           {count > 0 && (
                             <span
                               className="block h-full rounded-r-[4px] bg-accent"
@@ -237,11 +237,11 @@ export default function ProjectOverviewTab({ project, onOpenTab }) {
                           type="button"
                           onClick={() => onOpenTab?.("tasks")}
                           className={clsx(
-                            "-mx-[10px] flex w-[calc(100%+20px)] items-center gap-[14px] rounded-[14px] px-[10px] py-[9px] text-left transition-colors hover:bg-white/[0.04]",
+                            "-mx-[10px] flex w-[calc(100%+20px)] items-center gap-[14px] rounded-[14px] px-[10px] py-[9px] text-left transition-colors hover:bg-fg/[0.04]",
                             focusRing,
                           )}
                         >
-                          <span className="flex h-[48px] w-[46px] shrink-0 flex-col items-center justify-center rounded-[12px] border border-white/[0.07] bg-white/[0.03]">
+                          <span className="flex h-[48px] w-[46px] shrink-0 flex-col items-center justify-center rounded-[12px] border border-fg/[0.07] bg-fg/[0.03]">
                             <span className="font-brand-mono text-[10px] font-medium uppercase leading-none tracking-[0.08em] text-night-400">
                               {format(date, "EEE")}
                             </span>
@@ -304,9 +304,9 @@ export default function ProjectOverviewTab({ project, onOpenTab }) {
                     return (
                       <li key={activity.id} className="relative flex gap-[12px] py-[8px]">
                         {index < activities.length - 1 && (
-                          <span aria-hidden="true" className="absolute bottom-[-6px] left-[15px] top-[38px] w-px bg-white/[0.08]" />
+                          <span aria-hidden="true" className="absolute bottom-[-6px] left-[15px] top-[38px] w-px bg-fg/[0.08]" />
                         )}
-                        <span className="relative z-10 grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full bg-night-800 ring-1 ring-inset ring-white/[0.08]">
+                        <span className="relative z-10 grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full bg-night-800 ring-1 ring-inset ring-fg/[0.08]">
                           <Icon className="h-[14px] w-[14px] text-night-300" aria-hidden="true" />
                         </span>
                         <span className="min-w-0 flex-1">

@@ -40,10 +40,10 @@ export const STAGES = [
   { value: "completed", label: "Completed", group: "past", tone: "neutral" },
   { value: "paused", label: "Paused", group: "past", tone: "neutral" },
   { value: "dormant", label: "Dormant", group: "past", tone: "neutral" },
-  { value: "churned", label: "Churned", group: "past", tone: "danger" },
+  { value: "churned", label: "Lost", group: "past", tone: "danger" },
 ];
 
-export const DOT = { good: "#34d399", warning: "#fbb315", accent: "#6199f6", danger: "#f87171", neutral: "#8a8a99" };
+export const DOT = { good: "rgb(var(--good))", warning: "rgb(var(--warning))", accent: "rgb(var(--accent))", danger: "rgb(var(--danger))", neutral: "rgb(var(--night-400))" };
 
 export function stageOf(status) {
   const stage = STAGES.find((s) => s.value === status) || { value: status, label: status || "Unknown", group: "past", tone: "neutral" };
@@ -99,7 +99,7 @@ export function ClientAvatar({ name, size = "md", className }) {
     <span
       aria-hidden="true"
       className={clsx(
-        "grid shrink-0 place-items-center border border-white/[0.08] bg-gradient-to-br from-white/[0.13] to-white/[0.03] font-semibold tracking-[0.02em] text-night-50",
+        "grid shrink-0 place-items-center border border-fg/[0.08] bg-gradient-to-br from-fg/[0.13] to-fg/[0.03] font-semibold tracking-[0.02em] text-night-50",
         avatarSizes[size],
         className,
       )}

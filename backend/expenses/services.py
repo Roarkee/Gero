@@ -1,44 +1,41 @@
-from expenses.models import Expense
-from django.utils import timezone
 from django.db.models import Sum
-from  datetime import timedelta
-    
-def dashboard(user):
-    user = user            
+from django.utils import timezone
+
+from expenses.models import Expense
+
+
+def _month_start(day, back=0):
+    """The first day of the month `back` months before `day`'s month."""
+    index = day.year * 12 + (day.month - 1) - back
+    return day.replace(year=index // 12, month=index % 12 + 1, day=1)
+
+
+def dashboard(user, months=6):
     today = timezone.now().date()
-    month_start = today.replace(day=1)
-    
+    month_start = _month_start(today)
+    mine = Expense.objects.filter(user=user)
+
     # Total expenses this month
-    monthly_expenses = Expense.objects.filter(
-        user=user, date__gte=month_start
-    ).aggregate(total=Sum('amount'))['total'] or 0
-    
+    monthly_expenses = mine.filter(date__gte=month_start).aggregate(total=Sum('amount'))['total'] or 0
+
     # Expenses by category for charts
-    category_expenses = Expense.objects.filter(
-        user=user, date__gte=month_start
-    ).values('category__name', 'category__color').annotate(
-        total=Sum('amount')
-    ).order_by('-total')
-    
-    # Monthly trend (last 6 months)
+    category_expenses = (
+        mine.filter(date__gte=month_start)
+        .values('category__name', 'category__color')
+        .annotate(total=Sum('amount'))
+        .order_by('-total')
+    )
+
+    # One entry per calendar month, oldest first, ending with this month.
     monthly_trend = []
-    for i in range(6):
-        month_date = (today.replace(day=1) - timedelta(days=32*i)).replace(day=1)
-        next_month = (month_date.replace(day=28) + timedelta(days=4)).replace(day=1)
-        
-        month_total = Expense.objects.filter(
-            user=user, 
-            date__gte=month_date,
-            date__lt=next_month
-        ).aggregate(total=Sum('amount'))['total'] or 0
-        
-        monthly_trend.append({
-            'month': month_date.strftime('%b %Y'),
-            'total': float(month_total)
-        })
+    for back in range(months - 1, -1, -1):
+        start = _month_start(today, back)
+        end = _month_start(today, back - 1)
+        total = mine.filter(date__gte=start, date__lt=end).aggregate(total=Sum('amount'))['total'] or 0
+        monthly_trend.append({'month': start.strftime('%b %Y'), 'total': float(total)})
 
     return {
-            'monthly_expenses': monthly_expenses,
-            'category_expenses': list(category_expenses),
-            'monthly_trend': list(reversed(monthly_trend))
-        }
+        'monthly_expenses': monthly_expenses,
+        'category_expenses': list(category_expenses),
+        'monthly_trend': monthly_trend,
+    }

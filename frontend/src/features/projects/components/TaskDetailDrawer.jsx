@@ -49,18 +49,18 @@ function TimerBlock({ task }) {
     <div
       className={clsx(
         "flex items-center justify-between gap-[12px] rounded-[14px] border px-[14px] py-[12px]",
-        running ? "border-[#34d399]/30 bg-[#34d399]/[0.06]" : "border-white/[0.07] bg-white/[0.02]",
+        running ? "border-good/30 bg-good/[0.06]" : "border-fg/[0.07] bg-fg/[0.02]",
       )}
     >
       <div className="flex min-w-0 items-center gap-[10px]">
         {running ? (
-          <span aria-hidden="true" className="h-[8px] w-[8px] shrink-0 rounded-full bg-[#34d399]" />
+          <span aria-hidden="true" className="h-[8px] w-[8px] shrink-0 rounded-full bg-good" />
         ) : (
           <Clock className="h-[16px] w-[16px] shrink-0 text-night-400" aria-hidden="true" />
         )}
         <p className="text-[13.5px] text-night-300">
           {running ? (
-            <span className="font-medium text-[#6ee7b7]">Timer running</span>
+            <span className="font-medium text-good-soft">Timer running</span>
           ) : minutes > 0 ? (
             <>
               <span className="font-medium tabular-nums text-night-50">{formatMinutes(minutes)}</span> logged
@@ -113,7 +113,7 @@ function Subtasks({ task }) {
         {subtasks.map((st) => {
           const isTemp = String(st.id).startsWith("temp-");
           return (
-            <li key={st.id} className="group flex items-center gap-[10px] rounded-[10px] px-[6px] py-[6px] hover:bg-white/[0.03]">
+            <li key={st.id} className="group flex items-center gap-[10px] rounded-[10px] px-[6px] py-[6px] hover:bg-fg/[0.03]">
               <button
                 type="button"
                 role="checkbox"
@@ -123,7 +123,7 @@ function Subtasks({ task }) {
                 onClick={() => updateSubtask.mutate({ id: st.id, completed: !st.completed })}
                 className={clsx(
                   "grid h-[16px] w-[16px] shrink-0 place-items-center rounded-[5px] border-[1.5px] transition-colors",
-                  st.completed ? "border-[#34d399] bg-[#34d399] text-night-900" : "border-night-400 text-transparent hover:border-night-50",
+                  st.completed ? "border-good bg-good text-night-900" : "border-night-400 text-transparent hover:border-night-50",
                   focusRing,
                 )}
               >
@@ -137,7 +137,7 @@ function Subtasks({ task }) {
                   type="button"
                   onClick={() => deleteSubtask.mutate(st.id)}
                   className={clsx(
-                    "grid h-[24px] w-[24px] place-items-center rounded-[6px] text-night-400 opacity-0 transition-opacity hover:bg-white/[0.06] hover:text-night-50 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100",
+                    "grid h-[24px] w-[24px] place-items-center rounded-[6px] text-night-400 opacity-0 transition-opacity hover:bg-fg/[0.06] hover:text-night-50 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100",
                     focusRing,
                   )}
                 >
@@ -149,7 +149,7 @@ function Subtasks({ task }) {
           );
         })}
       </ul>
-      <form onSubmit={add} className="mt-[6px] flex items-center gap-[10px] rounded-[10px] px-[6px] focus-within:bg-white/[0.04]">
+      <form onSubmit={add} className="mt-[6px] flex items-center gap-[10px] rounded-[10px] px-[6px] focus-within:bg-fg/[0.04]">
         <Plus className="h-[16px] w-[16px] shrink-0 text-night-400" aria-hidden="true" />
         <input
           type="text"
@@ -193,7 +193,7 @@ function TaskDetail({ task, listName, projectId, onClose }) {
 
   return (
     <>
-      <div className="flex items-center gap-[10px] border-b border-white/[0.06] px-[20px] py-[14px] sm:px-[24px]">
+      <div className="flex items-center gap-[10px] border-b border-fg/[0.06] px-[20px] py-[14px] sm:px-[24px]">
         <p className="min-w-0 flex-1 truncate text-[13px] text-night-400">
           {listName ? (
             <>
@@ -235,11 +235,11 @@ function TaskDetail({ task, listName, projectId, onClose }) {
                 }
               }}
               className={clsx(
-                "block w-full resize-none rounded-[8px] border border-transparent bg-transparent px-[6px] py-[2px] text-[20px] font-semibold leading-[28px] tracking-[-0.02em] [field-sizing:content] hover:border-white/[0.08] focus:border-accent/60 focus:outline-none focus:ring-0",
+                "block w-full resize-none rounded-[8px] border border-transparent bg-transparent px-[6px] py-[2px] text-[20px] font-semibold leading-[28px] tracking-[-0.02em] [field-sizing:content] hover:border-fg/[0.08] focus:border-accent/60 focus:outline-none focus:ring-0",
                 task.completed ? "text-night-300" : "text-night-50",
               )}
             />
-            {task.completed && <p className="mt-[4px] px-[6px] text-[13px] text-[#6ee7b7]">Done</p>}
+            {task.completed && <p className="mt-[4px] px-[6px] text-[13px] text-good-soft">Done</p>}
           </div>
         </div>
 
@@ -364,12 +364,12 @@ export default function TaskDetailDrawer({ task, isOpen, onClose, projectId, lis
     <Dialog open={isOpen && !!shown} onClose={onClose} className="relative z-50">
       <DialogBackdrop
         transition
-        className="fixed inset-0 bg-night-950/60 transition-opacity duration-200 data-[closed]:opacity-0"
+        className="fixed inset-0 bg-[rgb(var(--backdrop))] transition-opacity duration-200 data-[closed]:opacity-0"
       />
       <div className="fixed inset-y-0 right-0 flex w-full max-w-[480px]">
         <DialogPanel
           transition
-          className="flex w-full flex-col border-l border-white/[0.08] bg-night-800 font-brand text-night-50 shadow-[-24px_0_60px_-20px_rgba(0,0,0,0.8)] transition duration-200 ease-out data-[closed]:translate-x-[24px] data-[closed]:opacity-0"
+          className="flex w-full flex-col border-l border-fg/[0.08] bg-night-800 font-brand text-night-50 shadow-[-24px_0_60px_-20px_rgba(0,0,0,0.8)] transition duration-200 ease-out data-[closed]:translate-x-[24px] data-[closed]:opacity-0"
         >
           {shown && <TaskDetail key={shown.id} task={shown} listName={listName} projectId={projectId} onClose={onClose} />}
         </DialogPanel>

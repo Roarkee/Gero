@@ -42,7 +42,7 @@ export function CompleteToggle({ task, size = 18, className }) {
       disabled={updateTask.isPending}
       className={clsx(
         "relative z-10 grid shrink-0 place-items-center rounded-full border-[1.5px] transition-colors disabled:opacity-60",
-        done ? "border-[#34d399] bg-[#34d399] text-night-900" : "border-night-400 text-transparent hover:border-night-50 hover:text-night-400",
+        done ? "border-good bg-good text-night-900" : "border-night-400 text-transparent hover:border-night-50 hover:text-night-400",
         focusRing,
         className,
       )}
@@ -76,8 +76,8 @@ function TimerButton({ task }) {
       className={clsx(
         "relative z-10 grid h-[26px] w-[26px] shrink-0 place-items-center rounded-[8px] transition-[opacity,background-color,color]",
         running
-          ? "bg-[#34d399]/15 text-[#34d399] hover:bg-[#34d399]/25"
-          : "text-night-400 opacity-0 hover:bg-white/[0.07] hover:text-night-50 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100",
+          ? "bg-good/15 text-good hover:bg-good/25"
+          : "text-night-400 opacity-0 hover:bg-fg/[0.07] hover:text-night-50 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100",
         focusRing,
       )}
     >
@@ -128,8 +128,8 @@ function Meta({ task, running }) {
         </span>
       )}
       {running ? (
-        <span className="ml-auto inline-flex items-center gap-[5px] font-medium text-[#34d399]">
-          <span aria-hidden="true" className="h-[6px] w-[6px] rounded-full bg-[#34d399]" />
+        <span className="ml-auto inline-flex items-center gap-[5px] font-medium text-good">
+          <span aria-hidden="true" className="h-[6px] w-[6px] rounded-full bg-good" />
           Timing
         </span>
       ) : (
@@ -153,7 +153,7 @@ function Labels({ labels }) {
           key={label.id}
           title={label.name}
           className="h-[4px] w-[22px] rounded-full"
-          style={{ background: label.color || "#8a8a99" }}
+          style={{ background: label.color || "rgb(var(--night-400))" }}
         />
       ))}
       <span className="sr-only">Labels: {labels.map((l) => l.name).join(", ")}</span>
@@ -166,14 +166,14 @@ const cardBase = "relative rounded-[12px] border bg-night-800 p-[12px] font-bran
 // What a card looks like while it's being dragged.
 export function TaskCardPreview({ task }) {
   return (
-    <div className={clsx(cardBase, "cursor-grabbing border-white/[0.2] bg-[#14141f] shadow-[0_24px_48px_-12px_rgba(0,0,0,0.8)]")}>
+    <div className={clsx(cardBase, "cursor-grabbing border-fg/[0.2] bg-night-700 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.8)]")}>
       <Labels labels={task.labels} />
       <div className="flex items-start gap-[10px]">
         <span
           aria-hidden="true"
           className={clsx(
             "mt-[1px] h-[18px] w-[18px] shrink-0 rounded-full border-[1.5px]",
-            task.completed ? "border-[#34d399] bg-[#34d399]" : "border-night-400",
+            task.completed ? "border-good bg-good" : "border-night-400",
           )}
         />
         <p className="min-w-0 flex-1 text-[13.5px] font-medium leading-[19px] text-night-50">{task.title}</p>
@@ -198,7 +198,7 @@ export default function TaskCard({ task, onClick }) {
       className={clsx(
         cardBase,
         "group cursor-grab select-none transition-colors [-webkit-touch-callout:none] active:cursor-grabbing",
-        running ? "border-[#34d399]/40" : "border-white/[0.07] hover:border-white/[0.16]",
+        running ? "border-good/40" : "border-fg/[0.07] hover:border-fg/[0.16]",
         isDragging && "opacity-40",
       )}
     >

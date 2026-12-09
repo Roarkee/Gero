@@ -105,7 +105,7 @@ export default function LogContactModal({ open, onClose, client, kind: startKind
             className={clsx(textareaClass, "!resize-none")}
           />
           {error && (
-            <p role="alert" className="mt-[6px] text-[12.5px] text-[#fca5a5]">
+            <p role="alert" className="mt-[6px] text-[12.5px] text-danger-soft">
               {error}
             </p>
           )}

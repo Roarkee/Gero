@@ -82,7 +82,7 @@ export default function CreateProjectModal({ isOpen, onClose, defaultClientId = 
           />
         </Field>
 
-        <div className="rounded-[14px] border border-white/[0.07] bg-white/[0.02] p-[14px]">
+        <div className="rounded-[14px] border border-fg/[0.07] bg-fg/[0.02] p-[14px]">
           <div className="mb-[8px] flex items-center justify-between">
             <label htmlFor="project-client" className="text-[13px] font-medium text-night-300">
               Client

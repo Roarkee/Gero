@@ -38,10 +38,10 @@ export const STATUS_ORDER = { active: 0, inactive: 1, completed: 2, cancelled: 3
 
 // Task priority: label and the colour of its flag.
 export const PRIORITY = {
-  low: { label: "Low", color: "#8a8a99" },
-  medium: { label: "Medium", color: "#6199f6" },
-  high: { label: "High", color: "#fbb315" },
-  urgent: { label: "Urgent", color: "#f87171" },
+  low: { label: "Low", color: "rgb(var(--night-400))" },
+  medium: { label: "Medium", color: "rgb(var(--accent))" },
+  high: { label: "High", color: "rgb(var(--warning))" },
+  urgent: { label: "Urgent", color: "rgb(var(--danger))" },
 };
 
 export const PRIORITY_OPTIONS = ["low", "medium", "high", "urgent"];

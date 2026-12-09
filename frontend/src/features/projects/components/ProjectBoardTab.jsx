@@ -189,7 +189,7 @@ export default function ProjectBoardTab({ project }) {
   };
 
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-night-900 font-brand">
+    <div className="flex h-full flex-col overflow-hidden font-brand">
       <div ref={boardRef} style={{ position: "relative", flex: "1 1 0%", overflowX: "auto", overflowY: "hidden" }}>
         <div
           className="inline-flex flex-nowrap items-start gap-[12px] px-[16px] pb-[24px] pt-[20px] sm:px-[24px] lg:pl-[max(40px,calc((100%-1320px)/2+40px))] lg:pr-[40px]"
@@ -234,7 +234,7 @@ export default function ProjectBoardTab({ project }) {
                   e.preventDefault();
                   handleCreateList();
                 }}
-                className="rounded-[18px] border border-white/[0.08] bg-night-800 p-[10px]"
+                className="rounded-[18px] border border-fg/[0.08] bg-night-800 p-[10px]"
               >
                 <input
                   autoFocus
@@ -264,7 +264,7 @@ export default function ProjectBoardTab({ project }) {
                   scrollToEnd();
                 }}
                 className={clsx(
-                  "flex h-[46px] w-full items-center justify-center gap-[8px] rounded-[18px] border border-dashed border-white/[0.1] text-[13.5px] font-medium text-night-400 transition-colors hover:border-white/25 hover:text-night-50",
+                  "flex h-[46px] w-full items-center justify-center gap-[8px] rounded-[18px] border border-dashed border-fg/[0.1] text-[13.5px] font-medium text-night-400 transition-colors hover:border-fg/25 hover:text-night-50",
                   focusRing,
                 )}
               >

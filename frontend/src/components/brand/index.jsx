@@ -58,9 +58,9 @@ const pillVariants = {
   outline: "border border-night-50/30 text-night-50 hover:border-night-50 hover:bg-night-50 hover:text-night-900",
   ghost: "text-night-300 hover:text-night-50",
   // For use on the blue brand panel, where the accent hover would disappear.
-  inverse: "bg-white text-night-900 shadow-lg shadow-black/25 hover:bg-night-900 hover:text-white",
+  inverse: "bg-white text-night-900 shadow-lg shadow-black/25 hover:bg-night-900 hover:text-night-50",
   // Secondary action on the blue panel: frosted glass.
-  glass: "border border-white/25 bg-white/10 text-white backdrop-blur-md hover:border-white/50 hover:bg-white/20",
+  glass: "border border-fg/25 bg-fg/10 text-night-50 backdrop-blur-md hover:border-fg/50 hover:bg-fg/20",
 };
 
 const pillSizes = {

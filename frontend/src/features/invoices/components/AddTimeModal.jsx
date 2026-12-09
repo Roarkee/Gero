@@ -70,7 +70,7 @@ export default function AddTimeModal({ open, onClose, invoice }) {
       {isLoading ? (
         <div className="space-y-[8px]">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-[52px] rounded-[12px] bg-white/[0.04] motion-safe:animate-pulse" />
+            <div key={i} className="h-[52px] rounded-[12px] bg-fg/[0.04] motion-safe:animate-pulse" />
           ))}
         </div>
       ) : isError ? (
@@ -87,7 +87,7 @@ export default function AddTimeModal({ open, onClose, invoice }) {
                 type="checkbox"
                 checked={allPicked}
                 onChange={() => setPicked(allPicked ? new Set() : new Set(entries.map((e) => e.id)))}
-                className="h-[16px] w-[16px] rounded-[4px] border-white/20 bg-night-900 text-accent focus:ring-accent/40 focus:ring-offset-night-800"
+                className="h-[16px] w-[16px] rounded-[4px] border-fg/20 bg-night-900 text-accent focus:ring-accent/40 focus:ring-offset-night-800"
               />
               {allPicked ? "All selected" : `${chosen.length} of ${entries.length} selected`}
             </label>
@@ -95,14 +95,14 @@ export default function AddTimeModal({ open, onClose, invoice }) {
               {formatMinutes(minutes)} · <span className="text-night-50">{formatMoney(amount)}</span>
             </p>
           </div>
-          <ul className="max-h-[360px] divide-y divide-white/[0.05] overflow-y-auto rounded-[14px] border border-white/[0.06] bg-night-900/60">
+          <ul className="max-h-[360px] divide-y divide-fg/[0.05] overflow-y-auto rounded-[14px] border border-fg/[0.06] bg-night-900/60">
             {entries.map((entry) => {
               const on = picked.has(entry.id);
               return (
                 <li key={entry.id}>
                   <label
                     className={clsx(
-                      "flex cursor-pointer items-center gap-[12px] px-[14px] py-[11px] transition-colors hover:bg-white/[0.025]",
+                      "flex cursor-pointer items-center gap-[12px] px-[14px] py-[11px] transition-colors hover:bg-fg/[0.025]",
                       !on && "opacity-60",
                     )}
                   >
@@ -111,7 +111,7 @@ export default function AddTimeModal({ open, onClose, invoice }) {
                       checked={on}
                       onChange={() => toggle(entry.id)}
                       className={clsx(
-                        "h-[16px] w-[16px] shrink-0 rounded-[4px] border-white/20 bg-night-900 text-accent focus:ring-accent/40 focus:ring-offset-night-800",
+                        "h-[16px] w-[16px] shrink-0 rounded-[4px] border-fg/20 bg-night-900 text-accent focus:ring-accent/40 focus:ring-offset-night-800",
                         focusRing,
                       )}
                     />
@@ -134,7 +134,7 @@ export default function AddTimeModal({ open, onClose, invoice }) {
             })}
           </ul>
           {noRate > 0 && (
-            <p className="mt-[10px] flex items-start gap-[8px] text-[12.5px] leading-[18px] text-[#fcd34d]">
+            <p className="mt-[10px] flex items-start gap-[8px] text-[12.5px] leading-[18px] text-warning-soft">
               <TriangleAlert className="mt-[2px] h-[13px] w-[13px] shrink-0" aria-hidden="true" />
               {plural(noRate, "entry", "entries")} {noRate === 1 ? "has" : "have"} no hourly rate, so {noRate === 1 ? "it" : "they"} won't be added. Set a rate on the project or client first.
             </p>

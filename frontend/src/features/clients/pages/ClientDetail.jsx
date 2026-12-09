@@ -72,7 +72,7 @@ function StageMenu({ client }) {
       <MenuButton
         disabled={updateClient.isPending}
         className={clsx(
-          "inline-flex h-[30px] items-center gap-[7px] rounded-full border border-white/[0.1] bg-white/[0.03] pl-[10px] pr-[8px] text-[13px] font-medium text-night-50 transition-colors hover:border-white/25 disabled:opacity-60",
+          "inline-flex h-[30px] items-center gap-[7px] rounded-full border border-fg/[0.1] bg-fg/[0.03] pl-[10px] pr-[8px] text-[13px] font-medium text-night-50 transition-colors hover:border-fg/25 disabled:opacity-60",
           focusRing,
         )}
       >
@@ -87,7 +87,7 @@ function StageMenu({ client }) {
       </MenuButton>
       <MenuItems anchor="bottom start" className={clsx(menuPanelClass, "mt-[6px] w-[220px]")}>
         {GROUPS.map((group, i) => (
-          <div key={group.id} className={clsx(i > 0 && "mt-[4px] border-t border-white/[0.06] pt-[4px]")}>
+          <div key={group.id} className={clsx(i > 0 && "mt-[4px] border-t border-fg/[0.06] pt-[4px]")}>
             <p className="px-[10px] pb-[4px] pt-[6px] font-brand-mono text-[10.5px] uppercase tracking-[0.08em] text-night-400">
               {group.label}
             </p>
@@ -133,10 +133,10 @@ function AttentionBanner({ client, onLog }) {
   return (
     <div
       role="status"
-      className="mt-[24px] flex flex-col gap-[14px] rounded-[18px] border border-[#fbb315]/25 bg-[#fbb315]/[0.06] px-[16px] py-[14px] sm:flex-row sm:items-center sm:px-[20px]"
+      className="mt-[24px] flex flex-col gap-[14px] rounded-[18px] border border-warning/25 bg-warning/[0.06] px-[16px] py-[14px] sm:flex-row sm:items-center sm:px-[20px]"
     >
       <div className="flex min-w-0 flex-1 items-start gap-[12px]">
-        <TriangleAlert className="mt-[2px] h-[17px] w-[17px] shrink-0 text-[#fbb315]" aria-hidden="true" />
+        <TriangleAlert className="mt-[2px] h-[17px] w-[17px] shrink-0 text-warning" aria-hidden="true" />
         <div className="min-w-0">
           <p className="text-[14px] font-medium text-night-50">Needs you</p>
           <p className="mt-[2px] text-[13px] leading-[19px] text-night-300">{reasons.join(" · ")}</p>
@@ -168,22 +168,22 @@ function Loading() {
   return (
     <Page>
       <div className="motion-safe:animate-pulse">
-        <div className="h-[12px] w-[70px] rounded-full bg-white/[0.06]" />
+        <div className="h-[12px] w-[70px] rounded-full bg-fg/[0.06]" />
         <div className="mt-[22px] flex items-center gap-[16px]">
-          <div className="h-[56px] w-[56px] rounded-[16px] bg-white/[0.06]" />
+          <div className="h-[56px] w-[56px] rounded-[16px] bg-fg/[0.06]" />
           <div className="space-y-[10px]">
-            <div className="h-[26px] w-[260px] max-w-[60vw] rounded-[8px] bg-white/[0.06]" />
-            <div className="h-[12px] w-[160px] rounded-full bg-white/[0.05]" />
+            <div className="h-[26px] w-[260px] max-w-[60vw] rounded-[8px] bg-fg/[0.06]" />
+            <div className="h-[12px] w-[160px] rounded-full bg-fg/[0.05]" />
           </div>
         </div>
         <div className="mt-[28px] grid grid-cols-2 gap-[12px] lg:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-[108px] rounded-[20px] bg-white/[0.04]" />
+            <div key={i} className="h-[108px] rounded-[20px] bg-fg/[0.04]" />
           ))}
         </div>
         <div className="mt-[16px] grid gap-[16px] lg:grid-cols-[minmax(0,1fr)_340px]">
-          <div className="h-[320px] rounded-[20px] bg-white/[0.04]" />
-          <div className="h-[320px] rounded-[20px] bg-white/[0.04]" />
+          <div className="h-[320px] rounded-[20px] bg-fg/[0.04]" />
+          <div className="h-[320px] rounded-[20px] bg-fg/[0.04]" />
         </div>
       </div>
     </Page>
@@ -206,7 +206,7 @@ export default function ClientDetail() {
   if (!client) {
     const missing = isError && error?.response?.status === 404;
     return (
-      <div className="grid h-full place-items-center bg-night-900 font-brand">
+      <div className="grid h-full place-items-center font-brand">
         <EmptyState
           icon={missing ? UserRoundX : TriangleAlert}
           title={missing ? "Client not found" : "Couldn't load this client"}
@@ -293,7 +293,7 @@ export default function ClientDetail() {
           <Menu as="div" className="relative">
             <MenuButton
               className={clsx(
-                "grid h-[38px] w-[38px] place-items-center rounded-[12px] border border-white/[0.1] text-night-300 transition-colors hover:border-white/25 hover:text-night-50",
+                "grid h-[38px] w-[38px] place-items-center rounded-[12px] border border-fg/[0.1] text-night-300 transition-colors hover:border-fg/25 hover:text-night-50",
                 focusRing,
               )}
             >
@@ -310,7 +310,7 @@ export default function ClientDetail() {
               <MenuItem>
                 <button
                   onClick={() => setConfirmDelete(true)}
-                  className={clsx(menuItemClass, "text-[#f87171] data-[focus]:text-[#f87171]")}
+                  className={clsx(menuItemClass, "text-danger data-[focus]:text-danger")}
                 >
                   <Trash2 className="h-[15px] w-[15px]" aria-hidden="true" />
                   Delete client
@@ -334,10 +334,10 @@ export default function ClientDetail() {
         <Stat
           label="Owed"
           value={invoicesQuery.isLoading ? "…" : formatMoney(owed, 0)}
-          valueClassName={clsx("text-[22px] sm:text-[28px]", overdue && "text-[#fbb315]")}
+          valueClassName={clsx("text-[22px] sm:text-[28px]", overdue && "text-warning")}
           note={
             overdue ? (
-              <span className="text-[#fbb315]">{plural(overdue, "invoice")} overdue</span>
+              <span className="text-warning">{plural(overdue, "invoice")} overdue</span>
             ) : owed ? (
               "On open invoices"
             ) : (

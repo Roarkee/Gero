@@ -21,7 +21,7 @@ import { DueLabel, describeProject } from "./projectSummary";
 import { Meter, focusRing } from "@/components/app";
 import { boardCollision, columnJump } from "@/components/app/boardDnd";
 
-const dotColors = { good: "#34d399", warning: "#fbb315", accent: "#6199f6", danger: "#f87171", neutral: "#8a8a99" };
+const dotColors = { good: "rgb(var(--good))", warning: "rgb(var(--warning))", accent: "rgb(var(--accent))", danger: "rgb(var(--danger))", neutral: "rgb(var(--night-400))" };
 
 const COLUMNS = STATUS_OPTIONS.map((option) => ({
   ...option,
@@ -56,7 +56,7 @@ function BoardCardBody({ project, info }) {
 }
 
 const cardClass =
-  "block rounded-[14px] border border-white/[0.07] bg-night-800 p-[14px] transition-colors hover:border-white/[0.16]";
+  "block rounded-[14px] border border-fg/[0.07] bg-night-800 p-[14px] transition-colors hover:border-fg/[0.16]";
 
 function BoardCard({ project, suppressClick }) {
   const info = describeProject(project);
@@ -92,7 +92,7 @@ function Column({ column, projects, suppressClick, dragging }) {
       aria-label={`${column.label}, ${projects.length}`}
       className={clsx(
         "flex min-h-[260px] snap-start flex-col rounded-[18px] border p-[8px] transition-colors",
-        isOver ? "border-accent/50 bg-accent/[0.05]" : "border-white/[0.06] bg-white/[0.015]",
+        isOver ? "border-accent/50 bg-accent/[0.05]" : "border-fg/[0.06] bg-fg/[0.015]",
       )}
     >
       <header className="flex items-center gap-[8px] px-[8px] pb-[12px] pt-[6px]">
@@ -109,7 +109,7 @@ function Column({ column, projects, suppressClick, dragging }) {
           <div
             className={clsx(
               "grid min-h-[96px] place-items-center rounded-[12px] border border-dashed px-[12px] text-center text-[12.5px] transition-colors",
-              dragging ? "border-white/[0.14] text-night-300" : "border-white/[0.07] text-night-400",
+              dragging ? "border-fg/[0.14] text-night-300" : "border-fg/[0.07] text-night-400",
             )}
           >
             {dragging ? `Drop here to mark ${column.label.toLowerCase()}` : "Nothing here"}
@@ -216,7 +216,7 @@ export default function ProjectsBoard({ projects }) {
           <div
             className={clsx(
               cardClass,
-              "cursor-grabbing border-white/[0.2] bg-[#14141f] shadow-[0_24px_48px_-12px_rgba(0,0,0,0.8)]",
+              "cursor-grabbing border-fg/[0.2] bg-night-700 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.8)]",
             )}
           >
             <BoardCardBody project={active} info={describeProject(active)} />

@@ -30,7 +30,7 @@ function Pop({ delay = 0, className, children }) {
 }
 
 const glassCard =
-  "rounded-3xl border border-white/15 bg-night-900/80 p-5 shadow-[0_30px_60px_rgba(2,6,23,0.5)] backdrop-blur-xl sm:p-6";
+  "rounded-3xl border border-fg/15 bg-night-900/80 p-5 shadow-[0_30px_60px_rgba(2,6,23,0.5)] backdrop-blur-xl sm:p-6";
 
 const CAPTIONS = {
   signin: "Pick up right where you left off.",
@@ -44,7 +44,7 @@ export default function AuthVisual({ variant = "signin" }) {
       className={clsx("relative flex h-full flex-col overflow-hidden rounded-[32px] p-10", heroPanel)}
     >
       <div aria-hidden="true" className="absolute -left-28 top-[45%] h-96 w-96 rounded-full bg-[#0b1650]/60" />
-      <div aria-hidden="true" className="absolute -right-16 -top-16 h-72 w-72 rounded-full bg-white/15 blur-2xl" />
+      <div aria-hidden="true" className="absolute -right-16 -top-16 h-72 w-72 rounded-full bg-fg/15 blur-2xl" />
 
       <Logo className="relative self-start" />
 
@@ -70,7 +70,7 @@ export default function AuthVisual({ variant = "signin" }) {
             {isSignup ? <SignupPicture /> : <SigninPicture />}
           </div>
 
-          <p className="relative max-w-sm text-balance text-[30px] font-semibold leading-[1.1] tracking-[-0.035em] text-white">
+          <p className="relative max-w-sm text-balance text-[30px] font-semibold leading-[1.1] tracking-[-0.035em] text-night-50">
             {CAPTIONS[variant]}
           </p>
         </motion.div>

@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { Toaster } from "react-hot-toast";
@@ -19,8 +19,9 @@ import ProjectsDashboard from "./features/projects/pages/ProjectsDashboard";
 import ProjectWorkspace from "./features/projects/pages/ProjectWorkspace";
 import DashboardLayout from "./layouts/DashboardLayout";
 import ClientPortalLayout from "./layouts/ClientPortalLayout";
-import AIWorkflow from "./features/ai/pages/AIWorkflow";
-import AIHistory from "./features/ai/pages/AIHistory";
+import ProposalsList from "./features/proposals/pages/ProposalsList";
+import NewProposal from "./features/proposals/pages/NewProposal";
+import ProposalWorkspace from "./features/proposals/pages/ProposalWorkspace";
 import ClientsLayout from "./features/clients/ClientsLayout";
 import ClientsDashboard from "./features/clients/pages/ClientsDashboard";
 import ClientsList from "./features/clients/pages/ClientsList";
@@ -32,16 +33,12 @@ import InvoicesOverview from "./features/invoices/pages/InvoicesOverview";
 import InvoicesList from "./features/invoices/pages/InvoicesList";
 import InvoiceInsights from "./features/invoices/pages/InvoiceInsights";
 import InvoiceDetails from "./features/invoices/pages/InvoiceDetails";
-import ExpensesLayout from "./features/expenses/ExpensesLayout";
-import ExpensesDashboard from "./features/expenses/pages/ExpensesDashboard";
+import ExpensesLayout, { OpenInList } from "./features/expenses/ExpensesLayout";
+import ExpensesOverview from "./features/expenses/pages/ExpensesOverview";
 import ExpensesList from "./features/expenses/pages/ExpensesList";
-import ExpenseDetail from "./features/expenses/pages/ExpenseDetail";
-import ExpenseForm from "./features/expenses/pages/ExpenseForm";
 import CategoriesPage from "./features/expenses/pages/CategoriesPage";
-import CategoryDetail from "./features/expenses/pages/CategoryDetail";
-import BudgetsDashboard from "./features/expenses/pages/BudgetsDashboard";
+import BudgetsPage from "./features/expenses/pages/BudgetsPage";
 import BudgetDetail from "./features/expenses/pages/BudgetDetail";
-import BudgetForm from "./features/expenses/pages/BudgetForm";
 import SettingsLayout from "./features/settings/SettingsLayout";
 import PaymentSettings from "./features/payments/pages/PaymentSettings";
 import NotificationsPage from "./features/notifications/pages/NotificationsPage";
@@ -64,6 +61,12 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+// An old /dashboard/ai-workflow/:id link opens the same proposal.
+function OldProposalLink() {
+  const { id } = useParams();
+  return <Navigate to={`/proposals/${id}`} replace />;
+}
 
 function App() {
   const { checkAuth } = useAuthStore();
@@ -103,10 +106,14 @@ function App() {
             }
           >
             <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/dashboard/ai-history" element={<AIHistory />} />
-            <Route path="/dashboard/ai-workflow" element={<Navigate to="/dashboard/ai-history" replace />} />
-            <Route path="/dashboard/ai-workflow/new" element={<AIWorkflow />} />
-            <Route path="/dashboard/ai-workflow/:id" element={<AIWorkflow />} />
+            <Route path="/proposals" element={<ProposalsList />} />
+            <Route path="/proposals/new" element={<NewProposal />} />
+            <Route path="/proposals/:id" element={<ProposalWorkspace />} />
+            {/* "AI Workflow" became Proposals; old links still land in the right place. */}
+            <Route path="/dashboard/ai-history" element={<Navigate to="/proposals" replace />} />
+            <Route path="/dashboard/ai-workflow" element={<Navigate to="/proposals" replace />} />
+            <Route path="/dashboard/ai-workflow/new" element={<Navigate to="/proposals/new" replace />} />
+            <Route path="/dashboard/ai-workflow/:id" element={<OldProposalLink />} />
             <Route path="/projects" element={<ProjectsDashboard />} />
             <Route path="/projects/:projectId" element={<ProjectWorkspace />} />
             <Route path="/clients" element={<ClientsLayout />}>
@@ -128,16 +135,16 @@ function App() {
               <Route path=":id" element={<InvoiceDetails />} />
             </Route>
             <Route path="/expenses" element={<ExpensesLayout />}>
-              <Route index element={<ExpensesDashboard />} />
+              <Route index element={<ExpensesOverview />} />
               <Route path="list" element={<ExpensesList />} />
-              <Route path="new" element={<ExpenseForm />} />
+              <Route path="new" element={<Navigate to="/expenses/list?log=1" replace />} />
               <Route path="categories" element={<CategoriesPage />} />
-              <Route path="categories/:id" element={<CategoryDetail />} />
-              <Route path="budgets" element={<BudgetsDashboard />} />
-              <Route path="budgets/new" element={<BudgetForm />} />
+              <Route path="categories/:id" element={<OpenInList param="category" />} />
+              <Route path="budgets" element={<BudgetsPage />} />
+              <Route path="budgets/new" element={<Navigate to="/expenses/budgets?new=1" replace />} />
               <Route path="budgets/:id" element={<BudgetDetail />} />
-              <Route path=":expenseId" element={<ExpenseDetail />} />
-              <Route path=":expenseId/edit" element={<ExpenseForm />} />
+              <Route path=":expenseId" element={<OpenInList param="expense" />} />
+              <Route path=":expenseId/edit" element={<OpenInList param="expense" />} />
             </Route>
             <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/settings" element={<SettingsLayout />}>

@@ -61,7 +61,7 @@ export default function ProjectMessagesTab({ project }) {
       <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex min-h-full w-full max-w-[820px] flex-col px-[16px] pb-[16px] pt-[24px] sm:px-[24px]">
           {client && !client.has_portal_access && (
-            <p className="mb-[20px] flex items-start gap-[10px] rounded-[14px] border border-white/[0.07] bg-white/[0.02] px-[14px] py-[12px] text-[13.5px] leading-[20px] text-night-300">
+            <p className="mb-[20px] flex items-start gap-[10px] rounded-[14px] border border-fg/[0.07] bg-fg/[0.02] px-[14px] py-[12px] text-[13.5px] leading-[20px] text-night-300">
               <Info className="mt-[2px] h-[15px] w-[15px] shrink-0 text-night-400" aria-hidden="true" />
               <span>
                 {clientName} hasn't joined their client portal yet, so they can't read these.{" "}
@@ -98,7 +98,7 @@ export default function ProjectMessagesTab({ project }) {
                       <div
                         className={clsx(
                           "max-w-[85%] whitespace-pre-wrap break-words rounded-[18px] px-[14px] py-[9px] text-[14px] leading-[21px] sm:max-w-[70%]",
-                          mine ? "rounded-br-[6px] bg-accent/[0.18] text-night-50" : "rounded-bl-[6px] bg-white/[0.06] text-night-50",
+                          mine ? "rounded-br-[6px] bg-accent/[0.18] text-night-50" : "rounded-bl-[6px] bg-fg/[0.06] text-night-50",
                         )}
                       >
                         {msg.body}
@@ -115,7 +115,7 @@ export default function ProjectMessagesTab({ project }) {
         </div>
       </div>
 
-      <div className="shrink-0 border-t border-white/[0.06] bg-night-900">
+      <div className="shrink-0 border-t border-fg/[0.06] bg-canvas">
         <form onSubmit={submit} className="mx-auto flex w-full max-w-[820px] items-end gap-[8px] px-[16px] py-[14px] sm:px-[24px]">
           <textarea
             aria-label={`Message ${clientName}`}

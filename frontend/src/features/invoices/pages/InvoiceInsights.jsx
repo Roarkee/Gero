@@ -9,7 +9,7 @@ import { balanceOf, daysToDue, isOpen, toDay } from "../invoiceLook";
 import MoneyInChart from "../components/MoneyInChart";
 import { Button, EmptyState, Page, PageHeader, Panel, STATUS, Stat, focusRing, formatMoney, plural, toNumber } from "@/components/app";
 
-const ACCENT = "#6199f6";
+const ACCENT = "rgb(var(--accent))";
 
 // A labelled horizontal bar; the number beside it carries the value.
 function BarRow({ label, sub, value, max, color = ACCENT, right, to }) {
@@ -30,7 +30,7 @@ function BarRow({ label, sub, value, max, color = ACCENT, right, to }) {
         </span>
         <span className="shrink-0 tabular-nums text-night-300">{right}</span>
       </div>
-      <div className="mt-[7px] h-[6px] overflow-hidden rounded-full bg-white/[0.06]">
+      <div className="mt-[7px] h-[6px] overflow-hidden rounded-full bg-fg/[0.06]">
         {value > 0 && <div className="h-full rounded-full" style={{ width: `${pct}%`, background: color }} />}
       </div>
     </li>
@@ -96,9 +96,11 @@ export default function InvoiceInsights() {
       row.amount += toNumber(p.amount);
     });
     const sources = Object.values(share).sort((a, b) => b.amount - a.amount);
-    const top = sources.slice(0, 5);
-    const rest = sources.slice(5).reduce((s, c) => s + c.amount, 0);
-    if (rest > 0) top.push({ id: null, name: `${sources.length - 5} others`, amount: rest, other: true });
+    // Six clients or fewer are all shown; past that, the smallest fold into one row.
+    const top = sources.length <= 6 ? sources : sources.slice(0, 5);
+    if (sources.length > 6) {
+      top.push({ id: null, name: `${sources.length - 5} other clients`, amount: sources.slice(5).reduce((s, c) => s + c.amount, 0), other: true });
+    }
 
     return {
       received,
@@ -143,7 +145,7 @@ export default function InvoiceInsights() {
       {loading ? (
         <div className="mt-[28px] grid grid-cols-2 gap-[12px] xl:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-[124px] rounded-[20px] bg-white/[0.04] motion-safe:animate-pulse" />
+            <div key={i} className="h-[124px] rounded-[20px] bg-fg/[0.04] motion-safe:animate-pulse" />
           ))}
         </div>
       ) : (
@@ -244,7 +246,7 @@ export default function InvoiceInsights() {
                       to={c.id ? `/clients/${c.id}` : undefined}
                       value={c.amount}
                       max={maxSource}
-                      color={c.other ? "#8a8a99" : ACCENT}
+                      color={c.other ? "rgb(var(--night-400))" : ACCENT}
                       right={`${formatMoney(c.amount, 0)} · ${Math.round((c.amount / view.received) * 100)}%`}
                     />
                   ))}
@@ -252,12 +254,12 @@ export default function InvoiceInsights() {
                 <div
                   className={clsx(
                     "self-start rounded-[16px] border p-[16px] text-[13.5px] leading-[20px]",
-                    view.topShare > 0.4 ? "border-[#fbb315]/25 bg-[#fbb315]/[0.06]" : "border-white/[0.06] bg-night-900/50",
+                    view.topShare > 0.4 ? "border-warning/25 bg-warning/[0.06]" : "border-fg/[0.06] bg-night-900/50",
                   )}
                 >
                   {view.topShare > 0.4 ? (
                     <>
-                      <p className="flex items-center gap-[8px] font-medium text-[#fcd34d]">
+                      <p className="flex items-center gap-[8px] font-medium text-warning-soft">
                         <TriangleAlert className="h-[15px] w-[15px]" aria-hidden="true" />
                         {Math.round(view.topShare * 100)}% from one client
                       </p>

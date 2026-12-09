@@ -1,35 +1,32 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { Pencil, Plus, Receipt, TriangleAlert, Wallet } from "lucide-react";
 import { clsx } from "clsx";
 import toast from "react-hot-toast";
 
 import { useProjects } from "../hooks/useProjects";
 import { useProjectIntelligence } from "../hooks/useProjectIntelligence";
-import { useCreateExpense, useDeleteExpense, useExpenseCategories, useExpenses } from "../../../api/queries/useExpenses";
+import { useDeleteExpense, useExpenses } from "../../expenses/hooks/useExpenses";
+import ExpenseModal from "../../expenses/components/ExpenseModal";
 import TabBody from "./TabBody";
 import {
   Button,
   EmptyState,
   Eyebrow,
-  Field,
   Modal,
   Panel,
   STATUS,
-  Select,
   Spinner,
   focusRing,
   formatMinutes,
   formatMoney,
   MoneyInput,
-  inputClass,
   plural,
   toNumber,
 } from "@/components/app";
 
 // Series colours, the same pair the dashboard uses for earned and spent.
-const TIME_COLOR = "#6199f6";
+const TIME_COLOR = "rgb(var(--accent))";
 const EXPENSE_COLOR = "#e76624";
 
 function BudgetEditor({ project, onDone }) {
@@ -141,7 +138,7 @@ function BudgetCard({ project, budget, profitability, expenseCount }) {
         <div
           role="img"
           aria-label={`Spent ${formatMoney(spent, 0)} of ${formatMoney(limit, 0)}: ${formatMoney(labour, 0)} of your time and ${formatMoney(spentOnExpenses, 0)} in expenses.`}
-          className="flex h-[12px] gap-[2px] overflow-hidden rounded-full bg-white/[0.06]"
+          className="flex h-[12px] gap-[2px] overflow-hidden rounded-full bg-fg/[0.06]"
         >
           {segments.map((s) => (
             <div key={s.key} className="h-full first:rounded-l-full last:rounded-r-[4px]" style={{ width: `${(s.value / scale) * 100}%`, background: s.color }} />
@@ -177,7 +174,7 @@ function BudgetCard({ project, budget, profitability, expenseCount }) {
         </div>
         <div>
           <dt className="flex items-center gap-[8px] text-[13px] text-night-300">
-            <span aria-hidden="true" className="h-[8px] w-[8px] rounded-[2px] bg-white/[0.12]" />
+            <span aria-hidden="true" className="h-[8px] w-[8px] rounded-[2px] bg-fg/[0.12]" />
             {over ? "Over budget" : "Left"}
           </dt>
           <dd className="mt-[6px] text-[18px] font-semibold tabular-nums text-night-50">{formatMoney(Math.abs(left), 0)}</dd>
@@ -214,7 +211,7 @@ function NoBudget({ project }) {
     <Panel>
       <div className="flex flex-col gap-[16px] sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-[14px]">
-          <span className="grid h-[40px] w-[40px] shrink-0 place-items-center rounded-full bg-white/[0.05]">
+          <span className="grid h-[40px] w-[40px] shrink-0 place-items-center rounded-full bg-fg/[0.05]">
             <Wallet className="h-[18px] w-[18px] text-night-300" aria-hidden="true" />
           </span>
           <div>
@@ -237,100 +234,7 @@ function NoBudget({ project }) {
   );
 }
 
-function AddExpenseModal({ open, onClose, project, categories }) {
-  const createExpense = useCreateExpense();
-  const blank = { title: "", amount: "", date: format(new Date(), "yyyy-MM-dd"), category: "" };
-  const [form, setForm] = useState(blank);
-  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
-  const valid = form.title.trim() && toNumber(form.amount) > 0 && form.date && form.category;
-
-  const submit = async (e) => {
-    e.preventDefault();
-    if (!valid) return;
-    try {
-      await createExpense.mutateAsync({
-        title: form.title.trim(),
-        amount: toNumber(form.amount).toFixed(2),
-        date: form.date,
-        category: Number(form.category),
-        project: project.id,
-      });
-      toast.success("Expense added");
-      setForm(blank);
-      onClose();
-    } catch {
-      toast.error("Couldn't add the expense");
-    }
-  };
-
-  return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      icon={Receipt}
-      title="Add an expense"
-      description={`Something you paid for on ${project.name}.`}
-      footer={
-        <>
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button variant="primary" type="submit" form="add-expense-form" disabled={!valid || createExpense.isPending}>
-            {createExpense.isPending && <Spinner />}
-            Add expense
-          </Button>
-        </>
-      }
-    >
-      <form id="add-expense-form" onSubmit={submit} className="space-y-[16px]">
-        <Field label="What it was" htmlFor="expense-title">
-          <input
-            id="expense-title"
-            autoFocus
-            value={form.title}
-            onChange={set("title")}
-            placeholder="e.g. Stock photos"
-            className={inputClass}
-          />
-        </Field>
-        <div className="grid grid-cols-2 gap-[10px]">
-          <Field label="Amount" htmlFor="expense-amount">
-            <MoneyInput id="expense-amount" value={form.amount} onChange={set("amount")} />
-          </Field>
-          <Field label="Date" htmlFor="expense-date">
-            <input id="expense-date" type="date" value={form.date} onChange={set("date")} className={inputClass} />
-          </Field>
-        </div>
-        <Field
-          label="Category"
-          htmlFor="expense-category"
-          hint={
-            categories.length === 0 ? (
-              <>
-                You have no categories yet.{" "}
-                <Link to="/expenses" className="text-accent hover:underline">
-                  Add one in Expenses
-                </Link>
-                .
-              </>
-            ) : null
-          }
-        >
-          <Select id="expense-category" value={form.category} onChange={set("category")} disabled={!categories.length}>
-            <option value="">Choose a category</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      </form>
-    </Modal>
-  );
-}
-
-function ExpenseRow({ expense, categoryName }) {
+function ExpenseRow({ expense, onOpen }) {
   const deleteExpense = useDeleteExpense();
   const [confirming, setConfirming] = useState(false);
 
@@ -344,12 +248,12 @@ function ExpenseRow({ expense, categoryName }) {
 
   return (
     <li className="group flex items-center gap-[12px] px-[20px] py-[12px] sm:px-[24px]">
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[14px] font-medium text-night-50">{expense.title}</p>
-        <p className="mt-[2px] text-[12.5px] text-night-400">
-          {[categoryName, format(new Date(expense.date), "d MMM yyyy")].filter(Boolean).join(" · ")}
-        </p>
-      </div>
+      <button type="button" onClick={() => onOpen(expense)} className={clsx("min-w-0 flex-1 rounded-[6px] text-left", focusRing)}>
+        <span className="block truncate text-[14px] font-medium text-night-50 hover:underline">{expense.title}</span>
+        <span className="mt-[2px] block text-[12.5px] text-night-400">
+          {[expense.category_name, format(parseISO(expense.date), "d MMM yyyy")].filter(Boolean).join(" · ")}
+        </span>
+      </button>
       <span className="shrink-0 text-[14px] font-medium tabular-nums text-night-50">{formatMoney(expense.amount)}</span>
       <button
         type="button"
@@ -357,7 +261,7 @@ function ExpenseRow({ expense, categoryName }) {
         onBlur={() => setConfirming(false)}
         className={clsx(
           "h-[28px] shrink-0 rounded-[8px] px-[8px] text-[12.5px] transition-[opacity,color,background-color] focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100",
-          confirming ? "bg-[#f87171]/10 text-[#fca5a5] opacity-100" : "text-night-400 opacity-0 hover:text-[#fca5a5]",
+          confirming ? "bg-danger/10 text-danger-soft opacity-100" : "text-night-400 opacity-0 hover:text-danger-soft",
           focusRing,
         )}
       >
@@ -370,28 +274,27 @@ function ExpenseRow({ expense, categoryName }) {
 
 export default function ProjectBudgetTab({ project }) {
   const { budgetQuery, profitabilityQuery } = useProjectIntelligence(project.id);
-  const { data: expenses = [], isLoading: expensesLoading } = useExpenses(project.id);
-  const { data: categories = [] } = useExpenseCategories();
+  const { data: expenses = [], isLoading: expensesLoading } = useExpenses({ project: project.id });
   const [adding, setAdding] = useState(false);
+  const [opened, setOpened] = useState(null);
 
   const hasBudget = project.budget !== null && project.budget !== undefined && toNumber(project.budget) > 0;
-  const categoryName = (id) => categories.find((c) => c.id === id)?.name;
 
   const byCategory = useMemo(() => {
     const map = new Map();
     expenses.forEach((e) => {
-      const name = categories.find((c) => c.id === e.category)?.name || "Other";
+      const name = e.category_name || "Other";
       map.set(name, (map.get(name) || 0) + toNumber(e.amount));
     });
     return [...map.entries()].sort((a, b) => b[1] - a[1]);
-  }, [expenses, categories]);
+  }, [expenses]);
   const largest = byCategory[0]?.[1] || 1;
 
   return (
     <TabBody className="space-y-[16px]">
       {hasBudget ? (
         budgetQuery.isLoading || profitabilityQuery.isLoading ? (
-          <div className="h-[262px] rounded-[20px] bg-white/[0.04] motion-safe:animate-pulse" />
+          <div className="h-[262px] rounded-[20px] bg-fg/[0.04] motion-safe:animate-pulse" />
         ) : (
           <BudgetCard
             project={project}
@@ -405,7 +308,7 @@ export default function ProjectBudgetTab({ project }) {
       )}
 
       <div className="grid gap-[16px] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:items-start">
-        <section className="min-w-0 overflow-hidden rounded-[20px] border border-white/[0.06] bg-night-800">
+        <section className="min-w-0 overflow-hidden rounded-[20px] border border-fg/[0.06] bg-night-800">
           <header className="flex items-center justify-between gap-[12px] px-[20px] py-[16px] sm:px-[24px]">
             <div>
               <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-night-50">Expenses</h2>
@@ -423,7 +326,7 @@ export default function ProjectBudgetTab({ project }) {
           {expensesLoading ? (
             <div className="space-y-[8px] px-[24px] pb-[24px]">
               {[0, 1, 2].map((i) => (
-                <div key={i} className="h-[44px] rounded-[10px] bg-white/[0.04] motion-safe:animate-pulse" />
+                <div key={i} className="h-[44px] rounded-[10px] bg-fg/[0.04] motion-safe:animate-pulse" />
               ))}
             </div>
           ) : expenses.length === 0 ? (
@@ -431,9 +334,9 @@ export default function ProjectBudgetTab({ project }) {
               Software, travel, printing: anything you pay for to get the work done.
             </EmptyState>
           ) : (
-            <ul className="divide-y divide-white/[0.05] border-t border-white/[0.05]">
+            <ul className="divide-y divide-fg/[0.05] border-t border-fg/[0.05]">
               {expenses.map((expense) => (
-                <ExpenseRow key={expense.id} expense={expense} categoryName={categoryName(expense.category)} />
+                <ExpenseRow key={expense.id} expense={expense} onOpen={setOpened} />
               ))}
             </ul>
           )}
@@ -448,7 +351,7 @@ export default function ProjectBudgetTab({ project }) {
                     <span className="min-w-0 truncate text-night-300">{name}</span>
                     <span className="shrink-0 tabular-nums text-night-50">{formatMoney(amount, 0)}</span>
                   </div>
-                  <div className="mt-[6px] h-[6px] overflow-hidden rounded-full bg-white/[0.05]">
+                  <div className="mt-[6px] h-[6px] overflow-hidden rounded-full bg-fg/[0.05]">
                     <div className="h-full rounded-full" style={{ width: `${(amount / largest) * 100}%`, background: EXPENSE_COLOR }} />
                   </div>
                 </li>
@@ -458,7 +361,8 @@ export default function ProjectBudgetTab({ project }) {
         )}
       </div>
 
-      <AddExpenseModal open={adding} onClose={() => setAdding(false)} project={project} categories={categories} />
+      {adding && <ExpenseModal open defaults={{ projectId: project.id }} onClose={() => setAdding(false)} />}
+      {opened && <ExpenseModal open expense={opened} onClose={() => setOpened(null)} />}
     </TabBody>
   );
 }

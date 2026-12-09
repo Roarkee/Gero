@@ -19,7 +19,7 @@ export function FollowUpCard({ client, onSet }) {
           <span
             className={clsx(
               "grid h-[40px] w-[40px] shrink-0 place-items-center rounded-[12px]",
-              due.late ? "bg-[#fbb315]/[0.12] text-[#fbb315]" : "bg-white/[0.05] text-night-300",
+              due.late ? "bg-warning/[0.12] text-warning" : "bg-fg/[0.05] text-night-300",
             )}
           >
             {due.late ? <TriangleAlert className="h-[18px] w-[18px]" aria-hidden="true" /> : <CalendarClock className="h-[18px] w-[18px]" aria-hidden="true" />}
@@ -35,7 +35,7 @@ export function FollowUpCard({ client, onSet }) {
       <Button size="sm" variant="secondary" onClick={onSet} className="mt-[14px] self-start">
         {due ? "Change" : "Set a follow-up"}
       </Button>
-      <dl className="mt-[18px] flex items-baseline justify-between gap-[12px] border-t border-white/[0.05] pt-[14px] text-[13px]">
+      <dl className="mt-[18px] flex items-baseline justify-between gap-[12px] border-t border-fg/[0.05] pt-[14px] text-[13px]">
         <dt className="text-night-400">Last contact</dt>
         <dd className="text-right text-night-50">
           {sinceText(client.last_contacted_at)}
@@ -52,8 +52,8 @@ export function FollowUpCard({ client, onSet }) {
 
 function Rule({ state, children, points }) {
   const look = {
-    ok: { icon: Check, box: "bg-[#34d399]/15 text-[#34d399]" },
-    lost: { icon: Minus, box: "bg-[#fbb315]/15 text-[#fbb315]" },
+    ok: { icon: Check, box: "bg-good/15 text-good" },
+    lost: { icon: Minus, box: "bg-warning/15 text-warning" },
     bonus: { icon: Plus, box: "bg-accent/15 text-accent" },
   }[state];
   const Icon = look.icon;

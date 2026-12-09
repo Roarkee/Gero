@@ -48,24 +48,24 @@ const SORTS = {
 
 function InvoiceTable({ invoices }) {
   return (
-    <div className="overflow-hidden rounded-[20px] border border-white/[0.06] bg-night-800">
-      <table className="w-full text-left">
+    <div className="overflow-hidden rounded-[20px] border border-fg/[0.06] bg-night-800">
+      <table className="w-full table-fixed text-left">
         <thead>
-          <tr className="border-b border-white/[0.06] text-[12px] text-night-400">
+          <tr className="border-b border-fg/[0.06] text-[12px] text-night-400">
             <th scope="col" className="px-[16px] py-[12px] font-medium sm:px-[20px]">Invoice</th>
-            <th scope="col" className="hidden px-[12px] py-[12px] font-medium sm:table-cell">Status</th>
-            <th scope="col" className="hidden px-[12px] py-[12px] font-medium lg:table-cell">Issued</th>
-            <th scope="col" className="hidden px-[12px] py-[12px] font-medium md:table-cell">Due</th>
-            <th scope="col" className="px-[16px] py-[12px] text-right font-medium sm:px-[20px]">Amount</th>
+            <th scope="col" className="hidden w-[128px] px-[12px] py-[12px] font-medium sm:table-cell">Status</th>
+            <th scope="col" className="hidden w-[96px] px-[12px] py-[12px] font-medium lg:table-cell">Issued</th>
+            <th scope="col" className="hidden w-[132px] px-[12px] py-[12px] font-medium md:table-cell">Due</th>
+            <th scope="col" className="w-[112px] px-[16px] py-[12px] text-right font-medium sm:w-[150px] sm:px-[20px]">Amount</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-white/[0.05]">
+        <tbody className="divide-y divide-fg/[0.05]">
           {invoices.map((invoice) => {
             const late = isLate(invoice);
             const owed = balanceOf(invoice);
             const partly = invoice.status === "partly_paid";
             return (
-              <tr key={invoice.id} className="group transition-colors hover:bg-white/[0.025]">
+              <tr key={invoice.id} className="group transition-colors hover:bg-fg/[0.025]">
                 <td className="px-[16px] py-[12px] sm:px-[20px]">
                   <Link
                     to={`/invoices/${invoice.id}`}
@@ -86,7 +86,7 @@ function InvoiceTable({ invoices }) {
                   {/* Phones hide the other columns, so status and timing ride here. */}
                   <span className="mt-[6px] flex items-center gap-[8px] sm:hidden">
                     <InvoiceStatusPill invoice={invoice} status={late && invoice.status === "sent" ? "overdue" : undefined} />
-                    <span className={clsx("truncate text-[12px]", late ? "text-[#fcd34d]" : "text-night-400")}>{whenText(invoice)}</span>
+                    <span className={clsx("truncate text-[12px]", late ? "text-warning-soft" : "text-night-400")}>{whenText(invoice)}</span>
                   </span>
                 </td>
                 <td className="hidden px-[12px] py-[12px] sm:table-cell">
@@ -94,7 +94,7 @@ function InvoiceTable({ invoices }) {
                 </td>
                 <td className="hidden px-[12px] py-[12px] text-[13px] text-night-300 lg:table-cell">{dayText(invoice.issue_date)}</td>
                 <td className="hidden px-[12px] py-[12px] text-[13px] md:table-cell">
-                  <span className={late ? "text-[#fcd34d]" : "text-night-300"}>
+                  <span className={late ? "text-warning-soft" : "text-night-300"}>
                     {isOpen(invoice) ? whenText(invoice) : invoice.status === "paid" ? whenText(invoice) : dayText(invoice.due_date)}
                   </span>
                 </td>
@@ -190,9 +190,9 @@ export default function InvoicesList() {
         <div
           role="group"
           aria-label="Show invoices"
-          className="relative order-3 -mx-[2px] flex min-w-0 basis-full gap-[4px] overflow-x-auto px-[2px] [scrollbar-width:none] lg:order-2 lg:flex-1 lg:basis-auto"
+          className="relative order-3 -mx-[2px] flex min-w-0 basis-full gap-[4px] overflow-x-auto px-[2px] [scrollbar-width:none]"
         >
-          {FILTERS.map((f) => {
+          {FILTERS.filter((f) => f.id !== "cancelled" || counts.cancelled > 0 || filter === "cancelled").map((f) => {
             const selected = filter === f.id;
             return (
               <button
@@ -202,12 +202,12 @@ export default function InvoicesList() {
                 onClick={() => setFilter(f.id)}
                 className={clsx(
                   "inline-flex h-[36px] shrink-0 items-center gap-[7px] rounded-full px-[14px] text-[13.5px] font-medium transition-colors",
-                  selected ? "bg-white/[0.09] text-night-50" : "text-night-300 hover:bg-white/[0.04] hover:text-night-50",
+                  selected ? "bg-fg/[0.09] text-night-50" : "text-night-300 hover:bg-fg/[0.04] hover:text-night-50",
                   focusRing,
                 )}
               >
                 {f.id === "overdue" && counts.overdue > 0 && (
-                  <span aria-hidden="true" className="h-[6px] w-[6px] rounded-full bg-[#fbb315]" />
+                  <span aria-hidden="true" className="h-[6px] w-[6px] rounded-full bg-warning" />
                 )}
                 {f.label}
                 <span className={clsx("text-[12px] tabular-nums", selected ? "text-night-300" : "text-night-400")}>{counts[f.id]}</span>
@@ -216,7 +216,7 @@ export default function InvoicesList() {
           })}
         </div>
 
-        <div className="order-2 flex gap-[8px] lg:order-3">
+        <div className="order-2 flex gap-[8px] sm:ml-auto">
           {clients.length > 1 && (
             <Select aria-label="Client" value={client} onChange={(e) => setClient(e.target.value)} className="hidden w-[170px] sm:block">
               <option value="">All clients</option>
@@ -239,7 +239,7 @@ export default function InvoicesList() {
 
       <div className="mt-[20px]">
         {isError ? (
-          <div className="rounded-[20px] border border-dashed border-white/[0.1]">
+          <div className="rounded-[20px] border border-dashed border-fg/[0.1]">
             <EmptyState
               icon={TriangleAlert}
               title="Couldn't load your invoices"
@@ -253,17 +253,17 @@ export default function InvoicesList() {
         ) : isLoading ? (
           <div className="space-y-[8px]">
             {[0, 1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-[64px] rounded-[14px] bg-white/[0.04] motion-safe:animate-pulse" />
+              <div key={i} className="h-[64px] rounded-[14px] bg-fg/[0.04] motion-safe:animate-pulse" />
             ))}
           </div>
         ) : invoices.length === 0 ? (
-          <div className="rounded-[20px] border border-dashed border-white/[0.1]">
+          <div className="rounded-[20px] border border-dashed border-fg/[0.1]">
             <EmptyState icon={ReceiptText} title="No invoices yet" action={newInvoice}>
               Start a draft, check how it looks, then send it.
             </EmptyState>
           </div>
         ) : visible.length === 0 ? (
-          <div className="rounded-[20px] border border-dashed border-white/[0.1]">
+          <div className="rounded-[20px] border border-dashed border-fg/[0.1]">
             <EmptyState icon={Search} title="Nothing matches">
               {filter === "overdue" ? "Nothing is overdue. Nice." : "Try another search, or show all invoices."}
             </EmptyState>

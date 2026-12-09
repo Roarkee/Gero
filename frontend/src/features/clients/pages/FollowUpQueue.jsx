@@ -28,7 +28,7 @@ function Row({ client, kind, dialogs, onHandled }) {
     detail = (
       <>
         <span className="flex min-w-0 items-start gap-[6px] text-night-300">
-          <TriangleAlert className="mt-[3px] h-[12px] w-[12px] shrink-0 text-[#fbb315]" aria-hidden="true" />
+          <TriangleAlert className="mt-[3px] h-[12px] w-[12px] shrink-0 text-warning" aria-hidden="true" />
           <span>
             {client.attention_reasons
               .map((r) => (r === "Follow-up overdue" && due ? `Follow-up ${due.label}` : r))
@@ -88,7 +88,7 @@ function Row({ client, kind, dialogs, onHandled }) {
         <Menu as="div" className="relative">
           <MenuButton
             className={clsx(
-              "grid h-[30px] w-[30px] place-items-center rounded-[10px] text-night-400 transition-colors hover:bg-white/[0.05] hover:text-night-50",
+              "grid h-[30px] w-[30px] place-items-center rounded-[10px] text-night-400 transition-colors hover:bg-fg/[0.05] hover:text-night-50",
               focusRing,
             )}
           >
@@ -122,15 +122,15 @@ function Row({ client, kind, dialogs, onHandled }) {
 
 function Section({ title, note, children, tone }) {
   return (
-    <section className="overflow-hidden rounded-[20px] border border-white/[0.06] bg-night-800">
-      <header className="flex flex-wrap items-baseline justify-between gap-[8px] border-b border-white/[0.05] px-[16px] py-[14px] sm:px-[20px]">
+    <section className="overflow-hidden rounded-[20px] border border-fg/[0.06] bg-night-800">
+      <header className="flex flex-wrap items-baseline justify-between gap-[8px] border-b border-fg/[0.05] px-[16px] py-[14px] sm:px-[20px]">
         <h2 className="flex items-center gap-[8px] text-[15px] font-semibold tracking-[-0.01em] text-night-50">
           {tone && <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full" style={{ background: tone }} />}
           {title}
         </h2>
         {note && <p className="text-[12.5px] text-night-400">{note}</p>}
       </header>
-      <ul className="divide-y divide-white/[0.05]">{children}</ul>
+      <ul className="divide-y divide-fg/[0.05]">{children}</ul>
     </section>
   );
 }
@@ -189,11 +189,11 @@ export default function FollowUpQueue() {
 
       <div className="mt-[28px] max-w-[960px] space-y-[16px]">
         {isLoading ? (
-          [0, 1, 2].map((i) => <div key={i} className="h-[140px] rounded-[20px] bg-white/[0.04] motion-safe:animate-pulse" />)
+          [0, 1, 2].map((i) => <div key={i} className="h-[140px] rounded-[20px] bg-fg/[0.04] motion-safe:animate-pulse" />)
         ) : (
           <>
             {allClear && (
-              <div className="rounded-[20px] border border-dashed border-white/[0.1]">
+              <div className="rounded-[20px] border border-dashed border-fg/[0.1]">
                 <EmptyState icon={CircleCheck} title="You're all caught up">
                   No follow-ups due and nobody waiting on you. Set a follow-up after a call and it shows up here.
                 </EmptyState>
@@ -201,7 +201,7 @@ export default function FollowUpQueue() {
             )}
 
             {groups.attention.length > 0 && (
-              <Section title="Needs you" tone="#fbb315" note="Late follow-ups, unanswered proposals and quiet clients">
+              <Section title="Needs you" tone="rgb(var(--warning))" note="Late follow-ups, unanswered proposals and quiet clients">
                 {groups.attention.map((c) => (
                   <Row key={c.id} client={c} kind="attention" dialogs={dialogs} onHandled={handled} />
                 ))}
@@ -209,7 +209,7 @@ export default function FollowUpQueue() {
             )}
 
             {groups.today.length > 0 && (
-              <Section title="Today" tone="#6199f6">
+              <Section title="Today" tone="rgb(var(--accent))">
                 {groups.today.map((c) => (
                   <Row key={c.id} client={c} kind="scheduled" dialogs={dialogs} />
                 ))}

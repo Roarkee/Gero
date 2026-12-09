@@ -5,6 +5,70 @@
 @tailwind utilities;
 
 @layer base {
+  /* Theme colours, as "r g b" so Tailwind can add opacity (bg-night-800/50).
+     Dark is the default for every page. The signed-in app adds html.theme-light
+     when the person picks light, or their device is set to light. Anything with
+     .theme-dark (a tooltip, the blue earnings card) stays dark either way. */
+  :root,
+  .theme-dark {
+    --night-50: 252 252 252;
+    --night-300: 163 163 179;
+    --night-400: 138 138 153;
+    --night-500: 79 79 128;
+    --night-600: 42 42 50;
+    --night-700: 24 24 38;
+    --night-800: 15 15 26;
+    --night-900: 10 10 19;
+    --night-950: 4 4 7;
+    --canvas: 12 12 23;
+    --fg: 255 255 255;
+    /* Hairlines and tints need a little more weight on white to read. */
+    --fg-boost: 1;
+    --accent: 97 153 246;
+    --accent-soft: 157 189 250;
+    --good: 52 211 153;
+    --good-soft: 110 231 183;
+    --warning: 251 179 21;
+    --warning-soft: 252 211 77;
+    --danger: 248 113 113;
+    --danger-soft: 252 165 165;
+    --backdrop: 4 4 7 / 0.72;
+    --scheme: dark;
+  }
+
+  html.theme-light {
+    --night-50: 17 17 26;
+    --night-300: 75 75 90;
+    --night-400: 100 100 115;
+    --night-500: 176 176 205;
+    --night-600: 226 226 234;
+    --night-700: 255 255 255;
+    --night-800: 255 255 255;
+    --night-900: 243 243 247;
+    --night-950: 232 232 239;
+    --canvas: 247 247 250;
+    --fg: 22 22 48;
+    --fg-boost: 1.6;
+    --accent: 47 102 214;
+    --accent-soft: 34 82 184;
+    --good: 5 150 105;
+    --good-soft: 4 120 87;
+    --warning: 202 138 4;
+    --warning-soft: 161 98 7;
+    --danger: 220 38 38;
+    --danger-soft: 185 28 28;
+    --backdrop: 22 22 48 / 0.3;
+    --scheme: light;
+  }
+
+  /* Deep black shadows look muddy on light surfaces: keep their shape, soften
+     the colour. Covers arbitrary shadows (shadow-[…]) and shadow-black/x. */
+  html.theme-light [class*="shadow-["],
+  html.theme-light [class*="shadow-black"] {
+    --tw-shadow-color: rgb(22 22 48 / 0.1);
+    --tw-shadow: var(--tw-shadow-colored);
+  }
+
   html {
     font-size: 13px; /* Scales down entire UI by ~18.75% to address excessively large fonts */
   }
@@ -17,8 +81,8 @@
 
   /* Keep browser autofill from painting the dark brand inputs yellow/blue. */
   html.brand-scale input:-webkit-autofill {
-    -webkit-text-fill-color: #fcfcfc;
-    caret-color: #fcfcfc;
+    -webkit-text-fill-color: rgb(var(--night-50));
+    caret-color: rgb(var(--night-50));
     transition: background-color 600000s 0s;
   }
   

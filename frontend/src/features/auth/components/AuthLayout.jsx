@@ -7,6 +7,7 @@ import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
 import { Logo, easeOut, focusRing, useBrandPage } from "../../../components/brand";
 import AuthVisual from "./AuthVisual";
+import { useApplyTheme } from "../../../store/themeStore";
 
 const PAGES = {
   "/login": { variant: "signin", prompt: "New to Gero?", label: "Create an account", to: "/register" },
@@ -24,6 +25,7 @@ export function AuthHeading({ title, subtitle }) {
 
 export default function AuthLayout() {
   useBrandPage();
+  useApplyTheme({ light: "#f3f3f7", dark: "#0a0a13" });
   const { pathname } = useLocation();
   // Keep the outgoing page's element so it can animate out after the URL changes.
   const outlet = useOutlet();
@@ -31,7 +33,7 @@ export default function AuthLayout() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-night-900 font-brand text-night-50 antialiased selection:bg-accent/30 selection:text-white lg:grid lg:grid-cols-2">
+      <div className="min-h-screen bg-night-900 font-brand text-night-50 antialiased selection:bg-accent/30 selection:text-night-50 lg:grid lg:grid-cols-2">
         <aside className="hidden p-4 lg:block">
           <motion.div
             initial={{ opacity: 0, x: -40 }}
